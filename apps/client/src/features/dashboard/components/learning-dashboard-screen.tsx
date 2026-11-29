@@ -29,7 +29,7 @@ export function LearningDashboardScreen() {
   const stats = data?.stats;
   const learning = data?.learning;
   const refreshAll = () => { reload(); coach.reload(); };
-  const displayName = data?.profile?.displayName || user?.displayName || 'bạn';
+  const displayName = user?.displayName || 'bạn';
   const direction = data?.preferences?.learningGoal
     ? `Hôm nay, hãy tiến thêm một bước tới mục tiêu “${data.preferences.learningGoal}”.`
     : 'Chọn một việc quan trọng, duy trì nhịp học và theo dõi tiến bộ của bạn.';
