@@ -129,17 +129,23 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     // cho cùng lỗi ở dạng nặng hơn, vì lecturer không có phiên mật khẩu dự phòng).
     setStatus((current) => (current === "authenticated" ? current : "loading"));
 
-    if (!tokenRef.current && !(await hasPasswordSession())) {
-      setUser(null);
-      setStatus("anonymous");
-      return;
+    // Phiên mật khẩu: lời gọi hỏi phiên trả kèm hồ sơ, nên không phải gọi `/me` lần nữa.
+    let profile: User | undefined;
+    if (!tokenRef.current) {
+      const session = await passwordSession();
+      if (!session.active) {
+        setUser(null);
+        setStatus("anonymous");
+        return;
+      }
+      profile = session.profile;
     }
 
     try {
       // The profile comes from the backend, never from token claims. The token
       // carries the Keycloak `sub`; `users.id` and the resolved platform role
       // exist only in CodeMentor's own database.
-      setUser(await api.me());
+      setUser(profile ?? (await api.me()));
       setStatus("authenticated");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không tải được hồ sơ");
@@ -158,7 +164,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         return;
       }
       if (status !== 401 && status !== 403) {
-        setStatus(tokenRef.current || (await hasPasswordSession()) ? "authenticated" : "anonymous");
+        setStatus(tokenRef.current || (await passwordSession()).active ? "authenticated" : "anonymous");
         return;
       }
       tokenRef.current = null;
@@ -438,19 +444,20 @@ async function postCredentials(path: string, body: Record<string, string>): Prom
 }
 
 /**
- * `true` nếu cookie BFF còn sống. Không trả token — token không rời khỏi server.
+ * `active` nếu cookie BFF còn sống, kèm hồ sơ nếu server đọc được. Không trả token — token
+ * không rời khỏi server.
  *
  * `transient` là câu trả lời thứ ba, tách khỏi "còn phiên" và "hết phiên": route
  * không hỏi được Keycloak nên chưa biết. Cookie vẫn còn, nên coi như còn phiên và để
  * `api.me()` ngay sau đó quyết định — đoán là "hết phiên" ở đây sẽ đá người dùng ra
  * màn hình đăng nhập vì một sự cố mạng thoáng qua.
  */
-async function hasPasswordSession(): Promise<boolean> {
+async function passwordSession(): Promise<{ active: boolean; profile?: User }> {
   try {
     const response = await fetch("/api/auth/session", { cache: "no-store" });
-    const body = (await response.json()) as { authenticated?: boolean; transient?: boolean };
-    return body.authenticated === true || body.transient === true;
+    const body = (await response.json()) as { authenticated?: boolean; transient?: boolean; profile?: User };
+    return { active: body.authenticated === true || body.transient === true, profile: body.profile };
   } catch {
-    return false;
+    return { active: false };
   }
 }

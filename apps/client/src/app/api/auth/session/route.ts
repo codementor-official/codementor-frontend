@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  checkAccount,
   clearSessionCookies,
   endKeycloakSession,
   InvalidCredentialsError,
-  isAccountSuspended,
   suspensionDetails,
   readSession,
   refreshWebSession,
@@ -12,8 +12,9 @@ import {
 } from "@/features/auth/server/auth-session";
 
 /**
- * Trình duyệt hỏi "tôi còn phiên mật khẩu nào không?" khi tải trang. Trả về hồ sơ suy
- * từ claim đã kiểm chữ ký, không trả token — token ở lại trong cookie mã hoá.
+ * Trình duyệt hỏi "tôi còn phiên mật khẩu nào không?" khi tải trang. Trả về `user` suy từ
+ * claim đã kiểm chữ ký và `profile` lấy từ core `/me` (vắng mặt nếu không đọc được), không trả
+ * token — token ở lại trong cookie mã hoá.
  */
 export async function GET(request: NextRequest) {
   let session = await readSession(request);
@@ -22,7 +23,8 @@ export async function GET(request: NextRequest) {
   try {
     const refreshed = sessionNeedsRefresh(session);
     if (refreshed) session = await refreshWebSession(session);
-    if (await isAccountSuspended(session)) {
+    const account = await checkAccount(session);
+    if (account.suspended) {
       const details = await suspensionDetails(session.user.id);
       const response = NextResponse.json({ authenticated: false, user: null, suspended: true, ...details });
       clearSessionCookies(response);
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest) {
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
-    const response = NextResponse.json({ authenticated: true, user: session.user });
+    const response = NextResponse.json({ authenticated: true, user: session.user, profile: account.profile });
     if (refreshed) await setSessionCookies(response, session);
     response.headers.set("Cache-Control", "no-store");
     return response;

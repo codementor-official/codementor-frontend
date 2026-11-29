@@ -81,17 +81,21 @@ export function isSuspendedBody(body: unknown): boolean {
 }
 
 /**
- * Core trả 403 `ACCOUNT_SUSPENDED` ngay khi admin khoá, dù access token còn hạn tới 5 phút.
- * Lỗi mạng trả `false`: không chắc thì không đăng xuất người dùng.
+ * Một lời gọi `/me` trả lời cả hai câu: tài khoản có đang bị khoá không (core trả 403
+ * `ACCOUNT_SUSPENDED` ngay khi admin khoá, dù access token còn hạn tới 5 phút), và hồ sơ để
+ * trình duyệt khỏi phải hỏi `/me` thêm một vòng. Lỗi mạng: không kết luận bị khoá (không chắc
+ * thì không đăng xuất người dùng) và không có hồ sơ.
  */
-export async function isAccountSuspended(session: LecturerSession): Promise<boolean> {
+export async function checkAccount(session: LecturerSession): Promise<{ suspended: boolean; profile?: unknown }> {
   const base = (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/+$/, "");
-  if (!base) return false;
+  if (!base) return { suspended: false };
   try {
     const response = await fetch(`${base}/me`, { cache: "no-store", headers: { Authorization: `Bearer ${session.accessToken}` } });
-    return response.status === 403 && isSuspendedBody(await response.json().catch(() => null));
+    const body = (await response.json().catch(() => null)) as { data?: unknown } | null;
+    if (response.ok) return { suspended: false, profile: body?.data };
+    return { suspended: response.status === 403 && isSuspendedBody(body) };
   } catch {
-    return false;
+    return { suspended: false };
   }
 }
 

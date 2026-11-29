@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAccountSuspended, LoginError, revokeSession, setSession, signInWithPassword, suspensionDetails } from "@/features/auth/server/session";
+import { checkAccount, LoginError, revokeSession, setSession, signInWithPassword, suspensionDetails } from "@/features/auth/server/session";
 
 const attempts = new Map<string, number[]>();
 
@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
   try {
     const session = await signInWithPassword(username, password);
     // Khoá theo báo cáo không tắt tài khoản ở Keycloak; core mới là nơi chặn — hỏi trước khi đặt cookie.
-    if (await isAccountSuspended(session)) {
+    const account = await checkAccount(session);
+    if (account.suspended) {
       await revokeSession(session).catch(() => undefined);
       return NextResponse.json({
         message: "Tài khoản của bạn đang bị tạm khoá.",
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
         ...(await suspensionDetails({ externalId: session.user.id })),
       }, { status: 403 });
     }
-    const response = NextResponse.json({ user: session.user });
+    const response = NextResponse.json({ user: session.user, profile: account.profile });
     await setSession(response, session);
     response.headers.set("Cache-Control", "no-store");
     return response;
