@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CoverImage } from "@/components/cover-image";
 import type { ArticleSummary } from "@/types/catalogue";
 import { LandingSection } from "./section";
 
@@ -15,15 +16,13 @@ export function LandingArticles({ articles }: { articles: ArticleSummary[] }) {
         {articles.slice(0, 3).map((article) => (
           <li key={article.id}>
             <Link href={`/articles/${article.slug}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-card transition-colors hover:border-text-faint">
-              {/* eslint-disable-next-line @next/next/no-img-element -- ảnh bìa từ S3, hostname theo môi trường */}
-              <img
-                src={article.coverImageUrl || "/article-cover-fallback.svg"}
-                alt=""
-                loading="lazy"
-                width={640}
-                height={360}
-                className="aspect-video w-full bg-bg object-cover"
-              />
+              <div className="relative aspect-video w-full bg-bg">
+                <CoverImage
+                  src={article.coverImageUrl || "/article-cover-fallback.svg"}
+                  sizes="(min-width: 768px) 400px, 100vw"
+                  className="object-cover"
+                />
+              </div>
               <div className="flex flex-1 flex-col p-4">
                 {article.tagName && <p className="text-xs font-medium text-text-muted">{article.tagName}</p>}
                 <h3 className="mt-1 text-base leading-6 font-semibold text-navy">{article.title}</h3>

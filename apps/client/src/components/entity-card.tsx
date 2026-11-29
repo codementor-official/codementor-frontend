@@ -4,6 +4,7 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Card } from "@/components/ui/card";
 import type { Difficulty } from "@/components/ui/badge";
 import { TagRow } from "@/components/ui/tag-row";
+import { CoverImage } from "@/components/cover-image";
 
 export interface EntityCardStat {
   label: string;
@@ -98,13 +99,10 @@ export function EntityCard({
       }`}
     >
       {coverImage && (
-        // Ảnh bìa đến từ S3/nguồn do giảng viên nhập nên hostname không thể biết ở build time.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <CoverImage
           src={coverImage}
-          alt=""
-          loading="lazy"
-          className={`absolute inset-0 h-full w-full ${coverFit === "contain" ? "object-contain" : "object-cover"} ${
+          sizes="(min-width: 640px) 400px, 100vw"
+          className={`${coverFit === "contain" ? "object-contain" : "object-cover"} ${
             coverPosition === "top"
               ? "object-top"
               : coverPosition === "bottom"
