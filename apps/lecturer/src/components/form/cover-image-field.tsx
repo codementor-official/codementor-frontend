@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CircleNotchIcon as Loader2, UploadSimpleIcon as Upload, XIcon as X } from "@phosphor-icons/react/ssr";
 import { CourseCover } from "@codementor/ui";
+import { shrinkImage } from "@codementor/utils";
 import type { ArticleCoverUpload, ArticleCoverUploadConfig } from "@/features/articles/types";
 import { Field, inputClassName } from "./field";
 
@@ -67,15 +68,16 @@ export function CoverImageField({
 
     setUploading(true);
     try {
+      const image = await shrinkImage(file);
       const signed = await createUpload(contentId, {
-        filename: file.name,
-        contentType: file.type,
-        sizeBytes: file.size,
+        filename: image.name,
+        contentType: image.type,
+        sizeBytes: image.size,
       });
       const response = await fetch(signed.uploadUrl, {
         method: "PUT",
         headers: signed.headers,
-        body: file,
+        body: image,
       });
       if (!response.ok) throw new Error("Kho lưu trữ từ chối tệp ảnh.");
       await persist(signed.publicUrl);

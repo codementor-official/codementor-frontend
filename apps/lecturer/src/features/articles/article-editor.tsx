@@ -13,6 +13,7 @@ import {
   text,
   url,
   type FieldError,
+  shrinkImage,
 } from "@codementor/utils";
 import { api, type Tag } from "@/lib/api";
 import type { ArticleCoverUploadConfig, Draft } from "./types";
@@ -100,15 +101,16 @@ export function ArticleEditor({
     setUploading(true);
     onUploadingChange?.(true);
     try {
+      const image = await shrinkImage(file);
       const signed = await api.articles.coverUploadUrl(articleId, {
-        filename: file.name,
-        contentType: file.type,
-        sizeBytes: file.size,
+        filename: image.name,
+        contentType: image.type,
+        sizeBytes: image.size,
       });
       const response = await fetch(signed.uploadUrl, {
         method: "PUT",
         headers: signed.headers,
-        body: file,
+        body: image,
       });
       if (!response.ok) throw new Error("Storage từ chối tệp ảnh.");
       // Persist ngay sau khi upload để ảnh không bị mất nếu người dùng gửi duyệt

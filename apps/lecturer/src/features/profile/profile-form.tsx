@@ -5,6 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ApiClientError } from "@codementor/api-client";
 import { Button, useToast } from "@codementor/ui";
+import { shrinkImage } from "@codementor/utils";
 import { Field, inputClassName, textareaClassName } from "@/components/form/field";
 import { api } from "@/lib/api";
 import {
@@ -74,12 +75,13 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
       const input = toUpdateInput(values);
       if (avatarFile) {
         // Ảnh lên S3 trước; chỉ lưu URL vào hồ sơ khi tải lên thành công.
+        const image = await shrinkImage(avatarFile, 512);
         const target = await api.avatarUploadUrl({
-          filename: avatarFile.name,
-          contentType: avatarFile.type,
-          sizeBytes: avatarFile.size,
+          filename: image.name,
+          contentType: image.type,
+          sizeBytes: image.size,
         });
-        const upload = await fetch(target.uploadUrl, { method: "PUT", headers: target.headers, body: avatarFile });
+        const upload = await fetch(target.uploadUrl, { method: "PUT", headers: target.headers, body: image });
         if (!upload.ok) throw new Error("Không tải được ảnh lên. Vui lòng thử lại.");
         input.avatarUrl = target.publicUrl;
       }

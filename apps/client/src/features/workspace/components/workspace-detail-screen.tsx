@@ -33,7 +33,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { ApiClientError } from "@codementor/api-client";
 import { CharCount, FieldError, fieldA11y, Modal, ReasonField, Select, StatStrip, useFieldErrors, useToast, useUrlState } from "@codementor/ui";
-import { collectAllPages, csvDateTime, dateRange, length, reason as reasonRule, search as searchRule } from "@codementor/utils";
+import { collectAllPages, csvDateTime, dateRange, length, reason as reasonRule, search as searchRule, shrinkImage } from "@codementor/utils";
 import { BreadcrumbTitle } from "@/components/app-breadcrumb";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -2649,13 +2649,14 @@ function SettingsPanel({
     try {
       if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024)
         throw new Error("Ảnh phải là PNG/JPG/WebP và không quá 5 MB");
+      const image = await shrinkImage(file);
       const signed = await api.workspaces.assetUploadUrl(detail.slug, {
-        filename: file.name,
-        contentType: file.type,
-        sizeBytes: file.size,
+        filename: image.name,
+        contentType: image.type,
+        sizeBytes: image.size,
         kind: "cover",
       });
-      await putAsset(signed.uploadUrl, signed.headers, file);
+      await putAsset(signed.uploadUrl, signed.headers, image);
       const updated = await api.workspaces.update(detail.slug, {
         coverUrl: signed.publicUrl,
         coverKey: signed.objectKey,

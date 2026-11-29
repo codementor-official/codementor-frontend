@@ -15,6 +15,7 @@ export { Card, CardContent, CardHeader } from "./card";
 export { ChangePasswordCard } from "./change-password-card";
 export { ConfirmButton } from "./confirm-button";
 export { CourseCover } from "./course-cover";
+export { CoverImage } from "./cover-image";
 export { CoursePrice, CoursePriceBadges, formatVndPrice } from "./course-price";
 export { DashboardShell } from "./dashboard-shell";
 export {

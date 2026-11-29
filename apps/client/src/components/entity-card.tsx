@@ -4,7 +4,7 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Card } from "@/components/ui/card";
 import type { Difficulty } from "@/components/ui/badge";
 import { TagRow } from "@/components/ui/tag-row";
-import { CoverImage } from "@/components/cover-image";
+import { CoverImage } from "@codementor/ui";
 
 export interface EntityCardStat {
   label: string;
