@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CoverImage } from "@/components/cover-image";
+import { CoverImage } from "@codementor/ui";
 import type { ArticleSummary } from "@/types/catalogue";
 import { LandingSection } from "./section";
 

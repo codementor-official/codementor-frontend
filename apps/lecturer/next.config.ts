@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  images: {
+    // Ảnh bìa nằm ở S3; cho trình tối ưu ảnh đọc để không tải bản gốc vào ô thumbnail.
+    remotePatterns: [{ protocol: "https", hostname: "**.amazonaws.com" }],
+  },
   // Workspace packages ship raw TypeScript from src/index.ts, so Next has to compile them.
   transpilePackages: [
     "@codementor/ui",

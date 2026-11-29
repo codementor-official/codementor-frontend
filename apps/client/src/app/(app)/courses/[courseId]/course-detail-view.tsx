@@ -345,6 +345,7 @@ export function CourseDetailView({ courseId, viaRoadmapId }: { courseId: string;
         <aside className="flex flex-col gap-3 lg:sticky lg:top-5">
           <div className="relative aspect-video overflow-hidden rounded-lg border border-border-soft bg-border-soft">
             <CourseCover
+              sizes="(max-width: 1024px) 100vw, 800px"
               src={course.coverImageUrl || COURSE_COVER_FALLBACK}
               title={course.title}
               className="h-full w-full rounded-none"

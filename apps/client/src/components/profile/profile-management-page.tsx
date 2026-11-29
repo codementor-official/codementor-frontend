@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ChangePasswordCard, CharCount, FieldError, fieldA11y, Input, Modal, SegmentedTabs, useFieldErrors, useToast } from "@codementor/ui";
-import { githubHandle, handle, length, url } from "@codementor/utils";
+import { githubHandle, handle, length, shrinkImage, url } from "@codementor/utils";
 
 type AccountTab = "profile" | "settings" | "personalization";
 const EMPTY_STATS: UserLearningStats = { xp: 0, solvedCount: 0, currentStreakDays: 0, longestStreakDays: 0, lastSolvedOn: null };
@@ -225,8 +225,9 @@ function ProfilePanel() {
     try {
       let avatarUrl = draft.avatarUrl;
       if (avatarFile) {
-        const target = await api.account.avatarUploadUrl({ filename: avatarFile.name, contentType: avatarFile.type, sizeBytes: avatarFile.size });
-        const upload = await fetch(target.uploadUrl, { method: "PUT", headers: target.headers, body: avatarFile });
+        const image = await shrinkImage(avatarFile, 512);
+        const target = await api.account.avatarUploadUrl({ filename: image.name, contentType: image.type, sizeBytes: image.size });
+        const upload = await fetch(target.uploadUrl, { method: "PUT", headers: target.headers, body: image });
         if (!upload.ok) throw new Error("Không thể tải ảnh lên storage. Vui lòng thử lại.");
         avatarUrl = target.publicUrl;
       }

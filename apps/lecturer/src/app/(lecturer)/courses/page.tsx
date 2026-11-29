@@ -401,7 +401,7 @@ function CourseDrawerBody({ row }: { row: CourseListItem }) {
         const chapters = course.chapters ?? [];
         return (
           <>
-            <CourseCover className="mb-4 aspect-[16/7] h-auto w-full" src={course.coverImageUrl} title={course.title} />
+            <CourseCover sizes="(max-width: 1024px) 100vw, 800px" className="mb-4 aspect-[16/7] h-auto w-full" src={course.coverImageUrl} title={course.title} />
             <ReviewNotice reason={course.rejectionReason} status={course.status} />
             <RemovalPendingNotice
               reason={course.rejectionReason}
