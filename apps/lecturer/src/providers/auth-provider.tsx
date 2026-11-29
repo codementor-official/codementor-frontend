@@ -33,7 +33,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     let active = true;
     void fetch("/api/auth/session", { cache: "no-store", signal: AbortSignal.timeout(8_000) })
       .then(async (response) => {
-        const body = (await response.json()) as { authenticated: boolean; user: User | null; suspended?: boolean; suspendedUntil?: string | null; suspensionReason?: string | null };
+        const body = (await response.json()) as { authenticated: boolean; user: User | null; profile?: User; suspended?: boolean; suspendedUntil?: string | null; suspensionReason?: string | null };
         if (!active) return;
         if (body.suspended) {
           window.location.assign(suspendedLoginUrl(body));
@@ -41,9 +41,9 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         }
         if (response.ok && body.authenticated) {
           // The encrypted BFF session contains Keycloak's `sub`, while ownership fields
-          // in Learning/Core use the platform user id. Resolve `/me` once so edit actions
-          // do not disappear for content that really belongs to this lecturer.
-          const profile = await api.me().catch(() => body.user);
+          // in Learning/Core use the platform user id. The session route already asked `/me`
+          // and returns it as `profile`; ask again only when it could not.
+          const profile = body.profile ?? (await api.me().catch(() => body.user));
           if (!active) return;
           setUser(profile);
           setStatus("authenticated");
@@ -84,11 +84,11 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
     });
-    const body = (await response.json()) as { message?: string; code?: string; suspendedUntil?: string | null; suspensionReason?: string | null; user?: User };
+    const body = (await response.json()) as { message?: string; code?: string; suspendedUntil?: string | null; suspensionReason?: string | null; user?: User; profile?: User };
     if (!response.ok || !body.user) {
       throw Object.assign(new Error(body.message ?? "Đăng nhập thất bại."), { code: body.code, suspendedUntil: body.suspendedUntil, suspensionReason: body.suspensionReason });
     }
-    setUser(await api.me().catch(() => body.user ?? null));
+    setUser(body.profile ?? (await api.me().catch(() => body.user ?? null)));
     setStatus("authenticated");
   }, []);
 

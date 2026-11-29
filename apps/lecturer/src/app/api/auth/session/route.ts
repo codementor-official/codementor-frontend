@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clearSession, isAccountSuspended, suspensionDetails, needsRefresh, readSession, refreshSession, revokeSession, setSession } from "@/features/auth/server/session";
+import { checkAccount, clearSession, suspensionDetails, needsRefresh, readSession, refreshSession, revokeSession, setSession } from "@/features/auth/server/session";
 
 export async function GET(request: NextRequest) {
   let session = await readSession(request);
@@ -7,7 +7,8 @@ export async function GET(request: NextRequest) {
   try {
     const refreshed = needsRefresh(session);
     if (refreshed) session = await refreshSession(session);
-    if (await isAccountSuspended(session)) {
+    const account = await checkAccount(session);
+    if (account.suspended) {
       const details = await suspensionDetails({ externalId: session.user.id });
       const response = NextResponse.json({ authenticated: false, user: null, suspended: true, ...details });
       clearSession(response);
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
-    const response = NextResponse.json({ authenticated: true, user: session.user });
+    const response = NextResponse.json({ authenticated: true, user: session.user, profile: account.profile });
     if (refreshed) await setSession(response, session);
     response.headers.set("Cache-Control", "no-store");
     return response;
