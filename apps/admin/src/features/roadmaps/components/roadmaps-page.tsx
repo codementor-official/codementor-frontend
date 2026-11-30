@@ -164,7 +164,7 @@ export function RoadmapsPage() {
             {row.status !== "published" && (
               <ConfirmButton
                 confirmLabel="Xoá lộ trình"
-                description={`Xoá vĩnh viễn "${row.title}". Chỉ xoá được vì lộ trình chưa công khai — nếu đã từng công khai, hãy dùng Thu hồi thay vì xoá.`}
+                description={`Xoá vĩnh viễn "${row.title}". Không xoá được nếu lộ trình còn học viên đã ghi danh — hệ thống sẽ báo cụ thể; khi đó hãy dùng Thu hồi (lưu trữ).`}
                 onConfirm={() => act(() => roadmapsApi.remove(request, row.id))}
                 title="Xoá lộ trình này?"
                 variant="outline"

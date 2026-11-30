@@ -172,7 +172,7 @@ export function CoursesPage() {
             {row.status !== "published" && (
               <ConfirmButton
                 confirmLabel="Xoá khoá học"
-                description={`Xoá vĩnh viễn "${row.title}". Chỉ xoá được vì khoá học chưa công khai — nếu đã từng công khai, hãy dùng Thu hồi thay vì xoá.`}
+                description={`Xoá vĩnh viễn "${row.title}". Không xoá được nếu khoá học còn học viên đã ghi danh, đơn hàng hoặc lộ trình đang chứa nó — hệ thống sẽ báo cụ thể; khi đó hãy dùng Thu hồi (lưu trữ).`}
                 onConfirm={() => act(() => coursesApi.remove(request, row.id))}
                 title="Xoá khoá học này?"
                 variant="outline"

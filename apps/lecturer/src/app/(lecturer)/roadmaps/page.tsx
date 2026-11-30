@@ -4,13 +4,12 @@ import { ReviewFlag, ReviewNotice, RemovalPendingNotice } from "@/components/pag
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArchiveIcon as Archive, BookOpenIcon as BookOpen, FileTextIcon as FileText, PencilSimpleIcon as Pencil, PlusIcon as Plus, ArrowCounterClockwiseIcon as RotateCcw, PathIcon as Route, PaperPlaneRightIcon as Send, TrashIcon as Trash2, ArrowUUpLeftIcon as Undo2 } from "@phosphor-icons/react/ssr";
+import { ArchiveIcon as Archive, BookOpenIcon as BookOpen, FileTextIcon as FileText, PencilSimpleIcon as Pencil, PlusIcon as Plus, ArrowCounterClockwiseIcon as RotateCcw, PathIcon as Route, PaperPlaneRightIcon as Send, ArrowUUpLeftIcon as Undo2 } from "@phosphor-icons/react/ssr";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ApiClientError } from "@codementor/api-client";
 import {
   Button,
   CourseCover,
-  ConfirmButton,
   DetailMeta,
   DetailRow,
   DetailSection,
@@ -25,6 +24,7 @@ import {
   useUrlState,
 } from "@codementor/ui";
 import { PageBody } from "@/components/page/page-body";
+import { GuardedDeleteButton } from "@/features/delete/guarded-delete";
 import { api } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
 import {
@@ -249,11 +249,12 @@ function RoadmapsPageContent() {
                   </>
                 )}
                 {row.status !== "published" && (
-                  <ConfirmButton
-                    confirmLabel="Xoá lộ trình"
-                    description={`Lộ trình “${row.title}” sẽ bị xoá cùng danh sách khóa học bên trong. Bản thân các khóa học vẫn còn. Có vài giây để hoàn tác sau khi xác nhận.`}
-                    disabled={busy}
-                    onConfirm={() =>
+                  <GuardedDeleteButton
+                    busy={busy}
+                    confirmText={`Lộ trình “${row.title}” sẽ bị xoá cùng danh sách khóa học bên trong. Bản thân các khóa học vẫn còn. Có vài giây để hoàn tác sau khi xác nhận.`}
+                    loadReferences={() => api.roadmaps.references(row.id)}
+                    noun="lộ trình"
+                    onRemove={() =>
                       scheduleDelete({
                         id: row.id,
                         message: `Đã xoá lộ trình "${row.title}".`,
@@ -262,10 +263,7 @@ function RoadmapsPageContent() {
                         onError: (error) => toast.error(describe(error)),
                       })
                     }
-                    title="Xoá lộ trình này?"
-                  >
-                    <Trash2 aria-hidden="true" className="size-4" /> Xoá
-                  </ConfirmButton>
+                  />
                 )}
                 <Link
                   className={buttonClassName()}

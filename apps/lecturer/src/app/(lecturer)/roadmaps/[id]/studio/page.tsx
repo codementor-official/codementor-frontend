@@ -40,6 +40,8 @@ import { SortableOverlay } from "@/components/sortable";
 import { addCourse, CourseLibrary, PickedCourses, type PickedCourse } from "@/features/roadmaps/course-picker";
 import type { CourseListItem } from "@/features/courses/types";
 import { api, type Tag } from "@/lib/api";
+import { checkDeletable } from "@/features/delete/guarded-delete";
+import { describeApiError } from "@/features/lecter/proposal-card";
 import {
   isClean,
   maxLength,
@@ -649,11 +651,17 @@ export default function RoadmapStudioPage() {
                   : "Xoá lộ trình này khỏi hệ thống. Danh sách khóa học bên trong sẽ mất, các khóa học thì vẫn còn. Có vài giây để hoàn tác sau khi xác nhận."
               }
               disabled={saving || roadmap.status === "published"}
-              onConfirm={() => {
+              onConfirm={async () => {
+                const blocked = await checkDeletable(() => api.roadmaps.references(id));
+                if (blocked) {
+                  toast.error(`${blocked} Hãy gỡ nội dung (lưu trữ) thay vì xoá.`);
+                  return;
+                }
                 scheduleDelete({
                   id,
                   message: `Đã xoá lộ trình "${draft.title || roadmap.slug}".`,
                   commit: () => api.roadmaps.remove(id),
+                  onError: (cause) => toast.error(describeApiError(cause)),
                 });
                 router.push("/roadmaps");
               }}

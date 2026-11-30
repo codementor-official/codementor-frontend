@@ -16,9 +16,7 @@ import {
   PlusIcon as Plus,
   ArrowCounterClockwiseIcon as RotateCcw,
   PaperPlaneRightIcon as Send,
-  TrashIcon as Trash2,
   ArrowUUpLeftIcon as Undo2,
-  WarningIcon as TriangleAlert,
 } from "@phosphor-icons/react/ssr";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
@@ -28,7 +26,6 @@ import {
   DetailSection,
   DrawerDetail,
   ManagePage,
-  Modal,
   ReasonButton,
   Select,
   StatusBadge,
@@ -41,6 +38,7 @@ import { ApiClientError } from "@codementor/api-client";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import { PageBody } from "@/components/page/page-body";
+import { GuardedDeleteButton } from "@/features/delete/guarded-delete";
 import { api } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
 import {
@@ -520,87 +518,18 @@ function DeleteExerciseButton({
   busy: boolean;
   onRemove: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const [references, setReferences] = useState<{ id: string; title: string; slug: string }[] | null>(null);
-
-  const handleOpen = async () => {
-    setChecking(true);
-    try {
-      const refs = await api.exercises.references(row.id);
-      setReferences(refs.courses);
-      setOpen(true);
-    } catch {
-      // Fallback cho phép xoá nếu lỗi mạng
-      setReferences([]);
-      setOpen(true);
-    } finally {
-      setChecking(false);
-    }
-  };
-
   return (
-    <>
-      <Button disabled={busy || checking} onClick={handleOpen} type="button" variant="danger">
-        <Trash2 aria-hidden="true" className="size-4" /> {checking ? "Đang xử lý..." : "Xóa"}
-      </Button>
-
-      {references && (
-        <Modal
-          footer={
-            <div className="flex justify-end gap-2">
-              {references.length > 0 ? (
-                <Button onClick={() => setOpen(false)} type="button" variant="outline">
-                  Đóng
-                </Button>
-              ) : (
-                <>
-                  <Button onClick={() => setOpen(false)} type="button" variant="outline">
-                    Huỷ
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setOpen(false);
-                      onRemove();
-                    }}
-                    type="button"
-                    variant="danger"
-                  >
-                    Xoá bài code
-                  </Button>
-                </>
-              )}
-            </div>
-          }
-          onClose={() => setOpen(false)}
-          open={open}
-          title={references.length > 0 ? "Không thể xóa bài code" : "Xóa bài code này?"}
-          width="sm"
-        >
-          {references.length > 0 ? (
-            <div className="space-y-4">
-              <p className="flex items-start gap-2.5 text-sm text-destructive">
-                <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                <span>Bài code này đang được gắn trong các khóa học dưới đây. Bạn phải gỡ nó khỏi chương trình học trước khi xoá.</span>
-              </p>
-              <ul className="grid gap-2">
-                {references.map((c) => (
-                  <li className="flex flex-col gap-0.5 rounded-md border p-3" key={c.id}>
-                    <span className="text-sm font-medium">{c.title}</span>
-                    <span className="text-xs text-muted-foreground">/{c.slug}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="flex items-start gap-2.5 text-sm text-muted-foreground">
-              <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />
-              <span>Bài “{row.title}” sẽ bị xoá cùng đề bài, test case và lời giải mẫu. Có vài giây để hoàn tác sau khi xác nhận.</span>
-            </p>
-          )}
-        </Modal>
-      )}
-    </>
+    <GuardedDeleteButton
+      busy={busy}
+      confirmText={`Bài “${row.title}” sẽ bị xoá cùng đề bài, test case và lời giải mẫu. Có vài giây để hoàn tác sau khi xác nhận.`}
+      itemsHeading="Khóa học đang dùng bài này (gỡ bài khỏi chương trình học trước):"
+      loadReferences={async () => {
+        const refs = await api.exercises.references(row.id);
+        return { blockers: refs.blockers, items: refs.courses };
+      }}
+      noun="bài code"
+      onRemove={onRemove}
+    />
   );
 }
 

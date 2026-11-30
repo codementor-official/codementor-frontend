@@ -55,6 +55,8 @@ import {
 import type { ExerciseListItem } from "@codementor/solve";
 import { CONTENT_STATUS_LABELS, CONTENT_STATUS_TONES, LEVELS, LEVEL_LABELS } from "@/features/roadmaps/types";
 import { api, type Tag } from "@/lib/api";
+import { checkDeletable } from "@/features/delete/guarded-delete";
+import { describeApiError } from "@/features/lecter/proposal-card";
 import {
   integer,
   isClean,
@@ -779,7 +781,14 @@ export default function CourseStudioPage() {
                   : "Xoá khóa học này cùng toàn bộ chương và bài bên trong. Có vài giây để hoàn tác sau khi xác nhận."
               }
               disabled={saving || course.status === "published"}
-              onConfirm={() => {
+              onConfirm={async () => {
+                // Kiểm trước: còn học viên/đơn hàng/lộ trình thì báo ngay, không hẹn giờ xoá
+                // rồi điều hướng đi để lỗi 409 rơi vào khoảng không.
+                const blocked = await checkDeletable(() => api.courses.references(id));
+                if (blocked) {
+                  toast.error(`${blocked} Hãy gỡ nội dung (lưu trữ) thay vì xoá.`);
+                  return;
+                }
                 // Lệnh xoá thật hoãn lại vài giây (xem `useUndoableDelete`); điều hướng
                 // về danh sách ngay để không đứng lại một trang sắp không còn gì để sửa.
                 // Dòng này vẫn hiện ở danh sách cho tới khi hộp "Hoàn tác" hết giờ.
@@ -787,6 +796,7 @@ export default function CourseStudioPage() {
                   id,
                   message: `Đã xoá khoá học "${meta.title || course.slug}".`,
                   commit: () => api.courses.remove(id),
+                  onError: (cause) => toast.error(describeApiError(cause)),
                 });
                 router.push("/courses");
               }}
