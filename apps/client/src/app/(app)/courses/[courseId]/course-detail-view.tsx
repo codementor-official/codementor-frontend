@@ -324,6 +324,12 @@ export function CourseDetailView({ courseId, viaRoadmapId }: { courseId: string;
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <PageHeader icon={BookOpen} title={course.title} subtitle={course.description ?? undefined} />
+          {/* Backend chỉ trả khoá không công khai cho người đã có quyền học (đã ghi danh/đã mua). */}
+          {course.status !== "published" && (
+            <p className="mt-3 rounded-lg border border-border-soft bg-bg px-4 py-3 text-sm text-text-muted" role="status">
+              Khóa học này hiện không còn trong danh mục công khai. Bạn đã ghi danh nên vẫn học tiếp và giữ nguyên tiến độ.
+            </p>
+          )}
           <StatStrip
             className="mt-4 mb-6"
             stats={[

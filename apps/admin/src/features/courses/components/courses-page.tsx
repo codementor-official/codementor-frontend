@@ -207,7 +207,7 @@ export function CoursesPage() {
             {row.status === "published" && (
               <ReasonButton
                 confirmLabel="Thu hồi"
-                description="Khoá học sẽ rời khỏi danh mục công khai. Giảng viên sẽ nhận được đúng lý do này."
+                description={<ArchiveCourseNotice courseId={row.id} request={request} />}
                 disabled={busy}
                 onConfirm={(reason) => decide(row.id, "archive", reason)}
                 placeholder="Vì sao thu hồi khoá học đang công khai này?"
@@ -317,4 +317,34 @@ function describe(cause: unknown): string {
     return body?.message ?? cause.message;
   }
   return cause instanceof Error ? cause.message : "Thao tác thất bại";
+}
+
+/**
+ * Nói trước hệ quả của Thu hồi: người đang học vẫn học tiếp, còn lộ trình công khai đang
+ * chứa khoá này sẽ có một bước người mới không mở được (C-07). Lỗi tải thì chỉ bỏ phần lộ trình.
+ */
+function ArchiveCourseNotice({ courseId, request }: { courseId: string; request: ReturnType<typeof useAdminApi> }) {
+  const [roadmaps, setRoadmaps] = useState<{ id: string; title: string }[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    coursesApi
+      .references(request, courseId)
+      .then((refs) => alive && setRoadmaps(refs.roadmaps))
+      .catch(() => alive && setRoadmaps([]));
+    return () => {
+      alive = false;
+    };
+  }, [courseId, request]);
+  return (
+    <span className="grid gap-2">
+      <span>
+        Khoá học sẽ rời khỏi danh mục công khai; học viên đã ghi danh hoặc đã mua vẫn học tiếp được. Giảng viên sẽ nhận được đúng lý do bạn nêu.
+      </span>
+      {roadmaps && roadmaps.length > 0 && (
+        <span className="text-destructive">
+          Khoá học đang nằm trong {roadmaps.length} lộ trình: {roadmaps.map((r) => `“${r.title}”`).join(", ")}. Người mới theo các lộ trình này sẽ không mở được khoá này, hãy báo giảng viên gỡ khoá khỏi lộ trình.
+        </span>
+      )}
+    </span>
+  );
 }
