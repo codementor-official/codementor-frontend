@@ -1,5 +1,6 @@
 "use client";
 
+import { ApiClientError } from "@codementor/api-client";
 import { useToast } from "@codementor/ui";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -87,6 +88,8 @@ export function LessonView({ courseId, lessonId }: { courseId: string; lessonId:
   const [course, setCourse] = useState<CourseDetail | null>(null);
   const [progress, setProgress] = useState<CourseProgress | null>(null);
   const [content, setContent] = useState<LessonContent | null>(null);
+  /** Câu báo khi backend từ chối nội dung (403: chưa mua). 404 vẫn là "chưa viết", im lặng. */
+  const [contentDenied, setContentDenied] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -115,10 +118,16 @@ export function LessonView({ courseId, lessonId }: { courseId: string; lessonId:
   useEffect(() => {
     let cancelled = false;
     setContent(null);
+    setContentDenied(null);
     api.courses
       .lessonContent(courseId, lessonId)
       .then((data) => !cancelled && setContent(data))
-      .catch(() => !cancelled && setContent(null));
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        setContent(null);
+        // Trước đây nuốt cả 403 "chưa có quyền học" và hiện bài rỗng (rà soát 2026-11-30, D-20).
+        if (cause instanceof ApiClientError && cause.status === 403) setContentDenied(cause.message);
+      });
     return () => {
       cancelled = true;
     };
@@ -252,6 +261,14 @@ export function LessonView({ courseId, lessonId }: { courseId: string; lessonId:
             progress={currentProgress}
             enrolled={enrolled}
           />
+        ) : contentDenied ? (
+          <Card className="p-6 text-center">
+            <p className="text-sm font-semibold text-navy">Bạn chưa mở được bài học này</p>
+            <p className="mt-1 text-sm text-text-muted">{contentDenied}</p>
+            <Link className="mt-3 inline-block text-sm font-semibold text-primary underline" href={`/courses/${courseId}`}>
+              Về trang khóa học
+            </Link>
+          </Card>
         ) : (
           <TheoryLesson
             lesson={current}

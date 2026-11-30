@@ -638,7 +638,7 @@ export function WorkspaceDetailScreen({ slug }: { slug: string }) {
         onConfirm={() => void archive()}
         title="Lưu trữ nhóm học tập?"
         confirmLabel="Lưu trữ nhóm"
-        message="Nhóm sẽ không còn hoạt động và thành viên không thể tiếp tục truy cập qua danh sách hiện tại. Dữ liệu được giữ lại, không bị xoá vĩnh viễn."
+        message="Nhóm sẽ không còn hoạt động, thành viên và cả bạn sẽ không truy cập được nữa. Dữ liệu được giữ lại; chỉ quản trị viên khôi phục được nhóm. Nhóm đã lưu trữ không tính vào số nhóm của gói, nhưng tài liệu trong nhóm vẫn tính vào dung lượng."
       />
       <ConfirmDialog
         open={removing !== null}

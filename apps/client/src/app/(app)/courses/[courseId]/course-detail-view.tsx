@@ -22,7 +22,7 @@ import {
   TrophyIcon as Trophy,
   LockOpenIcon as Unlock,
 } from "@phosphor-icons/react/ssr";
-import { CourseCover, StatStrip } from "@codementor/ui";
+import { CourseCover, StatStrip, useToast } from "@codementor/ui";
 import { BreadcrumbTitle } from "@/components/app-breadcrumb";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
@@ -76,6 +76,7 @@ export function CourseDetailView({ courseId, viaRoadmapId }: { courseId: string;
   const [progress, setProgress] = useState<CourseProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enrolling, setEnrolling] = useState(false);
+  const toast = useToast();
   // Every chapter starts expanded (same as before this got collapsible) — this tracks only
   // the ones a learner has explicitly closed.
   const [collapsedChapters, setCollapsedChapters] = useState<Set<string>>(() => new Set());
@@ -104,7 +105,8 @@ export function CourseDetailView({ courseId, viaRoadmapId }: { courseId: string;
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([api.courses.detail(courseId), api.courses.progress(courseId), commerceApi.offer(courseId)])
+    // Giá lỗi không được làm hỏng cả trang: khoá miễn phí vẫn phải mở được (D-16).
+    Promise.all([api.courses.detail(courseId), api.courses.progress(courseId), commerceApi.offer(courseId).catch(() => null)])
       .then(([courseData, progressData, offerData]) => {
         if (cancelled) return;
         setCourse(courseData);
@@ -132,7 +134,9 @@ export function CourseDetailView({ courseId, viaRoadmapId }: { courseId: string;
       }
       setProgress(await api.courses.progress(courseId));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không đăng ký được khóa học");
+      // Toast, không dùng `error` của trang: lỗi ghi danh (vd. 403 cần mua) trước đây thay cả
+      // trang bằng "Không mở được khóa học này" (D-16).
+      toast.error(cause instanceof Error ? cause.message : "Không đăng ký được khóa học");
     } finally {
       setEnrolling(false);
     }
