@@ -159,7 +159,7 @@ export const api = {
     mine: (params: ListExercisesParams = {}) =>
       unwrap<Page<ExerciseListItem>>(`/exercises/mine${query({ ...params })}`),
     get: (id: string) => unwrap<Exercise>(`/exercises/${id}`),
-    references: (id: string) => unwrap<{ courses: { id: string; title: string; slug: string }[] }>(`/exercises/${id}/references`),
+    references: (id: string) => unwrap<{ courses: ReferencedItem[]; blockers: UsageBlocker[] }>(`/exercises/${id}/references`),
     create: (body: { title: string; kind: string; difficulty: string; summary?: string | null }) =>
       unwrap<Exercise>("/exercises", { method: "POST", body }),
     update: (id: string, body: Record<string, unknown>) =>
@@ -202,6 +202,7 @@ export const api = {
     requestRemoval: (id: string, reason: string) =>
       unwrap<Roadmap>(`/roadmaps/${id}/request-removal`, { method: "POST", body: { reason } }),
     restore: (id: string) => unwrap<Roadmap>(`/roadmaps/${id}/restore`, { method: "POST" }),
+    references: (id: string) => unwrap<{ blockers: UsageBlocker[] }>(`/roadmaps/${id}/references`),
     remove: (id: string) => unwrap<void>(`/roadmaps/${id}`, { method: "DELETE" }),
   },
 
@@ -315,7 +316,7 @@ export const api = {
       unwrap<Page<CourseListItem>>(`/courses/mine${query({ ...params })}`),
     insights: (days: 7 | 30) => unwrap<LecturerInsights>(`/courses/mine/insights?days=${days}`),
     get: (id: string) => unwrap<Course>(`/courses/${id}`),
-    references: (id: string) => unwrap<{ roadmaps: { id: string; title: string; slug: string }[] }>(`/courses/${id}/references`),
+    references: (id: string) => unwrap<{ roadmaps: ReferencedItem[]; blockers: UsageBlocker[] }>(`/courses/${id}/references`),
     create: (body: { title: string; level: string }) =>
       unwrap<Course>("/courses", { method: "POST", body }),
     update: (id: string, body: Record<string, unknown>) =>
@@ -462,3 +463,16 @@ export const api = {
  */
 const NOTIFICATION_SCOPE =
   "types=CONTENT_APPROVED,CONTENT_CHANGES_REQUESTED,CONTENT_REJECTED,CONTENT_ARCHIVED,REMOVAL_REQUEST_DENIED,ADMIN_ANNOUNCEMENT,COMMERCE_UPDATED";
+
+export interface ReferencedItem {
+  id: string;
+  title: string;
+  slug: string;
+}
+
+/** Một loại dữ liệu đang chặn xoá, backend đã viết sẵn `label` tiếng Việt đứng sau số đếm. */
+export interface UsageBlocker {
+  kind: string;
+  label: string;
+  count: number;
+}

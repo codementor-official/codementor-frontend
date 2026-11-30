@@ -40,6 +40,8 @@ import {
   type ExerciseStatus,
 } from "@codementor/solve";
 import { api, type Tag } from "@/lib/api";
+import { checkDeletable } from "@/features/delete/guarded-delete";
+import { describeApiError } from "@/features/lecter/proposal-card";
 
 function toDraft(exercise: Exercise): ExerciseDraft {
   return {
@@ -354,15 +356,25 @@ export default function ExerciseStudioPage() {
                   <div className="mt-6 border-t border-border pt-6">
                     <DangerZone
                       actionLabel="Xoá bài này"
-                      confirmDescription={`Bài “${draft.title || exercise.slug}” sẽ bị xoá cùng đề bài, test case và lời giải mẫu. Khóa học nào đang gắn bài này sẽ mất ô bài code đó. Có vài giây để hoàn tác sau khi xác nhận.`}
+                      confirmDescription={`Bài “${draft.title || exercise.slug}” sẽ bị xoá cùng đề bài, test case và lời giải mẫu. Có vài giây để hoàn tác sau khi xác nhận.`}
                       confirmTitle="Xoá bài code này?"
-                      description="Xoá bài code này cùng đề bài, test case và lời giải mẫu. Khóa học nào đang gắn bài này sẽ mất ô bài code đó. Có vài giây để hoàn tác sau khi xác nhận."
-                      disabled={saving}
-                      onConfirm={() => {
+                      description={
+                        exercise.status === "published"
+                          ? "Bài đã công khai thì không xoá được. Gỡ công khai trước."
+                          : "Xoá bài code này cùng đề bài, test case và lời giải mẫu. Bài đang được khóa học, nhóm học tập hay học viên dùng thì không xoá được. Có vài giây để hoàn tác sau khi xác nhận."
+                      }
+                      disabled={saving || exercise.status === "published"}
+                      onConfirm={async () => {
+                        const blocked = await checkDeletable(() => api.exercises.references(id));
+                        if (blocked) {
+                          toast.error(`${blocked} Hãy gỡ nội dung (lưu trữ) thay vì xoá.`);
+                          return;
+                        }
                         scheduleDelete({
                           id,
                           message: `Đã xoá bài code "${draft.title || exercise.slug}".`,
                           commit: () => api.exercises.remove(id),
+                          onError: (cause) => toast.error(describeApiError(cause)),
                         });
                         router.push("/exercises");
                       }}

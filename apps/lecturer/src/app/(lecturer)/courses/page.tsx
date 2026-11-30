@@ -14,8 +14,6 @@ import {
   PlusIcon as Plus,
   ArrowCounterClockwiseIcon as RotateCcw,
   PaperPlaneRightIcon as Send,
-  TrashIcon as Trash2,
-  WarningIcon as TriangleAlert,
   ArrowUUpLeftIcon as Undo2,
 } from "@phosphor-icons/react/ssr";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -28,7 +26,6 @@ import {
   DetailSection,
   DrawerDetail,
   ManagePage,
-  Modal,
   ReasonButton,
   Select,
   StatusBadge,
@@ -38,6 +35,7 @@ import {
   useUrlState,
 } from "@codementor/ui";
 import { PageBody } from "@/components/page/page-body";
+import { GuardedDeleteButton } from "@/features/delete/guarded-delete";
 import { api } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
 import { LESSON_TYPE_LABELS, type CourseListItem } from "@/features/courses/types";
@@ -502,86 +500,17 @@ function DeleteCourseButton({
   busy: boolean;
   onRemove: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const [references, setReferences] = useState<{ id: string; title: string; slug: string }[] | null>(null);
-
-  const handleOpen = async () => {
-    setChecking(true);
-    try {
-      const refs = await api.courses.references(row.id);
-      setReferences(refs.roadmaps);
-      setOpen(true);
-    } catch {
-      // Fallback
-      setReferences([]);
-      setOpen(true);
-    } finally {
-      setChecking(false);
-    }
-  };
-
   return (
-    <>
-      <Button disabled={busy || checking} onClick={handleOpen} type="button" variant="danger">
-        <Trash2 aria-hidden="true" className="size-4" /> {checking ? "Đang xử lý..." : "Xóa"}
-      </Button>
-
-      {references && (
-        <Modal
-          footer={
-            <div className="flex justify-end gap-2">
-              {references.length > 0 ? (
-                <Button onClick={() => setOpen(false)} type="button" variant="outline">
-                  Đóng
-                </Button>
-              ) : (
-                <>
-                  <Button onClick={() => setOpen(false)} type="button" variant="outline">
-                    Huỷ
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setOpen(false);
-                      onRemove();
-                    }}
-                    type="button"
-                    variant="danger"
-                  >
-                    Xoá khóa học
-                  </Button>
-                </>
-              )}
-            </div>
-          }
-          onClose={() => setOpen(false)}
-          open={open}
-          title={references.length > 0 ? "Không thể xóa khóa học" : "Xóa khóa học này?"}
-          width="sm"
-        >
-          {references.length > 0 ? (
-            <div className="space-y-4">
-              <p className="flex items-start gap-2.5 text-sm text-destructive">
-                <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                <span>Khóa học này đang được gắn trong các lộ trình dưới đây. Bạn phải gỡ nó khỏi chương trình lộ trình trước khi xoá.</span>
-              </p>
-              <ul className="grid gap-2">
-                {references.map((r) => (
-                  <li className="flex flex-col gap-0.5 rounded-md border p-3" key={r.id}>
-                    <span className="text-sm font-medium">{r.title}</span>
-                    <span className="text-xs text-muted-foreground">/{r.slug}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="flex items-start gap-2.5 text-sm text-muted-foreground">
-              <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />
-              <span>Khóa học “{row.title}” sẽ bị xoá cùng toàn bộ chương và bài bên trong. Có vài giây để hoàn tác sau khi xác nhận.</span>
-            </p>
-          )}
-        </Modal>
-      )}
-    </>
+    <GuardedDeleteButton
+      busy={busy}
+      confirmText={`Khóa học “${row.title}” sẽ bị xoá cùng toàn bộ chương và bài bên trong. Có vài giây để hoàn tác sau khi xác nhận.`}
+      itemsHeading="Lộ trình đang chứa khóa học này (gỡ khóa học khỏi lộ trình trước):"
+      loadReferences={async () => {
+        const refs = await api.courses.references(row.id);
+        return { blockers: refs.blockers, items: refs.roadmaps };
+      }}
+      noun="khóa học"
+      onRemove={onRemove}
+    />
   );
 }

@@ -156,7 +156,7 @@ export function ExercisesPage() {
             {row.status !== "published" && (
               <ConfirmButton
                 confirmLabel="Xoá bài code"
-                description={`Xoá vĩnh viễn "${row.title}". Chỉ xoá được vì bài chưa công khai — nếu đã từng công khai, hãy dùng Thu hồi thay vì xoá.`}
+                description={`Xoá vĩnh viễn "${row.title}". Không xoá được nếu bài còn khoá học, bài nộp, nhóm học tập, lời giải hoặc bộ đề đang dùng nó — hệ thống sẽ báo cụ thể; khi đó hãy dùng Thu hồi (lưu trữ).`}
                 onConfirm={() => act(() => exercisesApi.remove(request, row.id))}
                 title="Xoá bài code này?"
                 variant="outline"

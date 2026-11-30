@@ -14,6 +14,15 @@ import { ArrowUUpLeftIcon as Undo2 } from "@phosphor-icons/react/ssr";
 
 /** Đủ lâu để đọc xong dòng thông báo và bấm hoàn tác, không lâu tới mức người dùng quên mất nó còn ở đó. */
 const DEFAULT_DURATION_MS = 6000;
+/** Câu lỗi dài hơn câu "Đã xoá", cần thêm thời gian để đọc. */
+const FAILURE_DURATION_MS = 10000;
+
+/** Backend trả `{ message }` (chuỗi, hoặc mảng từ ValidationPipe) trong `body` của lỗi API. */
+function errorMessage(error: unknown): string {
+  const body = (error as { body?: { message?: string | string[] } } | null)?.body;
+  const detail = Array.isArray(body?.message) ? body.message.join("; ") : body?.message;
+  return detail ?? (error instanceof Error ? error.message : "Vui lòng thử lại.");
+}
 
 interface PendingDelete {
   id: string;
@@ -52,6 +61,9 @@ const UndoToastContext = createContext<UndoToastState | null>(null);
  */
 export function UndoToastProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<PendingDelete[]>([]);
+  // Lỗi của lượt xoá mà nơi gọi không tự xử lý. Trước đây bị nuốt: người dùng đã thấy
+  // "Đã xoá…" rồi bản ghi vẫn còn, không một dòng báo nào.
+  const [failures, setFailures] = useState<{ id: string; message: string }[]>([]);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   useEffect(() => {
@@ -71,7 +83,12 @@ export function UndoToastProvider({ children }: { children: ReactNode }) {
       try {
         await commit();
       } catch (error) {
-        onError?.(error);
+        if (onError) onError(error);
+        else {
+          const failure = { id: `${id}:${Date.now()}`, message: `Không xoá được. ${errorMessage(error)}` };
+          setFailures((current) => [...current, failure]);
+          setTimeout(() => setFailures((current) => current.filter((f) => f !== failure)), FAILURE_DURATION_MS);
+        }
       } finally {
         onCommit?.();
       }
@@ -96,13 +113,22 @@ export function UndoToastProvider({ children }: { children: ReactNode }) {
   return (
     <UndoToastContext.Provider value={value}>
       {children}
-      {pending.length > 0 && (
+      {(pending.length > 0 || failures.length > 0) && (
         <div className="pointer-events-none fixed inset-x-0 bottom-4 z-100 flex flex-col items-center gap-2 px-4">
           {/* Một khối keyframes cho cả chồng toast, không phải một bản mỗi dòng — số
             * lượng thẻ style bằng số lượng bản ghi vừa xoá cùng lúc là lãng phí vô ích. */}
           <style>{"@keyframes cm-undo-shrink { from { width: 100%; } to { width: 0%; } }"}</style>
           {pending.map((item) => (
             <UndoToastRow item={item} key={item.id} onUndo={() => undo(item.id)} />
+          ))}
+          {failures.map((failure) => (
+            <div
+              className="pointer-events-auto w-full max-w-sm rounded-lg border border-destructive bg-destructive px-4 py-3 text-sm text-destructive-foreground shadow-lg"
+              key={failure.id}
+              role="alert"
+            >
+              {failure.message}
+            </div>
           ))}
         </div>
       )}

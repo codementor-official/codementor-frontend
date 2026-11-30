@@ -448,8 +448,6 @@ export function WorkspaceDocumentsTab({ detail }: { detail: WorkspaceDetail }) {
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={!canPurge(doc.deletedAt)}
-                    title={canPurge(doc.deletedAt) ? "Xóa vĩnh viễn" : "Chỉ có thể xóa vĩnh viễn sau 30 ngày"}
                     onClick={(event) => {
                       event.stopPropagation();
                       void restore(doc);
@@ -458,9 +456,12 @@ export function WorkspaceDocumentsTab({ detail }: { detail: WorkspaceDetail }) {
                     <RotateCcw className="h-3.5 w-3.5" />
                     Khôi phục
                   </Button>
+                  {/* Khoá 30 ngày thuộc về nút XOÁ VĨNH VIỄN, không phải Khôi phục (trước đây đặt nhầm). */}
                   <Button
                     size="sm"
                     variant="outline"
+                    disabled={!canPurge(doc.deletedAt)}
+                    title={canPurge(doc.deletedAt) ? "Xóa vĩnh viễn" : "Chỉ có thể xóa vĩnh viễn sau 30 ngày"}
                     onClick={(event) => {
                       event.stopPropagation();
                       void purge(doc);
