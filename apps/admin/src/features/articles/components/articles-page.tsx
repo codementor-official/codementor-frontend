@@ -108,7 +108,7 @@ export function ArticlesPage() {
   };
 
   const decide = (id: string, decision: ModerationDecision, reason?: string) =>
-    act(() => articlesApi.moderate(request, id, decision, reason));
+    act(() => articlesApi.moderate(request, id, decision, reason, rows.find((r) => r.id === id)?.updatedAt));
 
   const columns = useMemo<ColumnDef<AdminArticle, unknown>[]>(
     () => [
