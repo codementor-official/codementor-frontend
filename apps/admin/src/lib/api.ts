@@ -475,6 +475,8 @@ export const coursesApi = {
   ) => unwrap<unknown>(request, `/courses/${id}`, { method: "PATCH", body }),
   remove: (request: Request, id: string) =>
     unwrap<void>(request, `/courses/${id}`, { method: "DELETE" }),
+  references: (request: Request, id: string) =>
+    unwrap<{ roadmaps: { id: string; title: string; slug: string }[] }>(request, `/courses/${id}/references`),
 };
 
 export interface AdminRoadmapListItem {
