@@ -98,7 +98,7 @@ export function CoursesPage() {
   };
 
   const decide = (id: string, decision: ModerationDecision, reason?: string) =>
-    act(() => moderationApi.decide(request, "courses", id, decision, reason));
+    act(() => moderationApi.decide(request, "courses", id, decision, reason, rows.find((r) => r.id === id)?.updatedAt));
 
   const columns = useMemo<ColumnDef<AdminCourseListItem, unknown>[]>(
     () => [

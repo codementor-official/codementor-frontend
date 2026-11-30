@@ -103,7 +103,7 @@ export function RoadmapsPage() {
   };
 
   const decide = (id: string, decision: ModerationDecision, reason?: string) =>
-    act(() => moderationApi.decide(request, "roadmaps", id, decision, reason));
+    act(() => moderationApi.decide(request, "roadmaps", id, decision, reason, rows.find((r) => r.id === id)?.updatedAt));
 
   const columns = useMemo<ColumnDef<AdminRoadmapListItem, unknown>[]>(
     () => [

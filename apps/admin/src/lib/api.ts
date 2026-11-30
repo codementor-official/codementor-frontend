@@ -39,16 +39,39 @@ async function unwrap<T>(
   return response?.data as T;
 }
 
+/**
+ * Gửi kèm `updatedAt` của bản admin đang xem cho ba quyết định duyệt: giảng viên rút về,
+ * sửa, gửi lại trong lúc admin đang mở thì backend trả 409 thay vì duyệt bản chưa xem (C-02).
+ * Không gửi cho archive/restore/revert: ghi danh và nộp bài cũng chạm `updated_at` của nội
+ * dung đang công khai, nên sẽ ra 409 oan.
+ */
+function versionGuard(decision: ModerationDecision, seenUpdatedAt?: string) {
+  const review = decision === "approve" || decision === "request_changes" || decision === "reject";
+  return review && seenUpdatedAt ? { expectedUpdatedAt: seenUpdatedAt } : {};
+}
+
 export const moderationApi = {
   /**
    * `status` bỏ trống = đang chờ duyệt, hành vi cũ. Truyền vào để xem lại những gì ĐÃ
    * quyết — bốn service đều nhận `?status=` ở đúng đường dẫn này.
    */
-  queue: (request: Request, kind: ContentKind, status?: string) =>
-    unwrap<Page<QueueItem>>(
-      request,
-      `${KINDS[kind].queuePath}?limit=50${status ? `&status=${status}` : ""}`,
-    ),
+  queue: async (request: Request, kind: ContentKind, status?: string): Promise<Page<QueueItem>> => {
+    // Đọc hết các trang: trước đây chỉ lấy 50 mục đầu và bỏ qua `nextCursor`, nên khay
+    // "Xin gỡ" có thể sót yêu cầu nằm ở trang sau (C-05).
+    // ponytail: tối đa 20 trang × 50 = 1000 mục mỗi loại; vượt thì cần phân trang thật trên màn.
+    const items: QueueItem[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < 20; page++) {
+      const result: Page<QueueItem> = await unwrap<Page<QueueItem>>(
+        request,
+        `${KINDS[kind].queuePath}?limit=50${status ? `&status=${status}` : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+      );
+      items.push(...result.items);
+      cursor = result.nextCursor;
+      if (!cursor) break;
+    }
+    return { items, nextCursor: cursor };
+  },
   /** Bản đầy đủ, để xem trước trước khi quyết. */
   detail: <T>(request: Request, kind: ContentKind, id: string) =>
     unwrap<T>(request, KINDS[kind].detailPath(id)),
@@ -58,10 +81,11 @@ export const moderationApi = {
     id: string,
     decision: ModerationDecision,
     reason?: string,
+    seenUpdatedAt?: string,
   ) =>
     unwrap<QueueItem>(request, KINDS[kind].moderatePath(id), {
       method: "POST",
-      body: { decision, ...(reason ? { reason } : {}) },
+      body: { decision, ...(reason ? { reason } : {}), ...versionGuard(decision, seenUpdatedAt) },
     }),
   /** Từ chối yêu cầu xin gỡ của tác giả — nội dung vẫn giữ nguyên `published`. */
   denyRemoval: (request: Request, kind: ContentKind, id: string) =>
@@ -642,10 +666,11 @@ export const articlesApi = {
     id: string,
     decision: ModerationDecision,
     reason?: string,
+    seenUpdatedAt?: string,
   ) =>
     unwrap<ArticleDetail>(request, `/articles/${id}/moderate`, {
       method: "POST",
-      body: { decision, ...(reason ? { reason } : {}) },
+      body: { decision, ...(reason ? { reason } : {}), ...versionGuard(decision, seenUpdatedAt) },
     }),
   remove: (request: Request, id: string) =>
     unwrap<void>(request, `/articles/${id}`, { method: "DELETE" }),

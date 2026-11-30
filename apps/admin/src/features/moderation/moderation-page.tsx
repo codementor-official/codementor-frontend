@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArchiveIcon as Archive, SealPercentIcon as BadgePercent, ChecksIcon as CheckCheck, ShieldCheckIcon as ShieldCheck, ArrowUUpLeftIcon as Undo2, XCircleIcon as XCircle } from "@phosphor-icons/react/ssr";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ApiClientError } from "@codementor/api-client";
-import { Button, ConfirmButton, CourseCover, formatVndPrice, ManagePage, RejectDialogButton, Select, StatusBadge, useUrlState } from "@codementor/ui";
+import { Button, ConfirmButton, CourseCover, formatVndPrice, ManagePage, RejectDialogButton, Select, StatusBadge, useToast, useUrlState } from "@codementor/ui";
 import { CONTENT_STATUS_LABELS, CONTENT_STATUS_TONES, type ContentStatus, type CoursePromotionProduct } from "@codementor/types";
 import { useAdminApi } from "@/features/auth/admin-api";
 import { moderationApi } from "@/lib/api";
@@ -41,7 +41,7 @@ export function ModerationPage() {
   const [search, setSearch] = useUrlState("q", "");
   const [onlyStale, setOnlyStale] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   const [items, setItems] = useState<QueueItem[]>([]);
   /** Đếm riêng cho badge khay "Xin gỡ" — phải đúng cả khi đang đứng ở khay khác. */
@@ -161,15 +161,15 @@ export function ModerationPage() {
 
   const decide = async (item: QueueItem, decision: ModerationDecision, reason?: string) => {
     setBusy(true);
-    setError(null);
     try {
-      await moderationApi.decide(request, item.kind, item.id, decision, reason?.trim() || undefined);
+      await moderationApi.decide(request, item.kind, item.id, decision, reason?.trim() || undefined, item.updatedAt);
       // Hai lần đọc, hai mục đích: `load` vẽ lại khay đang xem, `refreshPending` sửa con
       // số đỏ trên thanh bên. Mục vừa quyết rời khỏi khay này và rơi vào khay khác, nên
       // bỏ một trong hai là để lại một con số nói dối trên màn hình.
       await Promise.all([load(), refreshPending(), countRemovals()]);
     } catch (cause) {
-      setError(describe(cause));
+      // Toast (z-60) nổi trên drawer; banner của trang thì bị lớp phủ che (C-04).
+      toast.error(describe(cause));
     } finally {
       setBusy(false);
     }
@@ -178,12 +178,12 @@ export function ModerationPage() {
   /** Admin từ chối yêu cầu xin gỡ — nội dung giữ nguyên `published`, tác giả nhận thông báo. */
   const denyRemoval = async (item: QueueItem) => {
     setBusy(true);
-    setError(null);
     try {
       await moderationApi.denyRemoval(request, item.kind, item.id);
       await Promise.all([load(), refreshPending(), countRemovals()]);
     } catch (cause) {
-      setError(describe(cause));
+      // Toast (z-60) nổi trên drawer; banner của trang thì bị lớp phủ che (C-04).
+      toast.error(describe(cause));
     } finally {
       setBusy(false);
     }
@@ -399,7 +399,7 @@ export function ModerationPage() {
       emptyMessage={
         items.length > 0 ? "Không có mục nào khớp bộ lọc." : EMPTY_MESSAGES[tray]
       }
-      error={error ?? (failed.length > 0 ? `Không tải được: ${failed.join(", ")}` : null)}
+      error={failed.length > 0 ? `Không tải được: ${failed.join(", ")}` : null}
       filters={
         <div className="grid gap-3">
           <Select
