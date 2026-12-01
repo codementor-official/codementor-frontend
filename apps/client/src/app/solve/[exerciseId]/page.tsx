@@ -23,7 +23,8 @@ export default async function SolvePage({
   const { exerciseId } = await params;
   const { returnTo, courseId, lessonId, assignmentId, workspaceSlug, groupExerciseId } =
     await searchParams;
-  const backHref = returnTo?.startsWith("/") ? returnTo : "/practice";
+  // "//evil.com" và "/\evil.com" cũng bắt đầu bằng "/" nhưng là URL sang host khác (D-15).
+  const backHref = returnTo && /^\/(?![/\\])/.test(returnTo) ? returnTo : "/practice";
 
   // Cả hai cùng có mặt mới tính. Một nửa ngữ cảnh thì judge không biết ghi tiến độ vào đâu,
   // và gửi đi một nửa chỉ tạo ra message bị learning-service vứt bỏ.
