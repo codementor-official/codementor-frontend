@@ -267,17 +267,30 @@ function CoursesPageContent() {
                   </Button>
                 ) : (
                   <>
-                    {(row.status !== "published" || edited(row.id)) && (
-                      <Button
-                        disabled={busy}
-                        onClick={() => act(() => api.courses.submit(row.id))}
-                        type="button"
-                        variant="outline"
-                      >
-                        <Send aria-hidden="true" className="size-4" />
-                        {row.status === "published" ? "Gửi duyệt lại" : "Gửi duyệt"}
-                      </Button>
-                    )}
+                    {(row.status !== "published" || edited(row.id)) &&
+                      // Gửi LẠI bắt buộc ghi chú; trước đây nút này không gửi ghi chú nên luôn 400.
+                      (row.status !== "draft" ? (
+                        <ReasonButton
+                          confirmLabel="Gửi duyệt lại"
+                          description="Người duyệt đã xem bản trước. Nói ngắn gọn bạn vừa sửa gì."
+                          disabled={busy}
+                          onConfirm={(note) => act(() => api.courses.submit(row.id, note))}
+                          placeholder="Đã bổ sung mô tả và sửa lại nội dung chương 2 theo góp ý."
+                          title="Gửi duyệt lại"
+                          variant="outline"
+                        >
+                          <Send aria-hidden="true" className="size-4" /> Gửi duyệt lại
+                        </ReasonButton>
+                      ) : (
+                        <Button
+                          disabled={busy}
+                          onClick={() => act(() => api.courses.submit(row.id))}
+                          type="button"
+                          variant="outline"
+                        >
+                          <Send aria-hidden="true" className="size-4" /> Gửi duyệt
+                        </Button>
+                      ))}
                     {row.status === "published" && (
                       <ReasonButton
                         confirmLabel="Gửi yêu cầu"

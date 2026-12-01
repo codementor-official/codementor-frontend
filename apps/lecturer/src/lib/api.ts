@@ -171,7 +171,9 @@ export const api = {
       }),
     remove: (id: string) => unwrap<void>(`/exercises/${id}`, { method: "DELETE" }),
     fork: (id: string) => unwrap<Exercise>(`/exercises/${id}/fork`, { method: "POST" }),
-    submit: (id: string) => unwrap<Exercise>(`/exercises/${id}/submit`, { method: "POST" }),
+    /** `note` bắt buộc khi gửi LẠI (trạng thái khác `draft`) — backend trả 400 nếu thiếu. */
+    submit: (id: string, note?: string) =>
+      unwrap<Exercise>(`/exercises/${id}/submit`, { method: "POST", body: note ? { note } : {} }),
     withdraw: (id: string) => unwrap<Exercise>(`/exercises/${id}/withdraw`, { method: "POST" }),
     requestRemoval: (id: string, reason: string) =>
       unwrap<Exercise>(`/exercises/${id}/request-removal`, { method: "POST", body: { reason } }),
