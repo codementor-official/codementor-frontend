@@ -16,6 +16,7 @@ import {
   useToast,
   useUndoableDelete,
   StudioSplit,
+  ReasonButton,
 } from "@codementor/ui";
 import { DangerZone } from "@/components/page/danger-zone";
 import { StudioShell } from "@/components/page/studio-shell";
@@ -292,19 +293,31 @@ export default function ExerciseStudioPage() {
                   <Save aria-hidden="true" className="size-4" />
                   {saving ? "Đang lưu…" : "Lưu"}
                 </Button>
-                <Button
-                  disabled={saving || blocker !== undefined}
-                  title={blocker}
-                  onClick={() =>
-                    run(() => api.exercises.submit(id), "Đã gửi duyệt")
-                  }
-                  type="button"
-                >
-                  <Send aria-hidden="true" className="size-4" />
-                  {exercise.status === "published"
-                    ? "Gửi duyệt lại"
-                    : "Gửi duyệt"}
-                </Button>
+                {/* Gửi LẠI phải nói đã sửa gì (C-13), cùng luật với khoá học. */}
+                {exercise.status !== "draft" ? (
+                  <ReasonButton
+                    confirmLabel="Gửi duyệt lại"
+                    description="Người duyệt đã xem bản trước. Nói ngắn gọn bạn vừa sửa gì."
+                    disabled={saving || blocker !== undefined}
+                    onConfirm={(note) => run(() => api.exercises.submit(id, note), "Đã gửi duyệt")}
+                    placeholder="Đã thêm test biên và sửa lời giải mẫu theo góp ý."
+                    title="Gửi duyệt lại"
+                    variant="default"
+                  >
+                    <Send aria-hidden="true" className="size-4" />
+                    Gửi duyệt lại
+                  </ReasonButton>
+                ) : (
+                  <Button
+                    disabled={saving || blocker !== undefined}
+                    title={blocker}
+                    onClick={() => run(() => api.exercises.submit(id), "Đã gửi duyệt")}
+                    type="button"
+                  >
+                    <Send aria-hidden="true" className="size-4" />
+                    Gửi duyệt
+                  </Button>
+                )}
               </>
             )}
           </div>

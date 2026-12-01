@@ -238,7 +238,7 @@ function ExercisesPageContent() {
               }
               onRequestRemoval={(reason) => act(row.id, () => api.exercises.requestRemoval(row.id, reason))}
               onRestore={() => act(row.id, () => api.exercises.restore(row.id))}
-              onSubmit={() => act(row.id, () => api.exercises.submit(row.id))}
+              onSubmit={(note) => act(row.id, () => api.exercises.submit(row.id, note))}
               onWithdraw={() => act(row.id, () => api.exercises.withdraw(row.id))}
               row={row}
             />
@@ -446,7 +446,7 @@ function ExerciseDrawerActions({
   row: ExerciseListItem;
   isMine: boolean;
   busy: boolean;
-  onSubmit: () => void;
+  onSubmit: (note?: string) => void;
   onWithdraw: () => void;
   onRequestRemoval: (reason: string) => void;
   onRestore: () => void;
@@ -474,10 +474,24 @@ function ExerciseDrawerActions({
             </Button>
           ) : (
             <>
-              <Button disabled={busy} onClick={onSubmit} type="button" variant="outline">
-                <Send aria-hidden="true" className="size-4" />
-                {row.status === "published" ? "Gửi duyệt lại" : "Gửi duyệt"}
-              </Button>
+              {/* Gửi LẠI phải nói đã sửa gì (C-13), cùng luật với khoá học. */}
+              {row.status !== "draft" ? (
+                <ReasonButton
+                  confirmLabel="Gửi duyệt lại"
+                  description="Người duyệt đã xem bản trước. Nói ngắn gọn bạn vừa sửa gì."
+                  disabled={busy}
+                  onConfirm={(note) => onSubmit(note)}
+                  placeholder="Đã thêm test biên và sửa lời giải mẫu theo góp ý."
+                  title="Gửi duyệt lại"
+                  variant="outline"
+                >
+                  <Send aria-hidden="true" className="size-4" /> Gửi duyệt lại
+                </ReasonButton>
+              ) : (
+                <Button disabled={busy} onClick={() => onSubmit()} type="button" variant="outline">
+                  <Send aria-hidden="true" className="size-4" /> Gửi duyệt
+                </Button>
+              )}
               {row.status === "published" && (
                 <ReasonButton
                   confirmLabel="Gửi yêu cầu"
