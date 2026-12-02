@@ -1,0 +1,52 @@
+name: CI
+
+# Deploy do Vercel lo khi merge vào main; workflow này chỉ chặn PR hỏng.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Giá trị giả, đủ để `next build` không đòi env thật. Không phải secret.
+      NEXT_PUBLIC_API_BASE_URL: https://api.example.test
+      NEXT_PUBLIC_KEYCLOAK_URL: https://id.example.test
+      NEXT_PUBLIC_KEYCLOAK_REALM: codementor
+      NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: ci
+      NEXT_PUBLIC_REALTIME_URL: https://api.example.test
+      NEXT_PUBLIC_CLIENT_URL: https://client.example.test
+      NEXT_PUBLIC_LECTURER_APP_URL: https://lecturer.example.test
+      NEXT_PUBLIC_ADMIN_APP_URL: https://admin.example.test
+      KEYCLOAK_INTERNAL_URL: https://id.example.test
+      KEYCLOAK_REALM: codementor
+      KEYCLOAK_CLIENT_ID: ci
+      KEYCLOAK_BFF_CLIENT_ID: ci
+      KEYCLOAK_BFF_CLIENT_SECRET: ci-not-a-secret
+      KEYCLOAK_API_AUDIENCE: ci
+      AUTH_SESSION_SECRET: ci-session-secret-at-least-32-characters-long
+      AUTH_COOKIE_SECURE: 'true'
+      API_INTERNAL_URL: https://api.example.test
+      AI_SERVICE_URL: https://api.example.test
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # đọc phiên bản từ packageManager
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
