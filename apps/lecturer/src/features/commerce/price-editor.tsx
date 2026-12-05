@@ -133,7 +133,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
       setPrice(String(next.pendingPriceVnd ?? next.listPriceVnd));
       resetPrice();
       toast.success(result.requiresReview
-        ? "Đã gửi giá mới cho Admin duyệt. Khóa học vẫn bán theo giá cũ trong lúc chờ."
+        ? "Đã lưu giá mới. Bấm “Gửi duyệt lại” để gửi Admin duyệt; khóa học vẫn bán theo giá cũ cho tới khi được duyệt."
         : "Đã cập nhật giá khóa học.");
       setMode("keep_percent");
       setCarriedSale("");
@@ -156,7 +156,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
       setSaved(next.listPriceVnd);
       setPrice(String(next.listPriceVnd));
       resetPrice();
-      toast.success("Đã hủy đề xuất giá.");
+      toast.success("Đã hủy giá mới.");
     } catch (e) {
       setError(apiErrorMessage(e));
     } finally {
@@ -226,7 +226,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
         {saved === null || offer === null
           ? "Đang tải…"
           : offer.pendingPriceVnd !== null
-            ? `Giá đang công khai: ${vnd(offer.listPriceVnd)}. Giá đề xuất đang chờ Admin duyệt: ${vnd(offer.pendingPriceVnd)}`
+            ? `Giá đang công khai: ${vnd(offer.listPriceVnd)}. Giá mới đã lưu, áp dụng sau khi Admin duyệt: ${vnd(offer.pendingPriceVnd)}`
           : saved === 0
             ? "Hiện miễn phí"
             : `Giá đã lưu: ${vnd(saved)}`}
@@ -262,7 +262,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
         {busy ? "Đang lưu…" : "Lưu giá"}
       </Button>
       {offer?.pendingPriceVnd != null && (
-        <Button type="button" variant="outline" disabled={busy || locked} onClick={() => void cancelPrice()}>Hủy đề xuất giá</Button>
+        <Button type="button" variant="outline" disabled={busy || locked} onClick={() => void cancelPrice()}>Hủy giá mới</Button>
       )}
       </div>
       </section>
@@ -280,7 +280,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
               </div>
             )}
           </div>
-          {promotionRequest?.status === "pending" && <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm"><p className="font-semibold text-primary">{promotionRequest.requiresPriceApproval ? "Đang chờ duyệt cùng giá mới" : "Đang chờ Admin duyệt"}</p><p className="mt-1 text-xs text-muted-foreground">{promotionRequest.requiresPriceApproval ? "Admin duyệt giá và khuyến mãi cùng lúc ở hàng chờ. Giá công khai chưa thay đổi." : "Bạn có thể cập nhật đề xuất trong lúc chờ. Giá hiện tại trên Client chưa thay đổi cho đến khi Admin phê duyệt."}</p></div>}
+          {promotionRequest?.status === "pending" && <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm"><p className="font-semibold text-primary">{promotionRequest.requiresPriceApproval ? "Đi cùng giá mới" : "Đang chờ Admin duyệt"}</p><p className="mt-1 text-xs text-muted-foreground">{promotionRequest.requiresPriceApproval ? "Admin duyệt giá và khuyến mãi cùng lúc sau khi bạn gửi duyệt. Giá công khai chưa thay đổi." : "Bạn có thể cập nhật đề xuất trong lúc chờ. Giá hiện tại trên Client chưa thay đổi cho đến khi Admin phê duyệt."}</p></div>}
           {promotionRequest?.status === "rejected" && <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"><p className="font-semibold text-destructive">Đề xuất cần chỉnh sửa</p><p className="mt-1 text-xs text-muted-foreground">{promotionRequest.reviewReason || "Admin chưa phê duyệt đề xuất này."}</p></div>}
           {offer?.promotion && promotionRequest?.status !== "pending" && promotionRequest?.status !== "rejected" && <div className="rounded-lg border border-success/40 bg-success/5 p-3 text-sm"><p className="font-semibold text-success">Khuyến mãi đã được duyệt</p><p className="mt-1 text-xs text-muted-foreground">Ưu đãi đang theo lịch đã duyệt. Mọi chỉnh sửa hoặc yêu cầu gỡ sẽ được gửi lại cho Admin.</p></div>}
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
