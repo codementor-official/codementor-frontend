@@ -30,7 +30,7 @@ import {
 } from "@codementor/ui";
 import { CardHeading } from "@/components/page/card-heading";
 import { DangerZone } from "@/components/page/danger-zone";
-import { StudioScroll, StudioShell } from "@/components/page/studio-shell";
+import { StudioScroll, StudioShell, returnedReason } from "@/components/page/studio-shell";
 import { useUnsavedGuard } from "@/components/page/unsaved-guard";
 import { Field, fieldA11y, inputClassName, textareaClassName } from "@/components/form/field";
 import { CoverImageField } from "@/components/form/cover-image-field";
@@ -404,6 +404,8 @@ export default function RoadmapStudioPage() {
                   onClick={() =>
                     run(
                       async () => {
+                        // Không đổi gì mà vẫn ghi thì lộ trình đang công khai bị coi là cần gửi duyệt lại.
+                        if (!dirty) return roadmap;
                         await api.roadmaps.update(id, {
                           // Chỉ gửi slug khi thực sự đổi: backend từ chối đổi slug của
                           // lộ trình đã công khai, gửi thừa là ăn 422 vô cớ.
@@ -458,12 +460,15 @@ export default function RoadmapStudioPage() {
       meta={`${roadmap.courses?.length ?? 0} khóa học · ${
         roadmap.estimatedHours ? `${roadmap.estimatedHours} giờ` : "chưa có thời lượng"
       }`}
-      rejectionReason={roadmap.rejectionReason}
+      rejectionReason={returnedReason(roadmap.status, roadmap.rejectionReason)}
       slug={roadmap.slug}
       status={
-        <StatusBadge tone={CONTENT_STATUS_TONES[roadmap.status]}>
-          {CONTENT_STATUS_LABELS[roadmap.status]}
-        </StatusBadge>
+        <span className="inline-flex gap-1">
+          <StatusBadge tone={CONTENT_STATUS_TONES[roadmap.status]}>
+            {CONTENT_STATUS_LABELS[roadmap.status]}
+          </StatusBadge>
+          {roadmap.liveDuringReview && <StatusBadge tone="success">Vẫn công khai</StatusBadge>}
+        </span>
       }
       tabs={{
         options: [

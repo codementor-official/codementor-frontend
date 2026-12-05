@@ -137,6 +137,8 @@ export interface QueueItem {
   pendingPriceVnd?: number | null;
   /** `true` khi tác giả đang xin gỡ nội dung này (vẫn `published`) và chờ admin quyết. */
   removalRequested: boolean;
+  /** `pending_review` nhưng học viên vẫn thấy: bản cập nhật của nội dung đang công khai. */
+  liveDuringReview?: boolean;
   /** Do màn này gắn sau khi gộp bốn hàng chờ; API không trả trường này. */
   kind: ContentKind;
 }

@@ -15,6 +15,8 @@ export interface ArticleListItem {
   updatedAt: string;
   /** Lý do admin trả bài lại. Người viết phải đọc được ngay trên danh sách. */
   rejectionReason: string | null;
+  /** Đang chờ duyệt lại nhưng học viên vẫn thấy bản đang công khai. */
+  liveDuringReview?: boolean;
 }
 
 export interface Article extends ArticleListItem {

@@ -60,6 +60,8 @@ export interface Roadmap {
   createdBy: string | null;
   rejectionReason: string | null;
   removalRequested: boolean;
+  /** Đang chờ duyệt lại nhưng học viên vẫn thấy bản đang công khai. */
+  liveDuringReview?: boolean;
   publishedAt: string | null;
   updatedAt: string;
   courses?: RoadmapCourseItem[];

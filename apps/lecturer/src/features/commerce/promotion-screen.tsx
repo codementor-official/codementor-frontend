@@ -23,6 +23,7 @@ import {
 import { promotion as promotionRule, toNumber } from "@codementor/utils";
 import { inputClassName } from "@/components/form/field";
 import { earningsApi } from "./api";
+import { PendingPrice } from "./pending-price";
 
 function localDate(value: Date) {
   return new Date(value.getTime() - value.getTimezoneOffset() * 60_000)
@@ -270,6 +271,7 @@ export function LecturerPromotionScreen() {
                           priceVnd={item.priceVnd}
                           listPriceVnd={item.listPriceVnd}
                         />
+                        <PendingPrice pendingPriceVnd={item.pendingPriceVnd} request={item.promotionRequest} />
                         {item.discountPercent > 0 && (
                           <p className="mt-1 text-xs font-semibold text-success">Tiết kiệm {item.discountPercent}%</p>
                         )}

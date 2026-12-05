@@ -1,1 +1,1 @@
-export { StudioShell, StudioScroll } from "@codementor/solve";
+export { StudioShell, StudioScroll, returnedReason } from "@codementor/solve";
