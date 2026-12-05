@@ -74,7 +74,7 @@ export function BillingScreen() {
     <>
       <PageHeader
         icon={CreditCard}
-        title="Gói & thanh toán Workspace"
+        title="Gói & thanh toán nhóm"
         subtitle="Gói hiện tại, hạn mức đang dùng và lịch sử thanh toán của các nhóm bạn sở hữu."
         actions={
           <Button href="/workspace/pricing" size="sm">

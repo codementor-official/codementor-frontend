@@ -82,7 +82,7 @@ export function PricingScreen() {
     <>
       <PageHeader
         icon={Wallet}
-        title="Chọn gói Workspace phù hợp với hành trình học của bạn"
+        title="Chọn gói nhóm phù hợp với hành trình học của bạn"
         subtitle="Bắt đầu miễn phí, nâng cấp khi nhóm học lớn lên. Quyền lợi bạn đã mua luôn được giữ nguyên."
         actions={
           <Button href="/workspace/billing" variant="outline" size="sm">
@@ -392,7 +392,7 @@ function Explainer({ icon: Icon, title, children }: { icon: typeof ShieldCheck; 
 
 const FAQ = [
   {
-    q: "Ai cần mua gói Workspace?",
+    q: "Ai cần mua gói nhóm?",
     a: "Chỉ Chủ nhóm. Thành viên tham gia nhóm của bạn không cần mua gì; hạn mức của nhóm lấy theo gói của Chủ nhóm.",
   },
   {

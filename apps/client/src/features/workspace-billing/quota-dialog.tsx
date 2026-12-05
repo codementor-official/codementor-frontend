@@ -142,7 +142,7 @@ function describe({ code, message, details: d }: QuotaRefusal, owner: boolean) {
           : "Dữ liệu của nhóm vẫn còn nguyên. Chủ nhóm mở lại được bất kỳ lúc nào.",
       };
     default:
-      return { title: "Chưa thực hiện được", body: message || "Hệ thống gói Workspace tạm thời chưa sẵn sàng.", figures: null, hint: null };
+      return { title: "Chưa thực hiện được", body: message || "Hệ thống gói nhóm tạm thời chưa sẵn sàng.", figures: null, hint: null };
   }
 }
 
