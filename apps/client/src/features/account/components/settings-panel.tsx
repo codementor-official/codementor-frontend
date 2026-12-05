@@ -141,7 +141,7 @@ export function SettingsPanel() {
                   {![1,3,7,14,30].includes(draft.learningInactivityDays) && <option value={draft.learningInactivityDays}>{draft.learningInactivityDays} ngày</option>}
                 </select>
               </label>
-              <SettingRow title="Email cập nhật Workspace" description="Tài liệu mới được duyệt, yêu cầu/kết quả duyệt tài liệu theo quyền của bạn, kết quả tham gia và được thêm vào nhóm. Không gửi từng tin nhắn chat." checked={draft.workspaceEmailUpdates} onChange={() => patch("workspaceEmailUpdates", !draft.workspaceEmailUpdates)} />
+              <SettingRow title="Email cập nhật nhóm" description="Tài liệu mới được duyệt, yêu cầu/kết quả duyệt tài liệu theo quyền của bạn, kết quả tham gia và được thêm vào nhóm. Không gửi từng tin nhắn chat." checked={draft.workspaceEmailUpdates} onChange={() => patch("workspaceEmailUpdates", !draft.workspaceEmailUpdates)} />
               <SettingRow title="Email thông báo hệ thống" description="Các thông báo quan trọng do quản trị viên gửi." checked={draft.systemAnnouncements} onChange={() => patch("systemAnnouncements", !draft.systemAnnouncements)} />
             </fieldset>
           </div>
@@ -152,7 +152,7 @@ export function SettingsPanel() {
           <div className="mt-3 divide-y divide-border-soft">
             <SettingRow title="Hồ sơ công khai" description="Cho thành viên khác xem hồ sơ và thành tích công khai của bạn." checked={draft.publicProfile} onChange={() => patch("publicProfile", !draft.publicProfile)} />
             <SettingRow title="Hiển thị tiến độ học tập" description="Cho phép hiển thị tổng quan bài đã giải, XP và chuỗi hoạt động." checked={draft.showLearningProgress} onChange={() => patch("showLearningProgress", !draft.showLearningProgress)} />
-            <SettingRow title="Cho phép lời mời vào nhóm" description="Owner hoặc Leader có thể gửi lời mời Workspace cho bạn." checked={draft.allowWorkspaceInvites} onChange={() => patch("allowWorkspaceInvites", !draft.allowWorkspaceInvites)} />
+            <SettingRow title="Cho phép lời mời vào nhóm" description="Owner hoặc Leader có thể gửi lời mời vào nhóm cho bạn." checked={draft.allowWorkspaceInvites} onChange={() => patch("allowWorkspaceInvites", !draft.allowWorkspaceInvites)} />
           </div>
         </Card>
       </div>
@@ -169,7 +169,7 @@ export function SettingsPanel() {
             ))}
           </div>
           <div className="mt-4 border-t border-border-soft">
-            <SettingRow title="Chat nhóm thu nhỏ" description="Hiển thị nút chat ở góc màn hình để trò chuyện với các Workspace đã tham gia từ mọi trang." checked={draft.miniChatEnabled} onChange={() => patch("miniChatEnabled", !draft.miniChatEnabled)} />
+            <SettingRow title="Chat nhóm thu nhỏ" description="Hiển thị nút chat ở góc màn hình để trò chuyện với các nhóm đã tham gia từ mọi trang." checked={draft.miniChatEnabled} onChange={() => patch("miniChatEnabled", !draft.miniChatEnabled)} />
           </div>
           <p className="flex items-center gap-1.5 text-2xs text-text-faint"><MessageCircle className="h-3.5 w-3.5" /> Nếu đóng nút chat ở góc màn hình, bạn có thể bật lại tại đây.</p>
         </Card>

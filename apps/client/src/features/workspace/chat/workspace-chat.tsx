@@ -108,7 +108,7 @@ export function WorkspaceChatTab({
             <Badge tone="neutral">{detail.memberCount} thành viên</Badge>
           </div>
           <p className="mt-1 text-xs text-text-faint">
-            Trao đổi bài tập, tài liệu và kế hoạch học tập trong Workspace.
+            Trao đổi bài tập, tài liệu và kế hoạch học tập trong nhóm.
           </p>
         </div>
         <div className="flex items-center gap-1"><button type="button" onClick={() => void openResources()} className="rounded-md border border-border p-2 text-text-muted hover:border-primary hover:text-primary" aria-label="Xem tài nguyên đã gửi" title="Tài nguyên đã gửi"><Paperclip className="h-4 w-4" /></button><ConnectionState connected={chat.connected} /></div>

@@ -370,7 +370,7 @@ function Notices({ overview, usage, renewHref }: { overview: SubscriptionOvervie
       key: "overage",
       text: (
         <>
-          <strong>Workspace đang vượt hạn mức gói {usage.plan.name}</strong> ({why}). {when} Nâng cấp, gia hạn hoặc dọn dẹp để
+          <strong>Nhóm của bạn đang vượt hạn mức gói {usage.plan.name}</strong> ({why}). {when} Nâng cấp, gia hạn hoặc dọn dẹp để
           mở lại ngay; các nhóm bị ảnh hưởng được đánh dấu bên dưới.
         </>
       ),

@@ -192,7 +192,7 @@ const PERMISSION_LABELS: {
   {
     key: "remove_member",
     label: "Xóa thành viên khỏi nhóm",
-    description: "Xóa thành viên thường khỏi Workspace.",
+    description: "Xóa thành viên thường khỏi nhóm.",
   },
 ];
 
@@ -428,7 +428,7 @@ export function WorkspaceDetailScreen({ slug }: { slug: string }) {
   }
 
   if (membershipRemoved) {
-    return <div><PageHeader icon={Users} title="Nhóm học tập" subtitle="Quyền truy cập Workspace của bạn đã thay đổi." /><Card className="h-64 bg-bg" />
+    return <div><PageHeader icon={Users} title="Nhóm học tập" subtitle="Quyền truy cập nhóm của bạn đã thay đổi." /><Card className="h-64 bg-bg" />
       <Modal open onClose={() => router.replace("/workspace")} title="Bạn không còn là thành viên của nhóm" width="sm" footer={<><Button variant="outline" href="/dashboard">Về Tổng quan</Button><Button onClick={() => router.replace("/workspace")}>Quay lại danh sách nhóm</Button></>}>
         <div className="flex gap-3"><span className="rounded-full bg-danger/10 p-2 text-danger"><Users className="h-5 w-5" /></span><div><p className="text-sm font-semibold text-navy">Quyền truy cập nhóm đã bị thu hồi</p><p className="mt-1 text-sm leading-relaxed text-text-muted">Bạn có thể đã được quản trị viên xóa khỏi nhóm. Thông báo trong tài khoản sẽ hiển thị lý do nếu quản trị viên cung cấp.</p></div></div>
       </Modal>
@@ -2035,7 +2035,7 @@ function Members({
             <div>
               <h2 className="text-sm font-bold text-navy">Thành viên</h2>
               <p className="text-xs text-text-faint">
-                Tìm kiếm, lọc và quản lý thành viên mà không tải lại Workspace.
+                Tìm kiếm, lọc và quản lý thành viên mà không tải lại trang nhóm.
               </p>
             </div>
             <div className="flex items-center gap-2">
