@@ -19,7 +19,7 @@ import {
   ReasonButton,
 } from "@codementor/ui";
 import { DangerZone } from "@/components/page/danger-zone";
-import { StudioShell } from "@/components/page/studio-shell";
+import { StudioShell, returnedReason } from "@/components/page/studio-shell";
 import { useUnsavedGuard } from "@/components/page/unsaved-guard";
 import {
   clearDraft,
@@ -327,7 +327,7 @@ export default function ExerciseStudioPage() {
         meta={`${exercise.timeLimitMs} ms · ${Math.round(exercise.memoryLimitKb / 1024)} MB${
           locked ? " · đang chờ duyệt nên không sửa được" : ""
         }`}
-        rejectionReason={exercise.rejectionReason}
+        rejectionReason={returnedReason(exercise.status, exercise.rejectionReason)}
         slug={exercise.slug}
         status={
           <StatusBadge tone={STATUS_TONES[exercise.status as ExerciseStatus]}>

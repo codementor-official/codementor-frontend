@@ -11,7 +11,7 @@ import {
   PlayCircleIcon as PlayCircle,
 } from "@phosphor-icons/react/ssr";
 import { CONTENT_STATUS_LABELS, CONTENT_STATUS_TONES, LESSON_TYPE_LABELS, LEVEL_LABELS, type ContentStatus, type LessonType, type Level } from "@codementor/types";
-import { StudioScroll, StudioShell } from "@codementor/solve";
+import { StudioScroll, StudioShell, returnedReason } from "@codementor/solve";
 import {
   BreadcrumbTitle,
   Card,
@@ -94,7 +94,7 @@ export function CourseViewer({ id }: { id: string }) {
         backHref="/courses"
         backLabel="Khóa học"
         meta={`${course.totalChapters} chương · ${course.totalLessons} bài${course.durationHours ? ` · ${course.durationHours} giờ` : ""}`}
-        rejectionReason={course.status === "pending_review" ? null : course.rejectionReason}
+        rejectionReason={returnedReason(course.status, course.rejectionReason)}
         slug={course.slug ?? id}
         status={<StatusBadge tone={CONTENT_STATUS_TONES[course.status] ?? "neutral"}>{CONTENT_STATUS_LABELS[course.status] ?? course.status}</StatusBadge>}
         submissionNote={course.status === "pending_review" ? course.submitNote ?? course.rejectionReason : null}

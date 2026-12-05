@@ -21,7 +21,7 @@ import {
   buttonClassName,
   useToast,
 } from "@codementor/ui";
-import { StudioScroll, StudioShell } from "@/components/page/studio-shell";
+import { StudioScroll, StudioShell, returnedReason } from "@/components/page/studio-shell";
 import { useUnsavedGuard } from "@/components/page/unsaved-guard";
 import {
   clearDraft,
@@ -180,7 +180,8 @@ export default function ArticleStudioPage() {
     setSavedAt(new Date());
   };
 
-  const save = () => act(persistDraft, "Đã lưu");
+  // Không đổi gì mà vẫn ghi thì bài đang công khai bị coi là cần gửi duyệt lại.
+  const save = () => act(dirty ? persistDraft : async () => undefined, "Đã lưu");
   const busy = saving || coverUploading;
   // Ô sai chỉ chặn ĐƯỜNG GHI. "Hủy gửi duyệt" và "Khôi phục" không gửi form đi đâu cả,
   // khoá chúng lại là nhốt người viết trong một trạng thái họ không thoát ra được.
@@ -373,12 +374,15 @@ export default function ArticleStudioPage() {
         }
         backHref="/articles"
         backLabel="Bài viết"
-        rejectionReason={article.rejectionReason}
+        rejectionReason={returnedReason(article.status, article.rejectionReason)}
         slug={article.slug}
         status={
-          <StatusBadge tone={ARTICLE_STATUS_TONES[article.status] ?? "neutral"}>
-            {ARTICLE_STATUS_LABELS[article.status] ?? article.status}
-          </StatusBadge>
+          <span className="inline-flex gap-1">
+            <StatusBadge tone={ARTICLE_STATUS_TONES[article.status] ?? "neutral"}>
+              {ARTICLE_STATUS_LABELS[article.status] ?? article.status}
+            </StatusBadge>
+            {article.liveDuringReview && <StatusBadge tone="success">Vẫn công khai</StatusBadge>}
+          </span>
         }
         title={draft.title || "Bài viết chưa đặt tên"}
       >

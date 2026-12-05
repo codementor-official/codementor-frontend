@@ -14,6 +14,14 @@ import { SegmentedTabs, type SegmentedTabOption } from "@codementor/ui";
  * content. Here they occupy one row: kết quả thao tác đã chuyển sang toast, chỉ còn lý do
  * bị trả về ở lại vì nó là trạng thái chứ không phải thông báo.
  */
+/**
+ * Ô `rejectionReason` chỉ là "lý do bị trả về" ở trạng thái admin đã quyết. Lúc khác nó mang
+ * ghi chú gửi duyệt hoặc lý do xin gỡ của chính tác giả, hiện thành lời admin là nói sai.
+ */
+export function returnedReason(status: string, reason: string | null | undefined): string | null {
+  return ["rejected", "changes_requested", "archived", "hidden"].includes(status) ? (reason ?? null) : null;
+}
+
 export function StudioShell({
   backHref,
   backLabel,

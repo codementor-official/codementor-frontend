@@ -280,6 +280,8 @@ export interface CourseDetail extends CourseSummary {
   progressionMode: string;
   instructorId: string | null;
   publishedAt: string | null;
+  /** Chủ khoá xem bản đang công khai chờ duyệt lại: vẫn trong danh mục. */
+  liveDuringReview?: boolean;
   /** Người đang xem đã có quyền học (đã mua, được cấp, hoặc khoá miễn phí). */
   owned?: boolean;
   chapters: {

@@ -25,7 +25,7 @@ import {
 const CLIENT_URL = (process.env.NEXT_PUBLIC_CLIENT_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 import { CardHeading } from "@/components/page/card-heading";
 import { DangerZone } from "@/components/page/danger-zone";
-import { StudioScroll, StudioShell } from "@/components/page/studio-shell";
+import { StudioScroll, StudioShell, returnedReason } from "@/components/page/studio-shell";
 import { Field, fieldA11y, inputClassName, textareaClassName } from "@/components/form/field";
 import { CertificateTemplateSelect } from "@/features/certificates/certificate-template-select";
 import { CoverImageField } from "@/components/form/cover-image-field";
@@ -240,8 +240,8 @@ export default function CourseStudioPage() {
   // hoặc vừa lưu thành công). Đủ nhanh cho một bản nháp cỡ vài chục bài — không cần
   // debounce cho `localStorage.setItem` ở quy mô này.
   const unsaved = unsavedLessons(chapters, bodies);
-  const dirty =
-    Boolean(meta) && (signature(meta as Meta, chapters) !== savedSignature || unsaved.length > 0);
+  const treeChanged = Boolean(meta) && signature(meta as Meta, chapters) !== savedSignature;
+  const dirty = treeChanged || unsaved.length > 0;
   useDraftAutosave(
     draftStorageKey("course", id),
     {
@@ -435,7 +435,8 @@ export default function CourseStudioPage() {
    * khi cây đã lưu xong nên bài mới tạo đã có id.
    */
   const saveEverything = async (): Promise<void> => {
-    await saveTree();
+    // Không đổi gì mà vẫn ghi thì khóa đang công khai bị coi là "đã sửa, cần gửi duyệt lại".
+    if (treeChanged) await saveTree();
     for (const { lesson, body } of unsaved) {
       const lessonId = lesson.id ?? savedIds.current.get(lesson.key);
       if (!lessonId) continue;
@@ -568,13 +569,16 @@ export default function CourseStudioPage() {
       meta={`${course.totalChapters} chương · ${course.totalLessons} bài · ${
         course.durationHours ? `${course.durationHours} giờ` : "chưa có thời lượng"
       }`}
-      rejectionReason={course.status === "pending_review" ? null : course.rejectionReason}
+      rejectionReason={returnedReason(course.status, course.rejectionReason)}
       submissionNote={course.status === "pending_review" ? course.submitNote : null}
       slug={course.slug}
       status={
-        <StatusBadge tone={CONTENT_STATUS_TONES[course.status]}>
-          {CONTENT_STATUS_LABELS[course.status]}
-        </StatusBadge>
+        <span className="inline-flex gap-1">
+          <StatusBadge tone={CONTENT_STATUS_TONES[course.status]}>
+            {CONTENT_STATUS_LABELS[course.status]}
+          </StatusBadge>
+          {course.liveDuringReview && <StatusBadge tone="success">Vẫn công khai</StatusBadge>}
+        </span>
       }
       tabs={{
         options: [

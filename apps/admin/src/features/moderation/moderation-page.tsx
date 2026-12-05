@@ -213,9 +213,15 @@ export function ModerationPage() {
         cell: ({ row }) => {
           const status = row.original.status as ContentStatus;
           return (
-            <StatusBadge tone={CONTENT_STATUS_TONES[status] ?? "neutral"}>
-              {CONTENT_STATUS_LABELS[status] ?? status}
-            </StatusBadge>
+            <span className="inline-flex flex-wrap gap-1">
+              <StatusBadge tone={CONTENT_STATUS_TONES[status] ?? "neutral"}>
+                {CONTENT_STATUS_LABELS[status] ?? status}
+              </StatusBadge>
+              {/* Bản cập nhật của nội dung đang công khai: từ chối/yêu cầu sửa sẽ ẩn nó với học viên. */}
+              {row.original.liveDuringReview && (
+                <StatusBadge tone="success">Đang công khai</StatusBadge>
+              )}
+            </span>
           );
         },
       },

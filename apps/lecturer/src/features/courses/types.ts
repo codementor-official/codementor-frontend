@@ -93,6 +93,8 @@ export interface Course {
   createdBy: string | null;
   rejectionReason: string | null;
   removalRequested: boolean;
+  /** Đang chờ duyệt lại nhưng học viên vẫn thấy bản đang công khai. */
+  liveDuringReview?: boolean;
   /** Ghi chú tác giả gửi kèm lần duyệt đang chờ. */
   submitNote: string | null;
   /** `true` khi lần gửi duyệt tới là gửi LẠI — backend bắt buộc phải có ghi chú. */
