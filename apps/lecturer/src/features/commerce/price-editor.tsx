@@ -1,11 +1,25 @@
 "use client";
 import { apiErrorMessage } from "@codementor/api-client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button, Card, CoursePrice, Field, fieldA11y, useFieldErrors, useToast } from "@codementor/ui";
-import { coursePrice, promotion as promotionRule, toNumber } from "@codementor/utils";
-import type { CourseOffer, CoursePromotionRequest } from "@codementor/types";
+import { coursePrice, integer, MIN_PAID_PRICE_VND, promotion as promotionRule, scaledSalePrice, toNumber } from "@codementor/utils";
+import type { CourseOffer, CoursePromotionRequest, PromotionPriceMode } from "@codementor/types";
 import { inputClassName } from "@/components/form/field";
 import { earningsApi, vnd } from "./api";
+import { PriceChangeChoice, type CarriedPromotion } from "./price-change-choice";
+/** Ưu đãi mà một lần đổi giá sẽ đụng tới — cùng luật với `setPrice` ở learning-service. */
+function carriedPromotion(offer: CourseOffer | null, request: CoursePromotionRequest | null, now: number): CarriedPromotion | null {
+  if (!offer) return null;
+  if (request?.status === "pending") {
+    return request.action === "upsert" && request.salePriceVnd
+      ? { label: request.label ?? "Khuyến mãi", salePriceVnd: request.salePriceVnd, basePriceVnd: request.basePriceVnd || offer.listPriceVnd }
+      : null;
+  }
+  const promotion = offer.promotion;
+  return promotion && offer.salePriceVnd && promotion.endsAt && new Date(promotion.endsAt).getTime() > now
+    ? { label: promotion.label, salePriceVnd: offer.salePriceVnd, basePriceVnd: offer.listPriceVnd }
+    : null;
+}
 export function PriceEditor({ id, locked = false }: { id: string; locked?: boolean }) {
   const [price, setPrice] = useState("0");
   const [saved, setSaved] = useState<number | null>(null);
@@ -19,6 +33,26 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const toast = useToast();
+  const [mode, setMode] = useState<PromotionPriceMode>("keep_percent");
+  const [carriedSale, setCarriedSale] = useState("");
+  const [now] = useState(() => Date.now());
+  const nextPrice = coursePrice(price) ? null : toNumber(price);
+  const carried = carriedPromotion(offer, promotionRequest, now);
+  // Chỉ hỏi khi giá mới thật sự tách khỏi giá mà ưu đãi đang tính trên đó. Giá 0 thì ưu đãi tự gỡ,
+  // nhập lại giá đang bán thì là rút đề xuất.
+  const asksChoice = carried !== null && nextPrice !== null && nextPrice > 0 && nextPrice !== saved
+    && nextPrice !== carried.basePriceVnd && !(offer?.pendingPriceVnd != null && nextPrice === offer.listPriceVnd);
+  const chosenSale = !asksChoice || mode === "remove" ? null
+    : mode === "keep_percent" ? scaledSalePrice(carried.salePriceVnd, carried.basePriceVnd, nextPrice)
+    : mode === "keep_price" ? carried.salePriceVnd : null;
+  const choiceForm = useFieldErrors({ carriedSale, mode }, {
+    carriedSale: !asksChoice ? undefined
+      : mode === "custom"
+        ? (integer(carriedSale, "Giá ưu đãi", { min: MIN_PAID_PRICE_VND, max: nextPrice - 1, optional: false }))
+        : chosenSale !== null && (chosenSale < MIN_PAID_PRICE_VND || chosenSale >= nextPrice)
+          ? "Lựa chọn này không hợp lệ với giá mới. Hãy chọn cách khác." : undefined,
+    mode: undefined,
+  });
   // Bản sao `PriceDto` + `listPriceViolation` (0 hoặc 5.000–999.999.999) và luật khuyến mãi dùng chung với Admin.
   const priceForm = useFieldErrors({ price }, { price: coursePrice(price) });
   const promoForm = useFieldErrors(
@@ -27,6 +61,20 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
   );
   const { reset: resetPrice } = priceForm;
   const { reset: resetPromo } = promoForm;
+  // Form khuyến mãi luôn phản ánh cấu hình mới nhất; giữ số cũ thì bấm "Cập nhật đề xuất" sẽ
+  // ghi đè giá ưu đãi vừa chọn lúc đổi giá.
+  const fillPromotion = useCallback((o: CourseOffer, request: CoursePromotionRequest | null) => {
+    const proposed = request?.status === "pending" || request?.status === "rejected" ? (request.action === "upsert" ? request : null) : null;
+    const removing = request?.status === "pending" && request.action === "remove";
+    setLabel(proposed?.label ?? o.promotion?.label ?? "Ưu đãi khóa học");
+    setSalePrice(String((removing ? null : (proposed?.salePriceVnd ?? o.salePriceVnd)) ?? ""));
+    const local = (value: string | null | undefined) => value ? new Date(new Date(value).getTime() - new Date(value).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
+    const current = new Date();
+    setStartsAt(local(proposed?.startsAt ?? o.promotion?.startsAt) || local(current.toISOString()));
+    setEndsAt(local(proposed?.endsAt ?? o.promotion?.endsAt) || local(new Date(current.getTime() + 14 * 86_400_000).toISOString()));
+    setActive(proposed ? Boolean(proposed.isActive) : (o.promotion?.isActive ?? true));
+    resetPromo();
+  }, [resetPromo]);
   useEffect(() => {
     let active = true;
     void Promise.all([earningsApi.offer(id), earningsApi.promotions()])
@@ -38,17 +86,9 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
           const editablePrice = o.pendingPriceVnd ?? o.listPriceVnd;
           setSaved(editablePrice);
           setPrice(String(editablePrice));
-          setLabel(request?.action === "upsert" && request.label ? request.label : (o.promotion?.label ?? "Ưu đãi khóa học"));
-          setSalePrice(request?.action === "upsert" && request.salePriceVnd ? String(request.salePriceVnd) : (o.salePriceVnd ? String(o.salePriceVnd) : ""));
-          const local = (value: string | null | undefined) => value ? new Date(new Date(value).getTime() - new Date(value).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
-          const now = new Date();
-          const twoWeeksLater = new Date(now.getTime() + 14 * 86_400_000);
-          setStartsAt(local(request?.action === "upsert" ? request.startsAt : o.promotion?.startsAt) || local(now.toISOString()));
-          setEndsAt(local(request?.action === "upsert" ? request.endsAt : o.promotion?.endsAt) || local(twoWeeksLater.toISOString()));
-          setActive(request?.action === "upsert" ? Boolean(request.isActive) : (o.promotion?.isActive ?? true));
+          fillPromotion(o, request);
           // Giá trị vừa nạp là mốc "chưa sửa" — không tô đỏ thứ người dùng chưa đụng tới.
           resetPrice();
-          resetPromo();
         }
       })
       .catch(() => {
@@ -57,7 +97,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
     return () => {
       active = false;
     };
-  }, [id, resetPrice, resetPromo]);
+  }, [id, resetPrice, fillPromotion]);
   useEffect(() => {
     let active = true;
     const refresh = () => {
@@ -79,17 +119,43 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
     setBusy(true);
     setError("");
     try {
-      const result = await earningsApi.price(id, toNumber(price));
+      const result = await earningsApi.price(id, toNumber(price), asksChoice
+        ? { mode, ...(mode === "custom" ? { salePriceVnd: toNumber(carriedSale) } : {}) }
+        : undefined);
       const next = await earningsApi.offer(id);
       const products = await earningsApi.promotions();
-      setPromotionRequest(products.find((item) => item.courseId === id)?.promotionRequest ?? null);
+      const request = products.find((item) => item.courseId === id)?.promotionRequest ?? null;
+      setPromotionRequest(request);
+      fillPromotion(next, request);
       setOffer(next);
       setSaved(next.pendingPriceVnd ?? next.listPriceVnd);
       setPrice(String(next.pendingPriceVnd ?? next.listPriceVnd));
       resetPrice();
       toast.success(result.requiresReview
-        ? "Đã lưu giá đề xuất. Hãy gửi duyệt lại khóa học để Admin phê duyệt."
+        ? "Đã gửi giá mới cho Admin duyệt. Khóa học vẫn bán theo giá cũ trong lúc chờ."
         : "Đã cập nhật giá khóa học.");
+      setMode("keep_percent");
+      setCarriedSale("");
+      choiceForm.reset();
+    } catch (e) {
+      setError(apiErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function cancelPrice() {
+    setBusy(true);
+    setError("");
+    try {
+      await earningsApi.cancelPrice(id);
+      const next = await earningsApi.offer(id);
+      setOffer(next);
+      setPromotionRequest(next.promotionRequest ?? null);
+      fillPromotion(next, next.promotionRequest ?? null);
+      setSaved(next.listPriceVnd);
+      setPrice(String(next.listPriceVnd));
+      resetPrice();
+      toast.success("Đã hủy đề xuất giá.");
     } catch (e) {
       setError(apiErrorMessage(e));
     } finally {
@@ -111,7 +177,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
       const product = (await earningsApi.promotions()).find((item) => item.courseId === id);
       setOffer(next);
       setPromotionRequest(product?.promotionRequest ?? null);
-      toast.success(next.pendingPriceVnd !== null ? "Đã lưu đề xuất khuyến mãi cùng giá mới. Hãy gửi duyệt khóa học để Admin duyệt toàn bộ cấu hình." : "Đã gửi đề xuất khuyến mãi cho Admin duyệt.");
+      toast.success(next.pendingPriceVnd !== null ? "Đã gửi khuyến mãi cùng giá mới cho Admin duyệt." : "Đã gửi đề xuất khuyến mãi cho Admin duyệt.");
     } catch (e) {
       setError(apiErrorMessage(e));
     } finally {
@@ -159,12 +225,18 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
         {saved === null || offer === null
           ? "Đang tải…"
           : offer.pendingPriceVnd !== null
-            ? `Giá đang công khai: ${vnd(offer.listPriceVnd)}. Giá đề xuất chờ gửi duyệt: ${vnd(offer.pendingPriceVnd)}`
+            ? `Giá đang công khai: ${vnd(offer.listPriceVnd)}. Giá đề xuất đang chờ Admin duyệt: ${vnd(offer.pendingPriceVnd)}`
           : saved === 0
             ? "Hiện miễn phí"
             : `Giá đã lưu: ${vnd(saved)}`}
         . Quyền học đã cấp trước đó vẫn được giữ.
       </p>
+      {asksChoice && (
+        <PriceChangeChoice carried={carried} price={nextPrice} mode={mode} onMode={setMode} salePrice={carriedSale} onSalePrice={setCarriedSale} error={choiceForm.errors.carriedSale} disabled={busy || locked} />
+      )}
+      {carried !== null && nextPrice === 0 && saved !== 0 && (
+        <p className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs">Chuyển sang miễn phí sẽ gỡ khuyến mãi “{carried.label}”.</p>
+      )}
       {locked && (
         <p className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
           Khóa học đang chờ Admin duyệt. Hãy hủy gửi duyệt nếu bạn cần sửa lại giá đề xuất.
@@ -175,16 +247,23 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
           {error}
         </p>
       )}
+      <div className="flex flex-wrap gap-2">
       <Button
         type="button"
         // Không khoá theo lỗi — bấm thì lỗi hiện dưới ô. Chỉ khoá khi chưa đổi gì.
         disabled={busy || saved === null || locked || (priceForm.valid && toNumber(price) === saved)}
         onClick={() => {
-          if (priceForm.validate()) void save();
+          const priceOk = priceForm.validate();
+          const choiceOk = choiceForm.validate();
+          if (priceOk && choiceOk) void save();
         }}
       >
         {busy ? "Đang lưu…" : "Lưu giá"}
       </Button>
+      {offer?.pendingPriceVnd != null && (
+        <Button type="button" variant="outline" disabled={busy || locked} onClick={() => void cancelPrice()}>Hủy đề xuất giá</Button>
+      )}
+      </div>
       </section>
       {offer !== null && (offer.pendingPriceVnd ?? offer.listPriceVnd) > 0 && (
         <section className="min-w-0 space-y-4 border-t border-border bg-muted/10 p-5">
@@ -195,7 +274,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
             </div>
             {offer && <CoursePrice priceVnd={offer.priceVnd} listPriceVnd={offer.listPriceVnd} />}
           </div>
-          {promotionRequest?.status === "pending" && <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm"><p className="font-semibold text-primary">{promotionRequest.requiresPriceApproval ? "Đề xuất duyệt cùng giá khóa học" : "Đang chờ Admin duyệt"}</p><p className="mt-1 text-xs text-muted-foreground">{promotionRequest.requiresPriceApproval ? "Gửi duyệt khóa học để Admin duyệt đồng thời giá và khuyến mãi. Hủy gửi duyệt nếu cần sửa. Giá công khai chưa thay đổi." : "Bạn có thể cập nhật đề xuất trong lúc chờ. Giá hiện tại trên Client chưa thay đổi cho đến khi Admin phê duyệt."}</p></div>}
+          {promotionRequest?.status === "pending" && <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm"><p className="font-semibold text-primary">{promotionRequest.requiresPriceApproval ? "Đang chờ duyệt cùng giá mới" : "Đang chờ Admin duyệt"}</p><p className="mt-1 text-xs text-muted-foreground">{promotionRequest.requiresPriceApproval ? "Admin duyệt giá và khuyến mãi cùng lúc ở hàng chờ. Giá công khai chưa thay đổi." : "Bạn có thể cập nhật đề xuất trong lúc chờ. Giá hiện tại trên Client chưa thay đổi cho đến khi Admin phê duyệt."}</p></div>}
           {promotionRequest?.status === "rejected" && <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"><p className="font-semibold text-destructive">Đề xuất cần chỉnh sửa</p><p className="mt-1 text-xs text-muted-foreground">{promotionRequest.reviewReason || "Admin chưa phê duyệt đề xuất này."}</p></div>}
           {offer?.promotion && promotionRequest?.status !== "pending" && promotionRequest?.status !== "rejected" && <div className="rounded-lg border border-success/40 bg-success/5 p-3 text-sm"><p className="font-semibold text-success">Khuyến mãi đã được duyệt</p><p className="mt-1 text-xs text-muted-foreground">Ưu đãi đang theo lịch đã duyệt. Mọi chỉnh sửa hoặc yêu cầu gỡ sẽ được gửi lại cho Admin.</p></div>}
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">

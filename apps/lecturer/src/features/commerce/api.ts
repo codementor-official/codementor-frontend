@@ -9,6 +9,7 @@ import type {
   WalletSummary,
   PayoutRecipient,
   CoursePromotionProduct,
+  PromotionPriceMode,
   RevenueReport,
   RevenueDateRange,
 } from "@codementor/types";
@@ -56,14 +57,16 @@ export const earningsApi = {
       body: { amount, idempotencyKey, scenario },
     }),
   offer: (id: string) => unwrap<CourseOffer>(`/commerce/courses/${id}`),
-  price: (id: string, priceVnd: number) =>
+  cancelPrice: (id: string) =>
+    unwrap(`/commerce/courses/${id}/price/cancel`, { method: "POST" }),
+  price: (id: string, priceVnd: number, promotion?: { mode: PromotionPriceMode; salePriceVnd?: number }) =>
     unwrap<{
       priceVnd: number;
       pendingPriceVnd: number | null;
       requiresReview: boolean;
     }>(`/commerce/courses/${id}/price`, {
       method: "PUT",
-      body: { priceVnd },
+      body: { priceVnd, ...(promotion ? { promotion } : {}) },
     }),
   promotions: () => unwrap<CoursePromotionProduct[]>("/commerce/promotions"),
   batchPromotion: (data: {

@@ -27,6 +27,7 @@ import {
   type QueueItem,
   type RoadmapPreview,
 } from "./types";
+import { PriceReviewPanel } from "./price-review-panel";
 
 /**
  * Bản xem trước của nội dung đang chờ duyệt.
@@ -329,20 +330,14 @@ function CourseBody({
     value === 0
       ? "Miễn phí"
       : new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value);
-  const priceFacts: [string, string][] =
-    course.pendingPriceVnd === null || course.pendingPriceVnd === undefined
-      ? [["Giá khóa học", money(course.priceVnd ?? 0)]]
-      : [
-          ["Giá đang công khai", money(course.priceVnd ?? 0)],
-          ["Giá đề xuất chờ duyệt", money(course.pendingPriceVnd)],
-        ];
   return (
     <div>
+      <PriceReviewPanel courseId={courseId} />
       <ModerationCover title={course.title} url={course.coverImageUrl} />
       <Facts
         items={[
           ["Trình độ", course.level],
-          ...priceFacts,
+          ["Giá đang công khai", money(course.priceVnd ?? 0)],
           [
             "Thời lượng",
             course.durationHours ? `${course.durationHours} giờ` : "—",
@@ -354,16 +349,6 @@ function CourseBody({
         ]}
       />
       <ReasonNote hidden={hideReason} reason={course.rejectionReason} />
-      {course.promotionRequest?.requiresPriceApproval && course.promotionRequest.status === "pending" && (
-        <Quote label="Khuyến mãi duyệt cùng giá mới">
-          {[
-            course.promotionRequest.action === "remove" ? "Gỡ khuyến mãi hiện tại" : `${course.promotionRequest.label}: ${money(course.promotionRequest.salePriceVnd ?? 0)}. ${course.promotionRequest.isActive ? "Áp dụng theo lịch" : "Lưu nhưng chưa kích hoạt"}.`,
-            course.promotionRequest.startsAt ? `Bắt đầu: ${new Date(course.promotionRequest.startsAt).toLocaleString("vi-VN")}.` : "",
-            course.promotionRequest.endsAt ? `Kết thúc: ${new Date(course.promotionRequest.endsAt).toLocaleString("vi-VN")}.` : "",
-            "Duyệt hoặc từ chối sẽ xử lý đồng thời cả giá và khuyến mãi; cấu hình công khai được giữ nguyên nếu từ chối.",
-          ].filter(Boolean).join(" ")}
-        </Quote>
-      )}
       {course.description && <Quote label="Mô tả">{course.description}</Quote>}
 
       {chapters.length === 0 ? (

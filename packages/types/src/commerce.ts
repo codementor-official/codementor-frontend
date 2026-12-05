@@ -8,6 +8,8 @@ export interface CourseOffer {
   priceVnd: number;
   listPriceVnd: number;
   pendingPriceVnd: number | null;
+  /** Chỉ có khi người xem quản lý được khoá học. */
+  promotionRequest?: CoursePromotionRequest | null;
   salePriceVnd: number | null;
   savingsVnd: number;
   discountPercent: number;
@@ -21,6 +23,20 @@ export interface CoursePromotion {
   startsAt: string | null;
   endsAt: string | null;
   isActive: boolean;
+}
+export type PromotionPriceMode = "keep_percent" | "keep_price" | "custom" | "remove";
+export interface PriceReviewSide {
+  listPriceVnd: number;
+  promotion: { salePriceVnd: number; label: string; startsAt: string; endsAt: string; isActive: boolean } | null;
+}
+/** Một đề xuất giá/ưu đãi đang chờ: cấu hình đang công khai và cấu hình sau khi duyệt. */
+export interface PriceReview {
+  courseId: string;
+  title: string;
+  courseStatus: string;
+  updatedAt: string;
+  current: PriceReviewSide;
+  proposed: PriceReviewSide;
 }
 export interface CoursePromotionRequest {
   requiresPriceApproval?: boolean;

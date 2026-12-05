@@ -115,7 +115,7 @@ export const moderationApi = {
    * core-service ghi một dòng cho mỗi quyết định, kể cả những lần hoàn tác. Nhờ vậy
    * "admin lỡ bấm rồi sửa lại" vẫn để lại dấu vết thay vì biến mất cùng trạng thái cũ.
    */
-  history: (request: Request, kind: ContentKind, id: string) =>
+  history: (request: Request, kind: Exclude<ContentKind, "pricing">, id: string) =>
     unwrap<AuditLogEntry[]>(
       request,
       `/audit-logs${search({ targetType: AUDIT_TARGET_TYPE[kind], targetId: id, limit: 20 })}`,
@@ -226,7 +226,7 @@ export const reportsApi = {
 };
 
 /** Khớp `TARGET_TYPE` ở `moderation-audit.consumer.ts` — lệch nhau là lịch sử ra rỗng. */
-const AUDIT_TARGET_TYPE: Record<ContentKind, string> = {
+const AUDIT_TARGET_TYPE: Record<Exclude<ContentKind, "pricing">, string> = {
   articles: "article",
   courses: "course",
   roadmaps: "roadmap",

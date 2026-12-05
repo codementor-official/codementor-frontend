@@ -21,9 +21,14 @@ import {
   promotion,
   coursePrice,
   reason,
+  scaledSalePrice,
   search,
   toNumber,
 } from "./validate";
+
+assert.equal(scaledSalePrice(750_000, 1_000_000, 2_000_000), 1_500_000);
+assert.equal(scaledSalePrice(700_000, 1_000_000, 3_000_000), 2_100_000);
+assert.equal(scaledSalePrice(150_000, 200_000, 333_000), 249_000);
 
 // integer — ô số giữ chuỗi; trống hợp lệ khi optional.
 assert.equal(integer("", "Số"), undefined);

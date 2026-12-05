@@ -8,7 +8,7 @@ export default function Page() {
       <PageHeader
         icon={BadgePercent}
         title="Quản lý khuyến mãi"
-        description="Duyệt đề xuất của giảng viên và quản lý các chương trình ưu đãi trên toàn hệ thống."
+        description="Quản lý các chương trình ưu đãi trên toàn hệ thống. Đề xuất của giảng viên nằm ở Hàng chờ duyệt."
       />
       <PromotionManager />
     </div>
