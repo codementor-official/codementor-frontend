@@ -91,7 +91,7 @@ export function ModerationQueueProvider({ children }: { children: ReactNode }) {
 export function useModerationQueue(): QueueState {
   return (
     useContext(QueueContext) ?? {
-      pendingByKind: { articles: 0, courses: 0, roadmaps: 0, exercises: 0 },
+      pendingByKind: { articles: 0, courses: 0, roadmaps: 0, exercises: 0, pricing: 0 },
       pendingTotal: 0,
       loading: false,
       failed: [],

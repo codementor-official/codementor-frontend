@@ -74,7 +74,7 @@ export function BillingScreen() {
     <>
       <PageHeader
         icon={CreditCard}
-        title="Gói & thanh toán Workspace"
+        title="Gói & thanh toán nhóm"
         subtitle="Gói hiện tại, hạn mức đang dùng và lịch sử thanh toán của các nhóm bạn sở hữu."
         actions={
           <Button href="/workspace/pricing" size="sm">
@@ -370,7 +370,7 @@ function Notices({ overview, usage, renewHref }: { overview: SubscriptionOvervie
       key: "overage",
       text: (
         <>
-          <strong>Workspace đang vượt hạn mức gói {usage.plan.name}</strong> ({why}). {when} Nâng cấp, gia hạn hoặc dọn dẹp để
+          <strong>Nhóm của bạn đang vượt hạn mức gói {usage.plan.name}</strong> ({why}). {when} Nâng cấp, gia hạn hoặc dọn dẹp để
           mở lại ngay; các nhóm bị ảnh hưởng được đánh dấu bên dưới.
         </>
       ),

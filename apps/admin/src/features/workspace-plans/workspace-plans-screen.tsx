@@ -57,7 +57,7 @@ export function WorkspacePlansScreen() {
       <div className="space-y-4">
         <PageHeader
           icon={Gem}
-          title="Gói Workspace"
+          title="Gói nhóm"
           description="Bảng giá, phiên bản gói, người đăng ký và giao dịch của gói nhóm học tập. Bấm vào số liệu, tên người dùng, đơn hay mã để xem chi tiết."
           center={<SegmentedTabs options={TABS} value={tab} onChange={(v) => setTab(v as Tab)} />}
         />

@@ -1,20 +1,21 @@
-import { BookOpenIcon as BookOpen, BracketsCurlyIcon as Braces, NewspaperIcon as Newspaper, PathIcon as Route } from "@phosphor-icons/react/ssr";
+import { BookOpenIcon as BookOpen, BracketsCurlyIcon as Braces, NewspaperIcon as Newspaper, PathIcon as Route, SealPercentIcon as BadgePercent } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 /**
- * Bốn loại nội dung đi qua cùng một vòng duyệt, và bốn service khác nhau sở hữu chúng.
+ * Các loại mục đi qua cùng một hàng chờ duyệt, do nhiều service khác nhau sở hữu.
  *
  * Bài viết trước đây không có mặt ở hàng chờ này — nó chỉ duyệt được từ trang Bài viết —
  * nên một quản trị viên mở "Hàng chờ duyệt" ra vẫn có thể bỏ sót bài đang chờ. Hàng chờ
  * phải là chỗ DUY NHẤT cần mở, nếu không thì nó không phải hàng chờ.
  */
-export type ContentKind = "articles" | "exercises" | "courses" | "roadmaps";
+export type ContentKind = "articles" | "exercises" | "courses" | "roadmaps" | "pricing";
 
 export const CONTENT_KINDS: ContentKind[] = [
   "articles",
   "courses",
   "roadmaps",
   "exercises",
+  "pricing",
 ];
 
 interface KindMeta {
@@ -61,6 +62,16 @@ export const KINDS: Record<ContentKind, KindMeta> = {
     detailPath: (id) => `/exercises/${id}`,
     moderatePath: (id) => `/exercises/${id}/moderate`,
     denyRemovalPath: (id) => `/exercises/${id}/deny-removal`,
+  },
+  /** Giá và khuyến mãi của khoá đang bán; `id` là id khoá học. Chỉ có khay "Đang chờ". */
+  pricing: {
+    label: "Giá & ưu đãi",
+    icon: BadgePercent,
+    queuePath: "/commerce/admin/price-reviews",
+    detailPath: (id) => `/commerce/admin/price-reviews/${id}`,
+    moderatePath: (id) => `/commerce/admin/price-reviews/${id}/decide`,
+    // Giá không có yêu cầu gỡ: khay "Xin gỡ" không bao giờ nhận mục loại này.
+    denyRemovalPath: (id) => `/commerce/admin/price-reviews/${id}/decide`,
   },
 };
 

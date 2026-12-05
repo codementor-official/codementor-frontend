@@ -128,8 +128,6 @@ export const commerceAdminApi = {
   ) => get<{ updated: number }>(r, "promotions/batch", data, "PUT"),
   removePromotion: (r: Request, id: string) =>
     get<unknown>(r, `courses/${id}/promotion/remove`, {}),
-  decidePromotion: (r: Request, id: string, approve: boolean, reason: string) =>
-    get<unknown>(r, `promotion-requests/${id}/decide`, { approve, reason }),
 };
 export const vnd = (n: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(

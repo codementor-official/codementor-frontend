@@ -498,7 +498,7 @@ export function WorkspaceExerciseStudio({
                 </p>
               )}
               <label className="block text-xs font-medium text-text-muted">
-                Hạn nộp của Workspace
+                Hạn nộp của nhóm
                 <input
                   type="datetime-local"
                   className={`${inputClass} mt-1 block w-full max-w-sm`}

@@ -472,7 +472,7 @@ export function SettingsTab() {
           <ConfirmButton
             variant="default"
             disabled={!dirty || invalid.length > 0}
-            title="Lưu chính sách Workspace?"
+            title="Lưu chính sách gói nhóm?"
             description="Áp dụng ngay cho mọi tài khoản, kể cả tài khoản đang ân hạn hoặc đang vượt hạn mức: ngày khoá và ngày ẩn được tính lại theo số ngày mới."
             onConfirm={async () => {
               try {

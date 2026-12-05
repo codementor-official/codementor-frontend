@@ -336,7 +336,7 @@ function ProfilePanel() {
         </div>
       </div>
 
-      <Modal open={editing} onClose={cancel} title="Chỉnh sửa hồ sơ" description="Thông tin này được hiển thị trong CodeMentor và các Workspace bạn tham gia." width="lg" footer={<><Button variant="outline" disabled={saving} onClick={cancel}>Hủy</Button><Button disabled={!dirty || saving} onClick={() => void save()}><Save className="h-4 w-4" /> {saving ? avatarFile ? "Đang tải ảnh…" : "Đang lưu…" : "Lưu hồ sơ"}</Button></>}>
+      <Modal open={editing} onClose={cancel} title="Chỉnh sửa hồ sơ" description="Thông tin này được hiển thị trong CodeMentor và các nhóm bạn tham gia." width="lg" footer={<><Button variant="outline" disabled={saving} onClick={cancel}>Hủy</Button><Button disabled={!dirty || saving} onClick={() => void save()}><Save className="h-4 w-4" /> {saving ? avatarFile ? "Đang tải ảnh…" : "Đang lưu…" : "Lưu hồ sơ"}</Button></>}>
         {error && <div role="alert" className="mb-4 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">{error}</div>}
         <div className="mb-6 flex items-center gap-4 rounded-lg bg-bg p-4">
           <div className="relative h-20 w-20 shrink-0">

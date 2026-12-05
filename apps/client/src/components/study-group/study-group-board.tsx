@@ -28,7 +28,7 @@ const SCOPE_META: Record<
 > = {
   all: {
     label: "Tất cả",
-    title: "Tất cả Workspace",
+    title: "Tất cả nhóm",
     hint: "Nhóm của bạn và các nhóm công khai",
     icon: Layers3,
   },

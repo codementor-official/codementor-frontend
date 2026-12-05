@@ -209,6 +209,12 @@ export function coursePrice(value: string): FieldError {
     : undefined;
 }
 
+/** Giá ưu đãi giữ nguyên tỉ lệ giảm trên giá mới — bản sao `scaledSalePrice` ở learning-service. */
+export function scaledSalePrice(sale: number, base: number, nextBase: number): number {
+  const thousand = BigInt(1000);
+  return Number(((BigInt(nextBase) * BigInt(sale)) / BigInt(base) / thousand) * thousand);
+}
+
 /**
  * Form khuyến mãi — dùng chung cho Admin (đơn lẻ + theo lô) và Giảng viên. Bản sao của
  * `PromotionDto`/`BatchPromotionDto` (tên 2–60, giá 5.000–999.999.999, giảm 1–99%) cộng

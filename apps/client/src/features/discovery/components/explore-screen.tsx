@@ -25,7 +25,7 @@ const CATEGORIES: CategoryFilterOption[] = [
   { value: "roadmaps", label: "Lộ trình", description: "Các bước học theo mục tiêu", icon: Map },
   { value: "exercises", label: "Bài luyện tập", description: "Thực hành với Judge", icon: Dumbbell },
   { value: "articles", label: "Bài viết", description: "Kiến thức đã xuất bản", icon: FileText },
-  { value: "workspaces", label: "Nhóm học tập", description: "Workspace công khai", icon: Users },
+  { value: "workspaces", label: "Nhóm học tập", description: "Nhóm công khai", icon: Users },
 ];
 
 const DIFFICULTIES = [

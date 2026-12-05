@@ -1,17 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArchiveIcon as Archive, SealPercentIcon as BadgePercent, ChecksIcon as CheckCheck, ShieldCheckIcon as ShieldCheck, ArrowUUpLeftIcon as Undo2, XCircleIcon as XCircle } from "@phosphor-icons/react/ssr";
+import { ArchiveIcon as Archive, ChecksIcon as CheckCheck, ShieldCheckIcon as ShieldCheck, ArrowUUpLeftIcon as Undo2, XCircleIcon as XCircle } from "@phosphor-icons/react/ssr";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ApiClientError } from "@codementor/api-client";
 import { Button, ConfirmButton, CourseCover, formatVndPrice, ManagePage, RejectDialogButton, Select, StatusBadge, useToast, useUrlState } from "@codementor/ui";
-import { CONTENT_STATUS_LABELS, CONTENT_STATUS_TONES, type ContentStatus, type CoursePromotionProduct } from "@codementor/types";
+import { CONTENT_STATUS_LABELS, CONTENT_STATUS_TONES, type ContentStatus } from "@codementor/types";
 import { useAdminApi } from "@/features/auth/admin-api";
 import { moderationApi } from "@/lib/api";
-import { commerceAdminApi } from "@/features/commerce/api";
 import { ContentPreview } from "./content-preview";
 import { ModerationHistory } from "./moderation-history";
+import { PriceReviewPanel } from "./price-review-panel";
 import { useModerationQueue } from "./queue-provider";
 import {
   CONTENT_KINDS,
@@ -46,7 +45,6 @@ export function ModerationPage() {
   const [items, setItems] = useState<QueueItem[]>([]);
   /** Đếm riêng cho badge khay "Xin gỡ" — phải đúng cả khi đang đứng ở khay khác. */
   const [removalCount, setRemovalCount] = useState(0);
-  const [promotionCount, setPromotionCount] = useState(0);
   const [failed, setFailed] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -113,19 +111,6 @@ export function ModerationPage() {
   useEffect(() => {
     void countRemovals();
   }, [countRemovals]);
-
-  const countPromotions = useCallback(async () => {
-    try {
-      const products: CoursePromotionProduct[] = (await commerceAdminApi.promotions(request)) ?? [];
-      setPromotionCount(products.filter((item) => item.promotionRequest?.status === "pending").length);
-    } catch {
-      setPromotionCount(0);
-    }
-  }, [request]);
-
-  useEffect(() => {
-    void countPromotions();
-  }, [countPromotions]);
 
   // Hàng chờ sống ở provider gốc của cả ứng dụng nên nó không refetch khi điều hướng
   // client-side TỚI trang này lần nữa — bấm vào một thông báo "có bài mới cần duyệt" rồi
@@ -198,7 +183,7 @@ export function ModerationPage() {
           const Icon = KINDS[row.original.kind].icon;
           return (
             <div className="flex min-w-0 items-center gap-2.5">
-              {row.original.kind === "courses" || row.original.kind === "roadmaps" ? (
+              {row.original.kind === "courses" || row.original.kind === "roadmaps" || row.original.kind === "pricing" ? (
                 <CourseCover
                   className="h-12 w-20"
                   src={row.original.coverImageUrl}
@@ -238,10 +223,11 @@ export function ModerationPage() {
         id: "priceChange",
         header: "Giá thay đổi",
         cell: ({ row }) => {
-          if (row.original.kind !== "courses") return "—";
+          if (row.original.kind !== "courses" && row.original.kind !== "pricing") return "—";
           const current = row.original.listPriceVnd ?? row.original.priceVnd ?? 0;
           const pending = row.original.pendingPriceVnd;
           if (pending === null || pending === undefined) {
+            if (row.original.kind === "pricing") return <strong className="text-xs text-primary">Đổi khuyến mãi</strong>;
             return <span className="text-muted-foreground">{formatVndPrice(current)}</span>;
           }
           return (
@@ -287,20 +273,6 @@ export function ModerationPage() {
 
   return (
     <div className="space-y-4">
-      {tray === "pending" && promotionCount > 0 && (
-        <section className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <BadgePercent aria-hidden="true" className="size-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">{promotionCount} đề xuất khuyến mãi đang chờ duyệt</p>
-            <p className="text-sm text-muted-foreground">Kiểm tra giá, thời gian và phạm vi khóa học trước khi áp dụng cho học viên.</p>
-          </div>
-          <Link className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90" href="/promotions">
-            Mở hàng chờ khuyến mãi
-          </Link>
-        </section>
-      )}
       <ManagePage
       activeFilterCount={(onlyStale ? 1 : 0) + (kind === "" ? 0 : 1)}
       columns={columns}
@@ -314,8 +286,14 @@ export function ModerationPage() {
         // duyệt. Ngăn này giờ chỉ còn bản xem trước, được hiện trọn vẹn.
         body: (row) => (
           <>
-            <ContentPreview item={row} />
-            <ModerationHistory id={row.id} kind={row.kind} />
+            {row.kind === "pricing" ? (
+              <PriceReviewPanel courseId={row.id} key={row.updatedAt} standalone />
+            ) : (
+              <>
+                <ContentPreview item={row} />
+                <ModerationHistory id={row.id} kind={row.kind} />
+              </>
+            )}
           </>
         ),
         footer: (row) =>
@@ -351,19 +329,21 @@ export function ModerationPage() {
           ) : tray === "pending" ? (
             <>
               <RejectDialogButton
-                decisions={[
-                  { value: "request_changes", label: "Yêu cầu sửa" },
-                  { value: "reject", label: "Từ chối" },
-                ]}
+                decisions={row.kind === "pricing"
+                  ? [{ value: "reject", label: "Từ chối" }]
+                  : [
+                      { value: "request_changes", label: "Yêu cầu sửa" },
+                      { value: "reject", label: "Từ chối" },
+                    ]}
                 description={`"${row.title}"`}
                 disabled={busy}
                 onConfirm={(decision, reason) => decide(row, decision as ModerationDecision, reason)}
                 placeholder="Bắt buộc. Tác giả sẽ đọc đúng câu này trong thông báo."
-                title="Từ chối / yêu cầu sửa"
+                title={row.kind === "pricing" ? "Từ chối đề xuất giá & ưu đãi" : "Từ chối / yêu cầu sửa"}
                 variant="ghost"
               >
                 <XCircle aria-hidden="true" className="size-4" />
-                Từ chối / Yêu cầu sửa
+                {row.kind === "pricing" ? "Từ chối" : "Từ chối / Yêu cầu sửa"}
               </RejectDialogButton>
               <Button disabled={busy} onClick={() => void decide(row, "approve")} type="button">
                 <CheckCheck aria-hidden="true" className="size-4" />

@@ -8,7 +8,7 @@ import { DashboardCardHeader, DashboardUnavailable } from './dashboard-section';
 export function DashboardAssignments({ data, onRetry, excludeId }: { data: DashboardData; onRetry: () => void; excludeId?: string }) {
   const assignments = data.assignments?.filter((item) => item.id !== excludeId).slice(0, 3);
   return <Card className="flex h-full flex-col overflow-hidden">
-    <DashboardCardHeader title="Bài tập nhóm cần xử lý" description="Bài được giao cho bạn trong Workspace, sắp đến hạn hoặc quá hạn đứng trước." href="/workspace" action="Mở nhóm học tập" />
+    <DashboardCardHeader title="Bài tập nhóm cần xử lý" description="Bài được giao cho bạn trong nhóm, sắp đến hạn hoặc quá hạn đứng trước." href="/workspace" action="Mở nhóm học tập" />
     {data.assignments === null ? <div className="p-4"><DashboardUnavailable onRetry={onRetry} /></div> : <>
       {!assignments?.length ? <div className="flex items-center gap-3 p-5"><CheckCircle2 className="h-6 w-6 shrink-0 text-success" /><div><p className="text-sm font-semibold text-navy">Bạn đã xử lý hết bài được giao</p><p className="mt-1 text-xs text-text-muted">Không còn bài nhóm nào ngoài ưu tiên chính đang chờ xử lý.</p></div></div> : <>
         <div className="hidden grid-cols-[minmax(0,1fr)_100px_80px_90px] gap-3 border-b border-border-soft bg-bg px-4 py-2.5 text-2xs font-semibold text-text-muted sm:grid"><span>Bài tập / Nhóm</span><span>Hạn nộp</span><span>Ưu tiên</span><span>Trạng thái</span></div>

@@ -21,7 +21,7 @@ export function Invoice({ order }: { order: WorkspaceOrderDetail }) {
     <section aria-label="Hoá đơn" className="mt-6 border-t border-border-soft pt-5 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-navy">Hoá đơn gói Workspace</h3>
+          <h3 className="text-base font-bold text-navy">Hoá đơn gói nhóm</h3>
           <p className="text-xs text-text-muted">
             Số {order.id.slice(0, 8).toUpperCase()} · tạo {formatVnDate(order.createdAt, true)}
           </p>

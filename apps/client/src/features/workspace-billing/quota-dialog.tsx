@@ -94,7 +94,7 @@ function describe({ code, message, details: d }: QuotaRefusal, owner: boolean) {
           };
     case "WORKSPACE_STORAGE_LIMIT_REACHED":
       return {
-        title: owner ? "Workspace đã hết dung lượng" : "Nhóm đã hết dung lượng tài liệu",
+        title: owner ? "Nhóm của bạn đã hết dung lượng" : "Nhóm đã hết dung lượng tài liệu",
         body: owner
           ? `Tệp này không còn vừa với dung lượng ${d.limit !== undefined ? formatBytes(d.limit) : ""} của ${plan} cho các nhóm bạn sở hữu.`
           : "Dung lượng tài liệu của nhóm này đã đầy nên chưa tải thêm tệp được.",
@@ -142,7 +142,7 @@ function describe({ code, message, details: d }: QuotaRefusal, owner: boolean) {
           : "Dữ liệu của nhóm vẫn còn nguyên. Chủ nhóm mở lại được bất kỳ lúc nào.",
       };
     default:
-      return { title: "Chưa thực hiện được", body: message || "Hệ thống gói Workspace tạm thời chưa sẵn sàng.", figures: null, hint: null };
+      return { title: "Chưa thực hiện được", body: message || "Hệ thống gói nhóm tạm thời chưa sẵn sàng.", figures: null, hint: null };
   }
 }
 

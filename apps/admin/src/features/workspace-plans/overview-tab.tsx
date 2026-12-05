@@ -112,7 +112,7 @@ export function OverviewTab() {
             </p>
           </Card>
           <Card className="p-4">
-            <p className="text-xs text-muted-foreground">Dung lượng Workspace</p>
+            <p className="text-xs text-muted-foreground">Dung lượng nhóm</p>
             <p className="mt-1 text-2xl font-semibold">{storage ? formatBytes(storage.storedBytes) : "—"}</p>
             {storage && (
               <p className="mt-3 text-xs text-muted-foreground">

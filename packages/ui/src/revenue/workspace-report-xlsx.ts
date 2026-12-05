@@ -36,7 +36,7 @@ export function buildWorkspaceReportWorkbook(ExcelJS: ExcelJs, report: Workspace
   const t = report.totals;
 
   const overview = workbook.addWorksheet("Tổng quan", { properties: { tabColor: { argb: BRAND } } });
-  title(overview, "Báo cáo doanh thu gói Workspace", period, 3);
+  title(overview, "Báo cáo doanh thu gói nhóm", period, 3);
   const lines: [string, Cell, "vnd" | "int" | "date" | "time"][] = [
     ["Từ ngày", toDate(report.from), "date"],
     ["Đến ngày", toDate(report.to), "date"],

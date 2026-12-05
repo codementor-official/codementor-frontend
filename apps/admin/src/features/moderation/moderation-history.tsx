@@ -18,7 +18,7 @@ const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeSt
  * Đọc từ `audit_logs`, bảng chỉ-ghi-thêm: một lần hoàn tác KHÔNG xoá dòng nhật ký của
  * quyết định bị lùi, nó thêm một dòng mới bên trên. Cả hai đều là việc đã xảy ra thật.
  */
-export function ModerationHistory({ kind, id }: { kind: ContentKind; id: string }) {
+export function ModerationHistory({ kind, id }: { kind: Exclude<ContentKind, "pricing">; id: string }) {
   const request = useAdminApi();
   const [entries, setEntries] = useState<AuditLogEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
