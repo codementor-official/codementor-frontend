@@ -19,4 +19,4 @@ export {
   writeDraft,
   type StoredDraft,
 } from "./studio-draft";
-export { StudioShell, StudioScroll } from "./studio-shell";
+export { StudioShell, StudioScroll, returnedReason } from "./studio-shell";

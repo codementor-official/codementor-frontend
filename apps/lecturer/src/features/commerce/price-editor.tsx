@@ -6,6 +6,7 @@ import { coursePrice, integer, MIN_PAID_PRICE_VND, promotion as promotionRule, s
 import type { CourseOffer, CoursePromotionRequest, PromotionPriceMode } from "@codementor/types";
 import { inputClassName } from "@/components/form/field";
 import { earningsApi, vnd } from "./api";
+import { PendingPrice } from "./pending-price";
 import { PriceChangeChoice, type CarriedPromotion } from "./price-change-choice";
 /** Ưu đãi mà một lần đổi giá sẽ đụng tới — cùng luật với `setPrice` ở learning-service. */
 function carriedPromotion(offer: CourseOffer | null, request: CoursePromotionRequest | null, now: number): CarriedPromotion | null {
@@ -272,7 +273,12 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
               <h3 className="font-semibold text-foreground">Quản lý khuyến mãi</h3>
               <p className="mt-1 text-xs text-muted-foreground">Đề xuất tên, giá và lịch ưu đãi cho khóa học. Thay đổi chỉ xuất hiện với học viên sau khi Admin duyệt.</p>
             </div>
-            {offer && <CoursePrice priceVnd={offer.priceVnd} listPriceVnd={offer.listPriceVnd} />}
+            {offer && (
+              <div className="text-right">
+                <CoursePrice className="justify-end" priceVnd={offer.priceVnd} listPriceVnd={offer.listPriceVnd} />
+                <PendingPrice pendingPriceVnd={offer.pendingPriceVnd} request={promotionRequest} />
+              </div>
+            )}
           </div>
           {promotionRequest?.status === "pending" && <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm"><p className="font-semibold text-primary">{promotionRequest.requiresPriceApproval ? "Đang chờ duyệt cùng giá mới" : "Đang chờ Admin duyệt"}</p><p className="mt-1 text-xs text-muted-foreground">{promotionRequest.requiresPriceApproval ? "Admin duyệt giá và khuyến mãi cùng lúc ở hàng chờ. Giá công khai chưa thay đổi." : "Bạn có thể cập nhật đề xuất trong lúc chờ. Giá hiện tại trên Client chưa thay đổi cho đến khi Admin phê duyệt."}</p></div>}
           {promotionRequest?.status === "rejected" && <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"><p className="font-semibold text-destructive">Đề xuất cần chỉnh sửa</p><p className="mt-1 text-xs text-muted-foreground">{promotionRequest.reviewReason || "Admin chưa phê duyệt đề xuất này."}</p></div>}

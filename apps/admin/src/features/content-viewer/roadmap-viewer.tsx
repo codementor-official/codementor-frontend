@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon as ArrowRight } from "@phosphor-icons/react/ssr";
-import { StudioScroll, StudioShell } from "@codementor/solve";
+import { StudioScroll, StudioShell, returnedReason } from "@codementor/solve";
 import { CONTENT_STATUS_LABELS, CONTENT_STATUS_TONES, LEVEL_LABELS, type ContentStatus, type Level } from "@codementor/types";
 import {
   BreadcrumbTitle,
@@ -51,7 +51,7 @@ export function RoadmapViewer({ id }: { id: string }) {
         backHref="/learning-paths"
         backLabel="Lộ trình"
         meta={`${courses.length} khóa học${roadmap.estimatedHours ? ` · ${roadmap.estimatedHours} giờ` : ""}`}
-        rejectionReason={roadmap.status === "pending_review" ? null : roadmap.rejectionReason}
+        rejectionReason={returnedReason(roadmap.status, roadmap.rejectionReason)}
         slug={roadmap.slug ?? id}
         status={<StatusBadge tone={CONTENT_STATUS_TONES[roadmap.status] ?? "neutral"}>{CONTENT_STATUS_LABELS[roadmap.status] ?? roadmap.status}</StatusBadge>}
         submissionNote={roadmap.status === "pending_review" ? roadmap.submitNote ?? roadmap.rejectionReason : null}
