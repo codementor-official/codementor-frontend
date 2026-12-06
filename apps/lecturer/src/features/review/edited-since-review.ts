@@ -6,8 +6,9 @@ import { useSyncExternalStore } from "react";
  * Which published courses / roadmaps / articles the lecturer has saved changes to without
  * sending them for review again. "Gửi duyệt lại" only shows for those.
  *
- * shortcut: kept in this browser's localStorage (another device does not show the button until
- * something is saved there); move to a server flag such as `edited_after_review` if that matters.
+ * Instant feedback for this browser only. The server flag `editedSinceReview` (on each course,
+ * roadmap and article) is the source of truth across devices; screens show the button if either
+ * says so.
  */
 const KEY = "cm:edited-since-review";
 export type ReviewedKind = "courses" | "roadmaps" | "articles";

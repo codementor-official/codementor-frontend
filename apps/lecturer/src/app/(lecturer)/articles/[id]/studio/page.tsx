@@ -332,7 +332,7 @@ export default function ArticleStudioPage() {
               </Button>
             ) : (
               <>
-                {(article.status !== "published" || edited(id)) && (
+                {(article.status !== "published" || edited(id) || article.editedSinceReview) && (
                   <Button
                     disabled={cantWrite}
                     onClick={() =>

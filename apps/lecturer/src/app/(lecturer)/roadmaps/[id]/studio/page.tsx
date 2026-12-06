@@ -440,7 +440,7 @@ export default function RoadmapStudioPage() {
                   <Save aria-hidden="true" className="size-4" />
                   {saving ? "Đang lưu…" : "Lưu"}
                 </Button>
-                {(roadmap.status !== "published" || edited(id)) && (
+                {(roadmap.status !== "published" || edited(id) || roadmap.editedSinceReview) && (
                   <Button
                     disabled={saving || blocker !== undefined}
                     onClick={() => run(() => api.roadmaps.submit(id), "Đã gửi duyệt")}

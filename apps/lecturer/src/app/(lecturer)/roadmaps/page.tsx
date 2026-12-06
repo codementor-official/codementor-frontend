@@ -223,7 +223,7 @@ function RoadmapsPageContent() {
                   </Button>
                 ) : (
                   <>
-                    {(row.status !== "published" || edited(row.id)) && (
+                    {(row.status !== "published" || edited(row.id) || row.editedSinceReview) && (
                       <Button
                         disabled={busy}
                         onClick={() => act(() => api.roadmaps.submit(row.id))}

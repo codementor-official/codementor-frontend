@@ -17,6 +17,8 @@ export interface ArticleListItem {
   rejectionReason: string | null;
   /** Đang chờ duyệt lại nhưng học viên vẫn thấy bản đang công khai. */
   liveDuringReview?: boolean;
+  /** Bản công khai có thay đổi đã lưu mà chưa gửi duyệt lại (server). */
+  editedSinceReview?: boolean;
 }
 
 export interface Article extends ArticleListItem {

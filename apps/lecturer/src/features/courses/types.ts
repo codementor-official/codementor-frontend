@@ -37,6 +37,8 @@ export interface CourseListItem {
   coverImageUrl: string | null;
   level: Level;
   status: ContentStatus;
+  /** Bản công khai có thay đổi đã lưu mà chưa gửi duyệt lại (server). */
+  editedSinceReview?: boolean;
   durationHours: number | null;
   totalChapters: number;
   totalLessons: number;
@@ -95,6 +97,8 @@ export interface Course {
   removalRequested: boolean;
   /** Đang chờ duyệt lại nhưng học viên vẫn thấy bản đang công khai. */
   liveDuringReview?: boolean;
+  /** Bản công khai có thay đổi đã lưu mà chưa gửi duyệt lại (server). */
+  editedSinceReview?: boolean;
   /** Ghi chú tác giả gửi kèm lần duyệt đang chờ. */
   submitNote: string | null;
   /** `true` khi lần gửi duyệt tới là gửi LẠI — backend bắt buộc phải có ghi chú. */
