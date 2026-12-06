@@ -85,7 +85,7 @@ export function RecommendedRoadmaps({ excludeId, limit = 6, title }: { excludeId
   return <RecommendationFrame icon={MapIcon} title={title ?? (data.personalized ? "Lộ trình dành cho bạn" : "Lộ trình phổ biến")} personalized={data.personalized}>
     <ul className={GRID}>
       {visible.map((roadmap) => <li key={roadmap.id}>
-        <EntityCard tile={tileFor(roadmap.title)} tileHeight="md"
+        <EntityCard tile={tileFor(roadmap.title)} tileHeight="md" coverFit="contain"
           coverImage={roadmapCoverFallback(roadmap.field ?? "")}
           kind={{ icon: MapIcon, label: FIELD_LABEL[roadmap.field ?? ""] ?? "Lộ trình" }}
           title={roadmap.title} description="" difficulty={levelToDifficulty(roadmap.level ?? "basic")}

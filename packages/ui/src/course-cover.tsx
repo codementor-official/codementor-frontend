@@ -24,7 +24,7 @@ export function CourseCover({
       {src && !failed ? (
         <CoverImage
           alt={`Ảnh bìa ${title}`}
-          className="object-cover"
+          className="object-contain"
           onError={() => setFailed(true)}
           sizes={sizes}
           src={src}

@@ -85,6 +85,7 @@ export function CourseCard({
     <EntityCard
       layout={layout}
       tileHeight="lg"
+      coverFit="contain"
       coverImage={course.coverImageUrl || COURSE_COVER_FALLBACK}
       kind={{ icon: BookOpen, label: course.authorName ?? "CodeMentor" }}
       coverBadges={owned || course.priceVnd === undefined ? undefined : (

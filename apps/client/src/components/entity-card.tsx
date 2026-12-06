@@ -91,6 +91,9 @@ export function EntityCard({
             // sidebar và rail phải, nên ở màn 800px nó chỉ còn ~350px — ảnh 288px cố định từng
             // bóp phần chữ thành vài ký tự mỗi dòng. Khung hẹp thì ảnh lên trên, chữ xuống dưới.
             "aspect-video w-full shrink-0 overflow-hidden rounded-md @lg:w-56 @3xl:w-72"
+          : coverImage && coverFit === "contain"
+            ? // Hiện đủ ảnh: khung 16:9 thay vì chiều cao cố định (nhóm học tập tự chọn chiều cao nên giữ nguyên).
+              "aspect-video w-full overflow-hidden"
           : tileHeight === "sm"
             ? "h-16 text-base"
             : tileHeight === "lg"

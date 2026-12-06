@@ -205,6 +205,7 @@ export default function RoadmapsPage() {
                 <li key={roadmap.id}>
                   <EntityCard
                     layout="horizontal"
+                    coverFit="contain"
                     tile={tileFor(roadmap.title)}
                     coverImage={roadmap.coverImageUrl || roadmapCoverFallback(roadmap.field)}
                     kind={{ icon: MapIcon, label: FIELD_LABEL[roadmap.field] ?? roadmap.field }}
