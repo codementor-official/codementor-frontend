@@ -346,7 +346,7 @@ function ArticleDrawerActions({
         </Button>
       ) : (
         <>
-          {(row.status !== "published" || edited(row.id)) && (
+          {(row.status !== "published" || edited(row.id) || row.editedSinceReview) && (
             <Button disabled={busy} onClick={onSubmit} type="button" variant="outline">
               <Send aria-hidden="true" className="size-4" />
               {row.status === "published" ? "Gửi duyệt lại" : "Gửi duyệt"}

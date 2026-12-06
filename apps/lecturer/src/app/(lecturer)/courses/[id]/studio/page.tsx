@@ -535,7 +535,7 @@ export default function CourseStudioPage() {
                     thứ duy nhất cho họ biết cần xem lại chỗ nào. Lần gửi đầu từ bản nháp
                     thì không hỏi: chưa có quyết định nào để giải thích. */}
                 {/* Đã công khai: chỉ cần gửi lại khi đã lưu thay đổi chưa gửi. */}
-                {(course.status !== "published" || edited(id) || draftPrice) && (
+                {(course.status !== "published" || edited(id) || draftPrice || course.editedSinceReview) && (
                   course.requiresSubmitNote ? (
                     <ReasonButton
                       confirmLabel="Gửi duyệt lại"

@@ -25,6 +25,8 @@ export interface RoadmapListItem {
   field: Field;
   level: Level;
   status: ContentStatus;
+  /** Bản công khai có thay đổi đã lưu mà chưa gửi duyệt lại (server). */
+  editedSinceReview?: boolean;
   estimatedHours: number | null;
   courseCount: number;
   createdBy: string | null;
@@ -62,6 +64,8 @@ export interface Roadmap {
   removalRequested: boolean;
   /** Đang chờ duyệt lại nhưng học viên vẫn thấy bản đang công khai. */
   liveDuringReview?: boolean;
+  /** Bản công khai có thay đổi đã lưu mà chưa gửi duyệt lại (server). */
+  editedSinceReview?: boolean;
   publishedAt: string | null;
   updatedAt: string;
   courses?: RoadmapCourseItem[];

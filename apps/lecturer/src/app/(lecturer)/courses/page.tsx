@@ -267,7 +267,7 @@ function CoursesPageContent() {
                   </Button>
                 ) : (
                   <>
-                    {(row.status !== "published" || edited(row.id)) &&
+                    {(row.status !== "published" || edited(row.id) || row.editedSinceReview) &&
                       // Gửi LẠI bắt buộc ghi chú; trước đây nút này không gửi ghi chú nên luôn 400.
                       (row.status !== "draft" ? (
                         <ReasonButton
