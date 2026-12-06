@@ -10,22 +10,17 @@ import {
 import Link from "next/link";
 import {
   BookOpenIcon as BookOpen,
-  CaretRightIcon as ChevronRight,
-  FileTextIcon as FileText,
-  ClockCounterClockwiseIcon as History,
   LightbulbIcon as Lightbulb,
   ListChecksIcon as ListChecks,
   MagnifyingGlassIcon as Search,
+  PlusIcon as Plus,
   SparkleIcon as Sparkles,
   TrashIcon as Trash2,
-  MagicWandIcon as WandSparkles,
-  XIcon as X,
 } from "@phosphor-icons/react/ssr";
-import { ConfirmButton, FieldError, fieldA11y, Select, useToast } from "@codementor/ui";
+import { ConfirmButton, FieldError, fieldA11y, Modal, Select, useToast } from "@codementor/ui";
 import { search as searchRule } from "@codementor/utils";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
 import type { AiDocument, AiPage } from "./types";
@@ -180,7 +175,6 @@ function TutorGroups() {
     <WorkspaceTutor
       key={chosen?.slug ?? "none"}
       slug={chosen?.slug ?? ""}
-      name={chosen?.name ?? ""}
       picker={picker}
       setLocked={setLocked}
     />
@@ -189,7 +183,6 @@ function TutorGroups() {
 
 function WorkspaceTutor(props: {
   slug: string;
-  name: string;
   picker: ReactNode;
   setLocked: (locked: boolean) => void;
 }) {
@@ -202,12 +195,10 @@ function WorkspaceTutor(props: {
 
 function TutorWorkspace({
   slug,
-  name,
   picker,
   setLocked,
 }: {
   slug: string;
-  name: string;
   picker: ReactNode;
   setLocked: (locked: boolean) => void;
 }) {
@@ -219,6 +210,7 @@ function TutorWorkspace({
   const query = q.trim().slice(0, 200);
   const [page, setPage] = useState(1);
   const [input, setInput] = useState("");
+  const [picking, setPicking] = useState(false);
   const composer = useRef<HTMLTextAreaElement>(null);
   const [pending, setPending] = useState(false);
   const status = useAiResource(
@@ -276,10 +268,6 @@ function TutorWorkspace({
         .index(slug, doc.id)
         .then(refreshDocuments, (cause) => toast.error(aiError(cause)));
   }
-  function suggest(prompt: string) {
-    setInput(prompt);
-    composer.current?.focus();
-  }
   async function remove(id: string) {
     try {
       await tutor.removeSession(id);
@@ -305,111 +293,84 @@ function TutorWorkspace({
   );
 
   return (
-    <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1.65fr)_minmax(360px,0.72fr)]">
-      <TutorChat
-        slug={slug}
-        ready={ready}
-        input={input}
-        setInput={setInput}
-        composerRef={composer}
-        notice={notice}
-      />
-
-      <div className="order-2 flex min-w-0 flex-col gap-4 lg:sticky lg:top-0 lg:max-h-[calc(100dvh-10.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
-      <aside className="order-2 min-w-0 space-y-4">
-        <Card className="p-4">
-          <h2 className="mb-1 text-sm font-bold text-navy">Học tiếp với AI</h2>
-          <p className="mb-3 text-xs leading-relaxed text-text-muted">
-            Chọn cách học. Trợ lý sẽ dựa vào tài liệu bạn chọn.
-          </p>
-          <div className="space-y-2">
-            {learningTools.map((tool) => (
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:h-[calc(100dvh-10.5rem)] lg:flex-row">
+      <aside className="flex shrink-0 flex-col gap-3 border-b border-border bg-sidebar p-3 lg:w-64 lg:border-b-0 lg:border-r">
+        {picker}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy || !tutor.enabled}
+          onClick={tutor.newSession}
+        >
+          <Plus className="size-4" />
+          Hội thoại mới
+        </Button>
+        <p className="px-1 text-2xs font-medium uppercase tracking-wide text-text-faint">Gần đây</p>
+        {tutor.loadingSessions && !tutor.sessions.length && (
+          <p className="px-1 text-xs text-text-muted">Đang tải lịch sử...</p>
+        )}
+        <ul className="max-h-40 min-h-0 space-y-0.5 overflow-y-auto overscroll-contain lg:max-h-none lg:flex-1">
+          {tutor.sessions.map((chat) => (
+            <li
+              key={chat.id}
+              className={`group/row flex items-center rounded-md ${tutor.threadId === chat.id ? "bg-sidebar-accent font-medium" : "hover:bg-sidebar-accent/60"}`}
+            >
               <button
-                key={tool.title}
                 disabled={busy}
-                onClick={() => suggest(tool.prompt)}
-                className="group flex w-full items-center gap-3 rounded-lg border border-border-soft p-3 text-left transition-colors hover:border-text-faint hover:bg-bg disabled:opacity-50"
+                onClick={() => tutor.openSession(chat.id)}
+                title={chat.title}
+                className="min-w-0 flex-1 truncate px-2 py-1.5 text-left text-xs text-navy"
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-bg text-primary">
-                  <tool.icon className="size-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <b className="block text-xs text-navy">{tool.title}</b>
-                  <span className="mt-0.5 block text-2xs text-text-faint">
-                    {tool.description}
-                  </span>
-                </span>
-                <ChevronRight className="size-4 shrink-0 text-text-faint" />
+                {chat.title}
               </button>
-            ))}
-          </div>
-        </Card>
-        <Card className="p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-navy">
-            <History className="size-4 text-text-muted" />
-            Hội thoại của bạn
-          </h2>
-          <p className="mb-3 mt-1 text-xs text-text-muted">
-            {name || "Lịch sử riêng theo từng nhóm học tập."}
-          </p>
-          {tutor.loadingSessions && !tutor.sessions.length && (
-            <p className="py-3 text-xs text-text-muted">Đang tải lịch sử...</p>
-          )}
-          <ul className="min-h-40 max-h-[440px] divide-y divide-border-soft overflow-y-auto overscroll-contain">
-            {tutor.sessions.map((chat) => (
-              <li
-                key={chat.id}
-                className={`flex items-center gap-1 rounded-md py-1 ${tutor.threadId === chat.id ? "bg-border-soft" : ""}`}
+              <ConfirmButton
+                disabled={busy}
+                variant="ghost"
+                size="sm"
+                className="opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100"
+                title="Xóa hội thoại?"
+                description="Lịch sử hỏi đáp này sẽ bị xóa khỏi tài khoản của bạn."
+                onConfirm={() => remove(chat.id)}
               >
-                <button
-                  disabled={busy}
-                  onClick={() => tutor.openSession(chat.id)}
-                  className="min-w-0 flex-1 rounded-md p-2 text-left transition-colors hover:bg-bg"
-                >
-                  <span className="block truncate text-xs font-medium text-navy">
-                    {chat.title}
-                  </span>
-                  <time className="mt-1 block text-2xs text-text-faint">
-                    {new Date(chat.updatedAt).toLocaleDateString("vi-VN")}
-                  </time>
-                </button>
-                <ConfirmButton
-                  disabled={busy}
-                  variant="ghost"
-                  size="sm"
-                  title="Xóa hội thoại?"
-                  description="Lịch sử hỏi đáp này sẽ bị xóa khỏi tài khoản của bạn."
-                  onConfirm={() => remove(chat.id)}
-                >
-                  <Trash2 className="size-3.5" />
-                  <span className="sr-only">Xóa {chat.title}</span>
-                </ConfirmButton>
-              </li>
-            ))}
-          </ul>
-          {!tutor.loadingSessions && !tutor.sessions.length && (
-            <p className="py-3 text-xs text-text-muted">
-              {slug
-                ? "Chưa có hội thoại. Câu trả lời sẽ được lưu tại đây."
-                : "Chọn nhóm học tập để xem lịch sử."}
-            </p>
-          )}
-        </Card>
+                <Trash2 className="size-3.5" />
+                <span className="sr-only">Xóa {chat.title}</span>
+              </ConfirmButton>
+            </li>
+          ))}
+        </ul>
+        {!tutor.loadingSessions && !tutor.sessions.length && (
+          <p className="px-1 text-xs text-text-muted">
+            {slug
+              ? "Chưa có hội thoại. Câu trả lời sẽ được lưu tại đây."
+              : "Chọn nhóm học tập để xem lịch sử."}
+          </p>
+        )}
       </aside>
 
-      <aside className="order-1 min-w-0 space-y-4">
-        <Card className="p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-navy">
-            <FileText className="size-4 text-text-muted" />
-            Tài liệu học cùng AI
-          </h2>
-          <p className="mb-4 mt-1 text-xs leading-relaxed text-text-muted">
-            Chọn nguồn đã được duyệt trong nhóm. Tài liệu được chuẩn bị ngay khi
-            bạn chọn, và đổi được giữa hội thoại.
-          </p>
-          {picker}
+      <div className="flex min-h-[32rem] min-w-0 flex-1 lg:min-h-0">
+        <TutorChat
+          slug={slug}
+          ready={ready}
+          input={input}
+          setInput={setInput}
+          composerRef={composer}
+          notice={notice}
+          cards={learningTools}
+          exercises={exercises}
+          onAttach={() => setPicking(true)}
+        />
+      </div>
+
+      <Modal
+        open={picking}
+        onClose={() => setPicking(false)}
+        title="Tài liệu học cùng AI"
+        description="Chọn nguồn đã được duyệt trong nhóm. Tài liệu được chuẩn bị ngay khi bạn chọn, và đổi được giữa hội thoại."
+        width="lg"
+      >
+        <div className="space-y-3">
           {!!slug && (
-            <div className="mt-4 space-y-3 border-t border-border-soft pt-4">
+            <div className="space-y-3">
               <label className="relative block">
                 <Search className="pointer-events-none absolute left-3 top-3 size-4 text-text-faint" />
                 <input
@@ -428,27 +389,6 @@ function TutorWorkspace({
               <p className="text-xs text-text-muted">
                 Đã chọn {selectedCount}/{MAX_DOCUMENTS} · PDF, DOCX, PPTX, TXT, MD
               </p>
-              {!!selectedCount && (
-                <div className="flex flex-wrap gap-1.5">
-                  {tutor.selected.map((doc) => (
-                    <span
-                      key={doc.id}
-                      className="inline-flex max-w-full items-center gap-1 rounded-md bg-border-soft px-2 py-1 text-xs text-navy"
-                    >
-                      <span className="truncate" title={doc.title}>
-                        {doc.title}
-                      </span>
-                      <button
-                        aria-label={`Bỏ chọn ${doc.title}`}
-                        disabled={busy}
-                        onClick={() => tutor.toggleDocument(doc, false)}
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
               {documents.loading && (
                 <p className="py-3 text-xs text-text-muted">
                   Đang tải tài liệu...
@@ -526,36 +466,8 @@ function TutorWorkspace({
             lý. PDF cần có văn bản; file .doc/.ppt cũ cần chuyển sang
             .docx/.pptx.
           </p>
-        </Card>
-        <Card className="p-4">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-navy">
-            <WandSparkles className="size-4 text-text-muted" />
-            Tạo bài luyện tập với AI
-          </h2>
-          <p className="mb-3 mt-1 text-xs leading-relaxed text-text-muted">
-            Ôn tập từ tài liệu đã chọn. Câu hỏi được tạo trong hội thoại, không
-            tự giao bài vào nhóm.
-          </p>
-          <div className="space-y-2">
-            {exercises.map((item) => (
-              <button
-                key={item.title}
-                disabled={busy}
-                onClick={() => suggest(item.prompt)}
-                className="w-full rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:border-primary hover:bg-bg disabled:opacity-50"
-              >
-                <span className="block text-xs font-semibold text-navy">
-                  {item.title}
-                </span>
-                <span className="mt-0.5 block text-2xs text-text-faint">
-                  {item.detail}
-                </span>
-              </button>
-            ))}
-          </div>
-        </Card>
-      </aside>
-      </div>
+        </div>
+      </Modal>
     </div>
   );
 }

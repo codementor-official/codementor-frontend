@@ -1,31 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpenIcon as BookOpen, RobotIcon as Bot, FileTextIcon as FileText, LightbulbIcon as Lightbulb, CircleNotchIcon as Loader2, PlusIcon as Plus, PaperPlaneRightIcon as Send, SquareIcon as Square } from "@phosphor-icons/react/ssr";
+import { BookOpenIcon as BookOpen, RobotIcon as Bot, FileTextIcon as FileText, LightbulbIcon as Lightbulb, CircleNotchIcon as Loader2, PlusIcon as Plus, PaperPlaneRightIcon as Send, SquareIcon as Square, XIcon as X } from "@phosphor-icons/react/ssr";
 import { FieldError, fieldA11y, Modal } from "@codementor/ui";
 import { length } from "@codementor/utils";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { AgentMarkdown } from "@/features/agent-chat/agent-markdown";
 import { EXPLAIN, QUOTES, splitAnswer } from "./answer-format";
 import { useTutor, type TutorItem } from "./tutor-store";
 import type { AiCitation, TutorTurn } from "./types";
 
-const SUGGESTIONS = [
-  { title: "Tóm tắt ý chính", prompt: "Tóm tắt các ý chính trong tài liệu đã chọn, kèm nguồn trích dẫn." },
-  {
-    title: "Giải thích dễ hiểu",
-    prompt: "Giải thích khái niệm quan trọng trong tài liệu bằng ngôn ngữ dễ hiểu và trích dẫn nguồn.",
-  },
-  {
-    title: "Câu hỏi ôn tập",
-    prompt: "Soạn 3 câu hỏi ôn tập tăng dần độ khó dựa trên tài liệu đã chọn. Trích dẫn nguồn và chưa đưa đáp án.",
-  },
-];
+export type TutorCard = { icon: React.ComponentType<{ className?: string }>; title: string; description: string; prompt: string };
 
-const BOT_AVATAR = "mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-navy text-on-ink";
 const BOT_BUBBLE =
-  "min-w-0 flex-1 space-y-3 rounded-2xl rounded-bl-md border border-border-soft bg-surface p-4";
+  "min-w-0 flex-1 space-y-3 text-sm leading-7 text-text";
 
 /**
  * Khung chat của Trợ lý AI. Ô soạn do màn hình cha giữ (`input`) để các nút gợi ý ở cột bên
@@ -38,6 +26,9 @@ export function TutorChat({
   setInput,
   composerRef,
   notice,
+  cards,
+  exercises,
+  onAttach,
 }: {
   slug: string;
   ready: boolean;
@@ -46,6 +37,10 @@ export function TutorChat({
   composerRef: React.RefObject<HTMLTextAreaElement | null>;
   /** Dòng nhắc trạng thái cấu hình (chưa có OpenAI key…), do màn hình cha quyết định. */
   notice: React.ReactNode;
+  cards: TutorCard[];
+  exercises: { title: string; prompt: string }[];
+  /** Mở hộp chọn tài liệu (nút +). */
+  onAttach: () => void;
 }) {
   const tutor = useTutor();
   const [citation, setCitation] = useState<AiCitation | null>(null);
@@ -69,138 +64,190 @@ export function TutorChat({
     if (!(await tutor.send(question))) setInput(question);
   }
 
+  function pick(prompt: string) {
+    setInput(prompt);
+    composerRef.current?.focus();
+  }
+
   return (
-    <Card className="order-1 flex h-[calc(100dvh-10rem)] min-h-[36rem] min-w-0 flex-col overflow-hidden lg:sticky lg:top-0 lg:h-[calc(100dvh-10.5rem)] lg:min-h-0">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border-soft px-5 py-4">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-navy">
-          <span className="flex size-8 items-center justify-center rounded-full bg-border-soft">
-            <Bot className="size-4 text-text-muted" />
-          </span>
-          Trò chuyện với trợ lý
-        </h2>
-        <Button variant="ghost" size="sm" disabled={busy || !tutor.enabled} onClick={tutor.newSession}>
-          <Plus className="size-4" />
-          Hội thoại mới
-        </Button>
-      </div>
+    <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <div
         ref={scroll}
         role="log"
         aria-label="Nội dung hội thoại"
         aria-live="polite"
-        className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain bg-bg/55 p-5"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5"
       >
-        {tutor.opening ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-text-muted">
-            <Loader2 className="size-4 animate-spin" />
-            Đang mở hội thoại...
-          </p>
-        ) : (
-          <>
-            {!tutor.items.length && <Welcome />}
-            {tutor.items.map((item) => (
-              <div key={item.id} className="space-y-4">
-                <div className="flex justify-end">
-                  <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-navy px-4 py-3 text-sm leading-6 text-on-ink">
-                    {item.question}
-                  </p>
-                </div>
-                <Answer item={item} step={tutor.step} sources={tutor.sources} onCite={setCitation} />
-              </div>
-            ))}
-          </>
-        )}
-      </div>
-      <div className="shrink-0 space-y-3 border-t border-border-soft bg-surface p-4">
-        {notice}
-        {tutor.error && (
-          <p role="alert" className="text-sm text-danger">
-            {tutor.error} Câu hỏi của bạn vẫn được giữ lại để gửi lại.
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          {SUGGESTIONS.map((item) => (
-            <button
-              key={item.title}
-              disabled={busy}
-              onClick={() => {
-                setInput(item.prompt);
-                composerRef.current?.focus();
-              }}
-              className="rounded-full border border-border bg-bg px-3 py-1.5 text-xs font-medium text-text transition-colors hover:border-text-faint hover:bg-border-soft disabled:opacity-50"
-            >
-              {item.title}
-            </button>
-          ))}
-        </div>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void send();
-          }}
-          className="flex items-end gap-2"
-        >
-          <div className="min-w-0 flex-1">
-            <textarea
-              {...fieldA11y("ai-tutor-question", inputError)}
-              ref={composerRef}
-              aria-label="Câu hỏi cho trợ lý"
-              value={input}
-              rows={2}
-              disabled={busy}
-              onChange={(event) => setInput(event.target.value)}
-              placeholder="Bạn muốn hiểu gì trong tài liệu?"
-              className="block w-full min-w-0 resize-none rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-navy placeholder:text-text-faint"
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  void send();
-                }
-              }}
-            />
-            <FieldError className="mt-1 text-xs" error={inputError} htmlFor="ai-tutor-question" />
-          </div>
-          {tutor.running ? (
-            <Button type="button" variant="outline" onClick={tutor.stop}>
-              <Square className="size-4" />
-              Dừng
-            </Button>
+        <div className="mx-auto min-h-full w-full max-w-3xl space-y-6">
+          {tutor.opening ? (
+            <p role="status" className="flex items-center gap-2 text-sm text-text-muted">
+              <Loader2 className="size-4 animate-spin" />
+              Đang mở hội thoại...
+            </p>
           ) : (
-            <Button type="submit" disabled={!canSend}>
-              <Send className="size-4" />
-              Gửi
-            </Button>
+            <>
+              {!tutor.items.length && (
+                <Welcome cards={cards} exercises={exercises} disabled={busy || !tutor.enabled} onPick={pick} />
+              )}
+              {tutor.items.map((item) => (
+                <div key={item.id} className="space-y-4">
+                  <div className="flex justify-end">
+                    <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-muted px-4 py-2.5 text-sm leading-6 text-navy">
+                      {item.question}
+                    </p>
+                  </div>
+                  <Answer item={item} step={tutor.step} sources={tutor.sources} onCite={setCitation} />
+                </div>
+              ))}
+            </>
           )}
-        </form>
-        <p className="text-xs text-text-faint">
-          {!tutor.enabled
-            ? "Chọn nhóm học tập để bắt đầu."
-            : !tutor.selected.length
-              ? "Chọn ít nhất một tài liệu làm nguồn trả lời."
-              : `${tutor.selected.length} tài liệu được chọn · Enter để gửi · Shift + Enter để xuống dòng`}
-        </p>
+        </div>
+      </div>
+      <div className="shrink-0 px-4 pb-4 pt-2">
+        <div className="mx-auto w-full max-w-3xl space-y-2">
+          {notice}
+          {tutor.error && (
+            <p role="alert" className="text-sm text-danger">
+              {tutor.error} Câu hỏi của bạn vẫn được giữ lại để gửi lại.
+            </p>
+          )}
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send();
+            }}
+            className="rounded-2xl border border-border bg-card p-2 shadow-sm"
+          >
+            {!!tutor.selected.length && (
+              <div className="mb-2 flex flex-wrap gap-1.5 px-1">
+                {tutor.selected.map((doc) => (
+                  <span
+                    key={doc.id}
+                    className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs text-navy"
+                  >
+                    <FileText className="size-3 shrink-0" />
+                    <span className="truncate" title={doc.title}>
+                      {doc.title}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Bỏ chọn ${doc.title}`}
+                      disabled={busy}
+                      onClick={() => tutor.toggleDocument(doc, false)}
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex items-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                aria-label="Chọn tài liệu"
+                title="Chọn tài liệu"
+                disabled={busy || !tutor.enabled}
+                onClick={onAttach}
+                className="size-9 shrink-0 rounded-full p-0!"
+              >
+                <Plus className="size-4" />
+              </Button>
+              <div className="min-w-0 flex-1">
+                <textarea
+                  {...fieldA11y("ai-tutor-question", inputError)}
+                  ref={composerRef}
+                  aria-label="Câu hỏi cho trợ lý"
+                  value={input}
+                  rows={1}
+                  disabled={busy}
+                  onChange={(event) => setInput(event.target.value)}
+                  placeholder={
+                    !tutor.enabled
+                      ? "Chọn nhóm học tập để bắt đầu"
+                      : tutor.selected.length
+                        ? "Bạn muốn hiểu gì trong tài liệu?"
+                        : "Bấm + để chọn tài liệu làm nguồn"
+                  }
+                  className="block max-h-40 min-h-9 w-full min-w-0 resize-none border-0 bg-transparent px-1 py-2 text-sm text-navy placeholder:text-text-faint [field-sizing:content] focus:outline-none"
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      void send();
+                    }
+                  }}
+                />
+              </div>
+              {tutor.running ? (
+                <Button type="button" variant="outline" size="sm" onClick={tutor.stop}>
+                  <Square className="size-4" />
+                  Dừng
+                </Button>
+              ) : (
+                <Button type="submit" size="sm" disabled={!canSend} aria-label="Gửi">
+                  <Send className="size-4" />
+                  Gửi
+                </Button>
+              )}
+            </div>
+          </form>
+          <FieldError className="text-xs" error={inputError} htmlFor="ai-tutor-question" />
+        </div>
       </div>
       <CitationModal slug={slug} citation={citation} onClose={() => setCitation(null)} />
-    </Card>
+    </section>
   );
 }
 
-function Welcome() {
+function Welcome({
+  cards,
+  exercises,
+  disabled,
+  onPick,
+}: {
+  cards: TutorCard[];
+  exercises: { title: string; prompt: string }[];
+  disabled: boolean;
+  onPick: (prompt: string) => void;
+}) {
   return (
-    <div className="flex gap-2.5">
-      <span className={BOT_AVATAR}>
-        <Bot className="size-3.5" />
+    <div className="flex min-h-full flex-col items-center justify-center gap-6 py-8 text-center">
+      <span className="flex size-14 items-center justify-center rounded-2xl bg-muted">
+        <Bot className="size-6 text-text-muted" />
       </span>
-      <div className="space-y-2 rounded-2xl rounded-bl-md border border-border-soft bg-surface px-4 py-3 text-sm leading-6 text-text">
-        <p className="font-semibold text-navy">Chào bạn! Hôm nay mình cùng học gì nhé?</p>
-        <p>
-          Chọn nhóm và tài liệu ở phần bên cạnh, rồi hỏi mình điều bạn muốn hiểu. Mình sẽ đọc tài
-          liệu, giải thích và chỉ rõ nguồn để bạn đối chiếu.
+      <div className="space-y-2">
+        <h2 className="text-2xl font-semibold tracking-tight text-navy">Hôm nay mình cùng học gì nhé?</h2>
+        <p className="mx-auto max-w-md text-sm text-text-muted">
+          Chọn tài liệu bằng nút + bên dưới, rồi hỏi điều bạn muốn hiểu. Câu trả lời luôn kèm nguồn để đối chiếu.
         </p>
-        <p className="text-xs text-text-muted">
-          Bạn có thể thêm hoặc đổi tài liệu bất cứ lúc nào — mỗi câu hỏi dùng đúng những tài liệu
-          đang được chọn.
-        </p>
+      </div>
+      <div className="grid w-full gap-3 text-left sm:grid-cols-3">
+        {cards.map((card) => (
+          <button
+            key={card.title}
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(card.prompt)}
+            className="rounded-xl border border-border bg-card p-3 text-left transition-colors hover:bg-bg disabled:opacity-50"
+          >
+            <card.icon className="mb-2 size-4 text-primary" />
+            <b className="block text-xs text-navy">{card.title}</b>
+            <span className="mt-0.5 block text-2xs text-text-faint">{card.description}</span>
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        {exercises.map((item) => (
+          <button
+            key={item.title}
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(item.prompt)}
+            className="rounded-full border border-border px-3 py-1.5 text-xs text-text transition-colors hover:bg-bg disabled:opacity-50"
+          >
+            {item.title}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -224,10 +271,7 @@ function Answer({
   // hoặc không có gì nếu lượt hỏng trước chữ đầu tiên.
   if (!item.text.trim()) return null;
   return (
-    <div className="flex min-w-0 gap-2.5">
-      <span className={BOT_AVATAR}>
-        <Bot className="size-3.5" />
-      </span>
+    <div className="flex min-w-0">
       <div className={BOT_BUBBLE}>
         <AgentMarkdown content={item.text.replaceAll(QUOTES, "").replaceAll(EXPLAIN, "").trim()} />
       </div>
@@ -238,10 +282,7 @@ function Answer({
 /** Lượt đã đối chiếu — đúng bố cục hai khối của AI Tutor cũ. */
 function GroundedAnswer({ turn, onCite }: { turn: TutorTurn; onCite: (citation: AiCitation) => void }) {
   return (
-    <div className="flex min-w-0 gap-2.5">
-      <span className={BOT_AVATAR}>
-        <Bot className="size-3.5" />
-      </span>
+    <div className="flex min-w-0">
       <div className={BOT_BUBBLE}>
         {!!turn.citations.length && <p className="text-xs font-semibold text-primary">Từ tài liệu của bạn</p>}
         <AgentMarkdown content={turn.answer} />
@@ -292,10 +333,7 @@ function Supplemental({ content }: { content: string }) {
 function LiveAnswer({ text, step, sources }: { text: string; step: string; sources: AiCitation[] }) {
   const { quotes, explanation } = splitAnswer(text);
   return (
-    <div className="flex min-w-0 gap-2.5">
-      <span className={BOT_AVATAR}>
-        <Bot className="size-3.5" />
-      </span>
+    <div className="flex min-w-0">
       <div className={BOT_BUBBLE}>
         {step && (
           <p role="status" className="flex items-center gap-2 text-xs text-text-muted">
