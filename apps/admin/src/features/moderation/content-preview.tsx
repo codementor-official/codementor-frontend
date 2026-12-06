@@ -594,7 +594,7 @@ function RoadmapBody({
 function ModerationCover({ title, url }: { title: string; url: string | null }) {
   return (
     <figure className="mb-4 overflow-hidden rounded-xl border bg-muted/20">
-      <CourseCover sizes="(max-width: 1024px) 100vw, 800px" className="aspect-[16/7] h-auto max-h-72 w-full rounded-none" src={url} title={title} />
+      <CourseCover sizes="(max-width: 1024px) 100vw, 800px" className="aspect-video h-auto w-full rounded-none" src={url} title={title} />
       <figcaption className="border-t bg-background px-3 py-2 text-xs text-muted-foreground">
         {url ? "Ảnh bìa sẽ hiển thị với người học" : "Chưa đặt ảnh bìa — hệ thống sẽ dùng ảnh mặc định"}
       </figcaption>

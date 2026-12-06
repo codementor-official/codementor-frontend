@@ -344,7 +344,7 @@ function RoadmapDrawerBody({ row }: { row: RoadmapListItem }) {
 
         return (
           <>
-            <CourseCover sizes="(max-width: 1024px) 100vw, 800px" className="mb-4 aspect-[16/7] h-auto w-full" src={roadmap.coverImageUrl} title={roadmap.title} />
+            <CourseCover sizes="(max-width: 1024px) 100vw, 800px" className="mb-4 aspect-video h-auto w-full" src={roadmap.coverImageUrl} title={roadmap.title} />
             <ReviewNotice reason={roadmap.rejectionReason} status={roadmap.status} />
             <RemovalPendingNotice
               reason={roadmap.rejectionReason}
