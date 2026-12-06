@@ -238,6 +238,8 @@ export interface Exercise extends Omit<ExerciseListItem, "authorName"> {
   memoryLimitKb: number;
   rejectionReason: string | null;
   removalRequested: boolean;
+  /** `pending_review` nhưng vẫn công khai: bản đang sống chờ duyệt lại. Vắng ở API cũ. */
+  liveDuringReview?: boolean;
   publishedAt: string | null;
   content?: ExerciseContent | null;
 }
