@@ -106,7 +106,7 @@ export const moderationApi = {
       contentHtml?: string;
       exerciseBrief?: string[];
       media?: { url: string; durationSeconds?: number; captionsUrl?: string };
-    } | null>(request, `/courses/${courseId}/lessons/${lessonId}/content`),
+    } | null>(request, `/courses/${courseId}/lessons/${lessonId}/content?revision=1`),
 
   /**
    * Lịch sử kiểm duyệt của MỘT nội dung: ai đã quyết gì, lúc nào, vì sao.

@@ -217,7 +217,7 @@ export function ModerationPage() {
               <StatusBadge tone={CONTENT_STATUS_TONES[status] ?? "neutral"}>
                 {CONTENT_STATUS_LABELS[status] ?? status}
               </StatusBadge>
-              {/* Bản cập nhật của nội dung đang công khai: từ chối/yêu cầu sửa sẽ ẩn nó với học viên. */}
+              {/* Bản cập nhật của nội dung đang công khai: học viên vẫn dùng bản đã duyệt; trả về thì bản đó giữ nguyên. */}
               {row.original.liveDuringReview && (
                 <StatusBadge tone="success">Đang công khai</StatusBadge>
               )}

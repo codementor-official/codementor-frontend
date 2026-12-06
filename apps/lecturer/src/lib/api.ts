@@ -158,7 +158,7 @@ export const api = {
     /** Bài của tôi, mọi trạng thái. Hai phạm vi là hai đường dẫn, không phải một cờ. */
     mine: (params: ListExercisesParams = {}) =>
       unwrap<Page<ExerciseListItem>>(`/exercises/mine${query({ ...params })}`),
-    get: (id: string) => unwrap<Exercise>(`/exercises/${id}`),
+    get: (id: string) => unwrap<Exercise>(`/exercises/${id}?revision=1`),
     references: (id: string) => unwrap<{ courses: ReferencedItem[]; blockers: UsageBlocker[] }>(`/exercises/${id}/references`),
     create: (body: { title: string; kind: string; difficulty: string; summary?: string | null }) =>
       unwrap<Exercise>("/exercises", { method: "POST", body }),
@@ -185,7 +185,7 @@ export const api = {
       unwrap<Page<RoadmapListItem>>(`/roadmaps${query({ ...params })}`),
     mine: (params: ListExercisesParams = {}) =>
       unwrap<Page<RoadmapListItem>>(`/roadmaps/mine${query({ ...params })}`),
-    get: (id: string) => unwrap<Roadmap>(`/roadmaps/${id}`),
+    get: (id: string) => unwrap<Roadmap>(`/roadmaps/${id}?revision=1`),
     create: (body: { title: string; field: string; level: string }) =>
       unwrap<Roadmap>("/roadmaps", { method: "POST", body }),
     update: (id: string, body: Record<string, unknown>) =>
@@ -317,7 +317,7 @@ export const api = {
     mine: (params: ListExercisesParams = {}) =>
       unwrap<Page<CourseListItem>>(`/courses/mine${query({ ...params })}`),
     insights: (days: 7 | 30) => unwrap<LecturerInsights>(`/courses/mine/insights?days=${days}`),
-    get: (id: string) => unwrap<Course>(`/courses/${id}`),
+    get: (id: string) => unwrap<Course>(`/courses/${id}?revision=1`),
     references: (id: string) => unwrap<{ roadmaps: ReferencedItem[]; blockers: UsageBlocker[] }>(`/courses/${id}/references`),
     create: (body: { title: string; level: string }) =>
       unwrap<Course>("/courses", { method: "POST", body }),
@@ -333,7 +333,7 @@ export const api = {
     saveCurriculum: (id: string, chapters: unknown[]) =>
       unwrap<Course>(`/courses/${id}/curriculum`, { method: "PUT", body: { chapters } }),
     lessonContent: (id: string, lessonId: string) =>
-      unwrap<LessonContent | null>(`/courses/${id}/lessons/${lessonId}/content`),
+      unwrap<LessonContent | null>(`/courses/${id}/lessons/${lessonId}/content?revision=1`),
     saveLessonContent: (id: string, lessonId: string, content: LessonContent) =>
       unwrap<LessonContent>(`/courses/${id}/lessons/${lessonId}/content`, {
         method: "PUT",
