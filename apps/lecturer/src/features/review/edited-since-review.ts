@@ -31,7 +31,8 @@ function write(all: Record<string, true>) {
 
 /** Called by `unwrap` after every successful write; ignores reads and other resources. */
 export function trackContentWrite(method: string | undefined, path: string) {
-  const match = /^\/(courses|roadmaps|articles)\/([0-9a-f-]{36})(\/[^?]*)?/.exec(path);
+  // Giá mới của khoá đã công khai là nháp, đi cùng lượt "Gửi duyệt lại" của khoá.
+  const match = /^\/(courses|roadmaps|articles)\/([0-9a-f-]{36})(\/[^?]*)?/.exec(path.replace(/^\/commerce(?=\/courses\/[0-9a-f-]{36}\/price$)/, ""));
   if (!match || !method || method === "GET" || typeof window === "undefined") return;
   const [, kind, id, rest = ""] = match;
   const key = `${kind}:${id}`;
@@ -42,8 +43,9 @@ export function trackContentWrite(method: string | undefined, path: string) {
     write(all);
     return;
   }
-  // Moving the item between states or asking for an upload URL changes no content.
-  if (/^\/(withdraw|request-removal|restore|cover-upload-url|lessons\/[^/]+\/video-upload-url)$/.test(rest)) return;
+  // Moving the item between states or asking for an upload URL changes no content. Withdrawing
+  // is not in this list: the saved changes are unsent again, so "Gửi duyệt lại" comes back.
+  if (/^\/(request-removal|restore|cover-upload-url|lessons\/[^/]+\/video-upload-url)$/.test(rest)) return;
   if (all[key]) return;
   all[key] = true;
   write(all);
