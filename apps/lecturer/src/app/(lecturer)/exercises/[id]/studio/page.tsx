@@ -197,6 +197,7 @@ export default function ExerciseStudioPage() {
   }
 
   const locked = exercise.status === "pending_review";
+  const isPublic = exercise.status === "published" || Boolean(exercise.liveDuringReview);
   // Cùng bộ luật mà form đang tô đỏ từng ô — xem `exerciseBriefErrors`. Không khoá ở đây
   // thì nút "Lưu" vẫn bấm được và backend mới là nơi từ chối, sau một vòng mạng.
   const blocker = exerciseBriefBlocker(draft, {
@@ -330,9 +331,12 @@ export default function ExerciseStudioPage() {
         rejectionReason={returnedReason(exercise.status, exercise.rejectionReason)}
         slug={exercise.slug}
         status={
-          <StatusBadge tone={STATUS_TONES[exercise.status as ExerciseStatus]}>
-            {STATUS_LABELS[exercise.status as ExerciseStatus]}
-          </StatusBadge>
+          <span className="inline-flex gap-1">
+            <StatusBadge tone={STATUS_TONES[exercise.status as ExerciseStatus]}>
+              {STATUS_LABELS[exercise.status as ExerciseStatus]}
+            </StatusBadge>
+            {exercise.liveDuringReview && <StatusBadge tone="success">Vẫn công khai</StatusBadge>}
+          </span>
         }
         title={draft.title || "Bài tập chưa đặt tên"}
       >
@@ -372,11 +376,11 @@ export default function ExerciseStudioPage() {
                       confirmDescription={`Bài “${draft.title || exercise.slug}” sẽ bị xoá cùng đề bài, test case và lời giải mẫu. Có vài giây để hoàn tác sau khi xác nhận.`}
                       confirmTitle="Xoá bài code này?"
                       description={
-                        exercise.status === "published"
+                        isPublic
                           ? "Bài đã công khai thì không xoá được. Gỡ công khai trước."
                           : "Xoá bài code này cùng đề bài, test case và lời giải mẫu. Bài đang được khóa học, nhóm học tập hay học viên dùng thì không xoá được. Có vài giây để hoàn tác sau khi xác nhận."
                       }
-                      disabled={saving || exercise.status === "published"}
+                      disabled={saving || isPublic}
                       onConfirm={async () => {
                         const blocked = await checkDeletable(() => api.exercises.references(id));
                         if (blocked) {
