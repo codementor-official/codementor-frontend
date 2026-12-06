@@ -1,6 +1,6 @@
 "use client";
 import { apiErrorMessage } from "@codementor/api-client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, CoursePrice, Field, fieldA11y, useFieldErrors, useToast } from "@codementor/ui";
 import { coursePrice, integer, MIN_PAID_PRICE_VND, promotion as promotionRule, scaledSalePrice, toNumber } from "@codementor/utils";
 import type { CourseOffer, CoursePromotionRequest, PromotionPriceMode } from "@codementor/types";
@@ -99,12 +99,19 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
       active = false;
     };
   }, [id, resetPrice, fillPromotion]);
+  // Quay lại tab thì nạp giá mới nhất, nhưng KHÔNG đè lên giá đang gõ dở: focus cũng bắn khi bấm
+  // lại vào cửa sổ, và người dùng mất số vừa nhập ngay trước khi bấm "Lưu giá".
+  const editing = useRef(false);
+  useEffect(() => {
+    editing.current = saved !== null && price !== String(saved);
+  }, [saved, price]);
   useEffect(() => {
     let active = true;
     const refresh = () => {
       void earningsApi.offer(id).then((next) => {
         if (!active) return;
         setOffer(next);
+        if (editing.current) return;
         setSaved(next.pendingPriceVnd ?? next.listPriceVnd);
         setPrice(String(next.pendingPriceVnd ?? next.listPriceVnd));
         resetPrice();

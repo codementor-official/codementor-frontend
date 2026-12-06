@@ -1,5 +1,6 @@
 "use client";
 import { PriceEditor } from "@/features/commerce/price-editor";
+import { earningsApi } from "@/features/commerce/api";
 import { CoursePurchases } from "@/features/commerce/course-purchases";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -131,6 +132,12 @@ function toMeta(course: Course): Meta {
 export default function CourseStudioPage() {
   const { id } = useParams<{ id: string }>();
   const edited = useEditedIds("courses");
+  // Giá mới đã lưu mà chưa gửi là sự thật ở server: cờ `edited` chỉ sống trong trình duyệt này,
+  // đăng nhập lại hay lưu ở máy khác là mất, và nút gửi biến mất theo.
+  const [draftPrice, setDraftPrice] = useState(false);
+  useEffect(() => {
+    void earningsApi.offer(id).then((offer) => setDraftPrice(offer.pendingPriceVnd != null)).catch(() => undefined);
+  }, [id]);
   const router = useRouter();
 
   const toast = useToast();
@@ -528,7 +535,7 @@ export default function CourseStudioPage() {
                     thứ duy nhất cho họ biết cần xem lại chỗ nào. Lần gửi đầu từ bản nháp
                     thì không hỏi: chưa có quyết định nào để giải thích. */}
                 {/* Đã công khai: chỉ cần gửi lại khi đã lưu thay đổi chưa gửi. */}
-                {(course.status !== "published" || edited(id)) && (
+                {(course.status !== "published" || edited(id) || draftPrice) && (
                   course.requiresSubmitNote ? (
                     <ReasonButton
                       confirmLabel="Gửi duyệt lại"

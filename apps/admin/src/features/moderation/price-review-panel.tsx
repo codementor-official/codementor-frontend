@@ -101,7 +101,7 @@ export function PriceReviewPanel({ courseId, standalone = false }: { courseId: s
         </tbody>
       </table>
       {review.courseStatus === "pending_review" && review.current.listPriceVnd !== review.proposed.listPriceVnd && (
-        <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">Duyệt khoá học sẽ áp dụng luôn cấu hình giá này. Từ chối hoặc yêu cầu sửa khoá thì đề xuất giá vẫn nằm lại hàng chờ.</p>
+        <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">Duyệt khoá học sẽ áp dụng luôn cấu hình giá này. Từ chối hoặc yêu cầu sửa khoá thì giá mới trở lại làm nháp của giảng viên, đi cùng lần gửi duyệt sau.</p>
       )}
     </section>
   );
