@@ -139,6 +139,8 @@ export interface QueueItem {
   removalRequested: boolean;
   /** `pending_review` nhưng học viên vẫn thấy: bản cập nhật của nội dung đang công khai. */
   liveDuringReview?: boolean;
+  /** Bản đang công khai có bản sửa bị trả về: hoàn tác đưa bản sửa về hàng chờ, KHÔNG gỡ nội dung. */
+  revisionReturned?: boolean;
   /** Do màn này gắn sau khi gộp bốn hàng chờ; API không trả trường này. */
   kind: ContentKind;
 }
