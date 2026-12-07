@@ -81,6 +81,16 @@ function signature(draft: Draft, picked: PickedCourse[]): string {
   return JSON.stringify([draft, picked.map((course) => [course.courseId, course.isOptional])]);
 }
 
+function pickedOf(roadmap: Roadmap): PickedCourse[] {
+  return (roadmap.courses ?? []).map((course) => ({
+    courseId: course.courseId,
+    title: course.title,
+    status: course.status,
+    durationHours: course.durationHours,
+    isOptional: course.isOptional,
+  }));
+}
+
 function toDraft(roadmap: Roadmap): Draft {
   return {
     slug: roadmap.slug,
@@ -146,11 +156,18 @@ export default function RoadmapStudioPage() {
   // giờ trong bộ nhớ, nên sau mỗi lần ghi nạp lại `updatedAt` thật từ máy chủ.
   const version = useRef<string | null>(null);
   const versionReady = useRef<Promise<void>>(Promise.resolve());
+  // Chữ ký bản trên máy chủ mà studio đang giữ (lần tải/lưu gần nhất).
+  const server = useRef<{ draft: Draft; picked: PickedCourse[] } | null>(null);
   const refreshVersion = useCallback(() => {
     versionReady.current = api.roadmaps
       .get(id)
       .then((fresh) => {
-        version.current = fresh.updatedAt;
+        // Bản trên máy chủ khác bản đang giữ = tab hay máy khác vừa ghi: giữ phiên bản cũ để
+        // lần "Lưu" sau bị 409, thay vì nhận phiên bản mới rồi đè bản cũ lên.
+        const held = server.current;
+        if (held && signature(held.draft, held.picked) === signature(toDraft(fresh), pickedOf(fresh))) {
+          version.current = fresh.updatedAt;
+        }
       })
       .catch(() => undefined);
     return versionReady.current;
@@ -159,15 +176,8 @@ export default function RoadmapStudioPage() {
   const apply = useCallback((loaded: Roadmap) => {
     setRoadmap(loaded);
     setDraft(toDraft(loaded));
-    setPicked(
-      (loaded.courses ?? []).map((course) => ({
-        courseId: course.courseId,
-        title: course.title,
-        status: course.status,
-        durationHours: course.durationHours,
-        isOptional: course.isOptional,
-      })),
-    );
+    setPicked(pickedOf(loaded));
+    server.current = { draft: toDraft(loaded), picked: pickedOf(loaded) };
   }, []);
 
   useEffect(() => {
@@ -180,13 +190,7 @@ export default function RoadmapStudioPage() {
         version.current = loaded.updatedAt;
 
         const freshDraft = toDraft(loaded);
-        const freshPicked: PickedCourse[] = (loaded.courses ?? []).map((course) => ({
-          courseId: course.courseId,
-          title: course.title,
-          status: course.status,
-          durationHours: course.durationHours,
-          isOptional: course.isOptional,
-        }));
+        const freshPicked = pickedOf(loaded);
         const stored = readDraft<{ draft: Draft; picked: PickedCourse[] }>(draftStorageKey("roadmap", id));
         if (!stored) return;
         if (signature(stored.value.draft, stored.value.picked) === signature(freshDraft, freshPicked)) {
@@ -618,6 +622,7 @@ export default function RoadmapStudioPage() {
             onChange={(coverImageUrl) => patch({ coverImageUrl })}
             persist={(coverImageUrl) =>
               api.roadmaps.update(id, { coverImageUrl }).then((saved) => {
+                if (server.current) server.current = { ...server.current, draft: { ...server.current.draft, coverImageUrl: coverImageUrl ?? "" } };
                 void refreshVersion();
                 return saved;
               })
