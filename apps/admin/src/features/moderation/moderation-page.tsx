@@ -365,9 +365,11 @@ export function ModerationPage() {
             <ConfirmButton
               confirmLabel="Đưa về hàng chờ"
               description={
-                tray === "approved"
-                  ? `“${row.title}” sẽ bị gỡ khỏi danh mục công khai và quay lại hàng chờ để bạn xem lại. Nội dung không bị xoá, và thao tác này được ghi vào nhật ký.`
-                  : `“${row.title}” sẽ quay lại hàng chờ để bạn xem lại. Lý do từ chối cũ sẽ được xoá, và thao tác này được ghi vào nhật ký.`
+                row.revisionReturned
+                  ? `Bản sửa bị trả về của “${row.title}” sẽ quay lại hàng chờ để bạn xem lại. Bản đã duyệt vẫn công khai, lý do trả về cũ sẽ được xoá, và thao tác này được ghi vào nhật ký.`
+                  : tray === "approved"
+                    ? `“${row.title}” sẽ bị gỡ khỏi danh mục công khai và quay lại hàng chờ để bạn xem lại. Nội dung không bị xoá, và thao tác này được ghi vào nhật ký.`
+                    : `“${row.title}” sẽ quay lại hàng chờ để bạn xem lại. Lý do từ chối cũ sẽ được xoá, và thao tác này được ghi vào nhật ký.`
               }
               disabled={busy}
               onConfirm={() => void decide(row, "revert")}
@@ -375,7 +377,7 @@ export function ModerationPage() {
               type="button"
               // Đỏ chỉ khi thật sự có gì để mất: lùi một lần DUYỆT sẽ gỡ nội dung đang
               // công khai xuống. Lùi một lần từ chối thì không ảnh hưởng học viên nào.
-              variant={tray === "approved" ? "danger" : "outline"}
+              variant={tray === "approved" && !row.revisionReturned ? "danger" : "outline"}
             >
               <Undo2 aria-hidden="true" className="size-4" />
               Hoàn tác về hàng chờ
