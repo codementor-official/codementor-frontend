@@ -324,7 +324,7 @@ export default function ExerciseStudioPage() {
                 {exercise.hasPendingRevision && (
                   <ConfirmButton
                     confirmLabel="Bỏ bản sửa"
-                    description="Mọi thay đổi chưa được duyệt (thông tin, đề bài, test case, lời giải mẫu) sẽ bị xoá; bài giữ đúng bản học viên đang làm và đang được chấm. Không hoàn tác được."
+                    description="Mọi thay đổi chưa được duyệt (thông tin, đề bài, test case, lời giải mẫu) sẽ bị xoá; bài quay về đúng bản đã duyệt gần nhất. Không hoàn tác được."
                     disabled={saving}
                     onConfirm={async () => {
                       try {

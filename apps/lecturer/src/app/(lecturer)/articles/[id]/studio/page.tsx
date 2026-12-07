@@ -356,7 +356,7 @@ export default function ArticleStudioPage() {
                 {article.hasPendingRevision && (
                   <ConfirmButton
                     confirmLabel="Bỏ bản sửa"
-                    description="Mọi thay đổi chưa được duyệt (thông tin và nội dung) sẽ bị xoá; bài viết giữ đúng bản người đọc đang thấy. Không hoàn tác được."
+                    description="Mọi thay đổi chưa được duyệt (thông tin và nội dung) sẽ bị xoá; bài viết quay về đúng bản đã duyệt gần nhất. Không hoàn tác được."
                     disabled={busy}
                     onConfirm={async () => {
                       try {

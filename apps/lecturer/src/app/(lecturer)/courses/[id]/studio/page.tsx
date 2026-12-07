@@ -600,7 +600,7 @@ export default function CourseStudioPage() {
                 {course.hasPendingRevision && (
                   <ConfirmButton
                     confirmLabel="Bỏ bản sửa"
-                    description="Mọi thay đổi chưa được duyệt (thông tin, chương trình học, nội dung bài) sẽ bị xoá; khóa học giữ đúng bản học viên đang thấy. Giá mới chưa duyệt không bị ảnh hưởng. Không hoàn tác được."
+                    description="Mọi thay đổi chưa được duyệt (thông tin, chương trình học, nội dung bài) sẽ bị xoá; khóa học quay về đúng bản đã duyệt gần nhất. Giá mới chưa duyệt không bị ảnh hưởng. Không hoàn tác được."
                     disabled={saving}
                     onConfirm={async () => {
                       try {
