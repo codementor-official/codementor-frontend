@@ -42,6 +42,7 @@ export function CoverImageField({
   const [config, setConfig] = useState<ArticleCoverUploadConfig | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [typingUrl, setTypingUrl] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -152,14 +153,21 @@ export function CoverImageField({
               </button>
             )}
           </div>
-          <input
-            className={inputClassName}
-            disabled={disabled || uploading}
-            id="coverImageUrl"
-            onChange={(event) => onChange(event.target.value)}
-            placeholder="Hoặc dán URL ảnh https://…"
-            value={value}
-          />
+          {/* Đã có ảnh thì ẩn ô URL: đường dẫn kho (S3) không được lộ trên màn soạn. Muốn
+              dán link khác thì bấm "Dùng ảnh mặc định" cho ô hiện lại. */}
+          {(typingUrl || value.trim() === "") && (
+            <input
+              autoComplete="off"
+              className={inputClassName}
+              disabled={disabled || uploading}
+              id="coverImageUrl"
+              onBlur={() => setTypingUrl(false)}
+              onChange={(event) => onChange(event.target.value)}
+              onFocus={() => setTypingUrl(true)}
+              placeholder="Hoặc dán URL ảnh https://…"
+              value={value}
+            />
+          )}
           {uploadError && <p className="text-sm text-destructive">{uploadError}</p>}
         </div>
       </div>

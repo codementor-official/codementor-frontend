@@ -594,6 +594,7 @@ function VideoSourcePicker({
   const toast = useToast();
   const [config, setConfig] = useState<VideoUploadConfig | null>(null);
   const [percent, setPercent] = useState<number | null>(null);
+  const [typingUrl, setTypingUrl] = useState(false);
 
   // Hỏi một lần mỗi lần mở panel. Hỏng thì coi như chưa cấu hình — ô dán URL vẫn dùng
   // được, và đó là lý do cả màn hình này không có nhánh lỗi nào khác.
@@ -729,20 +730,27 @@ function VideoSourcePicker({
         )}
       </div>
 
-      <Field
-        error={url(value, "URL video")}
-        htmlFor="lesson-video-url"
-        hint="Dán link YouTube, Vimeo hoặc một tệp .mp4/.webm. Tải lên ở trên cũng điền vào đây."
-        label="URL video"
-      >
-        <input
-          className={inputClassName}
-          id="lesson-video-url"
-          onChange={(event) => onChange(event.target.value)}
-          placeholder="https://"
-          value={loaded ? value : ""}
-        />
-      </Field>
+      {/* Đã có video thì ẩn ô URL: đường dẫn kho (S3) không được lộ trên màn soạn. Ô chỉ
+          hiện khi chưa có video hoặc đang gõ/dán; đổi video thì bấm "Xóa video" rồi dán lại. */}
+      {(typingUrl || !loaded || value.trim() === "") && (
+        <Field
+          error={url(value, "URL video")}
+          htmlFor="lesson-video-url"
+          hint="Dán link YouTube, Vimeo hoặc một tệp .mp4/.webm. Đường dẫn được ẩn sau khi dán."
+          label="URL video"
+        >
+          <input
+            autoComplete="off"
+            className={inputClassName}
+            id="lesson-video-url"
+            onBlur={() => setTypingUrl(false)}
+            onChange={(event) => onChange(event.target.value)}
+            onFocus={() => setTypingUrl(true)}
+            placeholder="https://"
+            value={loaded ? value : ""}
+          />
+        </Field>
+      )}
 
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-2">
