@@ -449,7 +449,7 @@ function Composer({
   };
   return (
     <div className={`${onAttach ? "grid grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "flex"} relative z-10 min-w-0 shrink-0 items-end gap-2 border-t border-border bg-surface ${compact ? "p-2.5" : "px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))]"}`}>
-      {onAttach && <label className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border text-text-muted hover:border-primary hover:text-primary" aria-label="Đính kèm file hoặc hình ảnh" title="Đính kèm file hoặc hình ảnh">{attaching ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}<input type="file" className="sr-only" disabled={attaching || sending} accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.csv,.zip" onChange={(event) => { const file = event.target.files?.[0]; if (file) onAttach(file); event.target.value = ""; }} /></label>}
+      {onAttach && <label className="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border text-text-muted hover:border-primary hover:text-primary" aria-label="Đính kèm file hoặc hình ảnh" title="Đính kèm file hoặc hình ảnh">{attaching ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}<input type="file" className="sr-only" disabled={attaching || sending} accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.csv,.zip" onChange={(event) => { const file = event.target.files?.[0]; if (file) onAttach(file); event.target.value = ""; }} /></label>}
       <div className="min-w-0 flex-1">
         <textarea
           {...fieldA11y(id, error)}

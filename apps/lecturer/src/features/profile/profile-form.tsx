@@ -155,7 +155,7 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
             {/* The stored value is a storage URL: kept in the form, never shown as text. */}
             <input type="hidden" {...register("avatarUrl")} />
             <div className="flex flex-wrap items-center gap-2">
-              <label className="cursor-pointer rounded-md border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted">
+              <label className="relative cursor-pointer rounded-md border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted">
                 {shownAvatar ? "Đổi ảnh" : "Chọn ảnh từ máy"}
                 <input
                   accept={AVATAR_TYPES.join(",")}

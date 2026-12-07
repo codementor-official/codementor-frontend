@@ -2852,7 +2852,7 @@ function SettingsPanel({
               />
             </div>
             <div>
-              <label className="block cursor-pointer rounded-md border border-dashed border-border p-3 text-center text-xs font-semibold text-navy">
+              <label className="relative block cursor-pointer rounded-md border border-dashed border-border p-3 text-center text-xs font-semibold text-navy">
                 Chọn và lưu ảnh bìa
                 <input
                   type="file"

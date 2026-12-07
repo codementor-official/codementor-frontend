@@ -126,7 +126,7 @@ export function CoverImageField({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 text-sm font-medium disabled:pointer-events-none">
+            <label className="relative inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border bg-background px-3 text-sm font-medium disabled:pointer-events-none">
               {uploading ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
               {uploading ? "Đang tải…" : value ? "Thay ảnh" : "Tải ảnh lên"}
               <input
