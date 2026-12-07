@@ -353,7 +353,7 @@ export default function ArticleStudioPage() {
                       : "Gửi duyệt"}
                   </Button>
                 )}
-                {article.status === "published" && article.hasPendingRevision && (
+                {article.hasPendingRevision && (
                   <ConfirmButton
                     confirmLabel="Bỏ bản sửa"
                     description="Mọi thay đổi chưa được duyệt (thông tin và nội dung) sẽ bị xoá; bài viết giữ đúng bản người đọc đang thấy. Không hoàn tác được."

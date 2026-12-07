@@ -473,7 +473,7 @@ export default function RoadmapStudioPage() {
                     {roadmap.status === "published" ? "Gửi duyệt lại" : "Gửi duyệt"}
                   </Button>
                 )}
-                {roadmap.status === "published" && roadmap.hasPendingRevision && (
+                {roadmap.hasPendingRevision && (
                   <ConfirmButton
                     confirmLabel="Bỏ bản sửa"
                     description="Mọi thay đổi chưa được duyệt (thông tin và danh sách khóa học) sẽ bị xoá; lộ trình giữ đúng bản học viên đang thấy. Không hoàn tác được."
