@@ -141,11 +141,21 @@ export default function CourseStudioPage() {
   // mỗi lần ghi nạp lại cho đúng; lần lưu sau chờ lượt nạp đó xong.
   const version = useRef<string | null>(null);
   const versionReady = useRef<Promise<void>>(Promise.resolve());
+  // Bản trên máy chủ mà studio đang giữ (lần tải/lưu gần nhất), để `refreshVersion` biết bản
+  // vừa nạp có phải chỉ khác ở lượt ghi của chính mình không.
+  const server = useRef<{ meta: Meta; chapters: DraftChapter[] } | null>(null);
   const refreshVersion = useCallback(() => {
     versionReady.current = api.courses
       .get(id)
       .then((fresh) => {
-        version.current = fresh.updatedAt;
+        // Metadata/cây trên máy chủ khác bản đang giữ = tab hay máy khác vừa ghi: giữ phiên bản
+        // cũ để lần "Lưu" sau bị 409, thay vì nhận phiên bản mới rồi đè cây cũ lên.
+        // shortcut: thân bài (MongoDB) không nằm trong phép so, nên thân bài sửa ở nơi khác vẫn
+        // lọt qua; so cả thân bài nếu có người gặp.
+        const held = server.current;
+        if (held && signature(toMeta(fresh), toDraft(fresh.chapters ?? [])) === signature(held.meta, held.chapters)) {
+          version.current = fresh.updatedAt;
+        }
       })
       .catch(() => undefined);
     return versionReady.current;
@@ -229,6 +239,7 @@ export default function CourseStudioPage() {
     setMeta(nextMeta);
     setChapters(nextChapters);
     setSavedSignature(signature(nextMeta, nextChapters));
+    server.current = { meta: nextMeta, chapters: nextChapters };
   }, []);
 
   useEffect(() => {
@@ -430,6 +441,7 @@ export default function CourseStudioPage() {
     });
     setChapters((current) => mergeSaved(sent, current, nextChapters, savedIds.current));
     setSavedSignature(signature(nextMeta, nextChapters));
+    server.current = { meta: nextMeta, chapters: nextChapters };
     await refreshVersion();
   };
 
@@ -585,7 +597,7 @@ export default function CourseStudioPage() {
                     </Button>
                   )
                 )}
-                {course.status === "published" && course.hasPendingRevision && (
+                {course.hasPendingRevision && (
                   <ConfirmButton
                     confirmLabel="Bỏ bản sửa"
                     description="Mọi thay đổi chưa được duyệt (thông tin, chương trình học, nội dung bài) sẽ bị xoá; khóa học giữ đúng bản học viên đang thấy. Giá mới chưa duyệt không bị ảnh hưởng. Không hoàn tác được."
@@ -758,6 +770,9 @@ export default function CourseStudioPage() {
               onChange={(coverImageUrl) => patchMeta({ coverImageUrl })}
               persist={(coverImageUrl) =>
                 api.courses.update(id, { coverImageUrl }).then((saved) => {
+                  if (server.current) {
+                    server.current = { ...server.current, meta: { ...server.current.meta, coverImageUrl: coverImageUrl ?? "" } };
+                  }
                   void refreshVersion();
                   return saved;
                 })
