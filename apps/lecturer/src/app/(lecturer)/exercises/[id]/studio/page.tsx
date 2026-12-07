@@ -16,6 +16,7 @@ import {
   useToast,
   useUndoableDelete,
   StudioSplit,
+  ConfirmButton,
   ReasonButton,
 } from "@codementor/ui";
 import { DangerZone } from "@/components/page/danger-zone";
@@ -153,6 +154,7 @@ export default function ExerciseStudioPage() {
     draft &&
     exercise &&
     run(async () => {
+      // `If-Match`: bài đã đổi ở tab/máy khác thì 409 thay vì đè lên (`run` nạp lại bài sau mỗi thao tác).
       await api.exercises.update(id, {
         // Chỉ gửi khi thực sự đổi: backend từ chối đổi slug của bài đã công khai.
         ...(draft.slug !== exercise.slug ? { slug: draft.slug } : {}),
@@ -163,7 +165,7 @@ export default function ExerciseStudioPage() {
         timeLimitMs: numberOrNull(draft.timeLimitMs) ?? 1000,
         memoryLimitKb: numberOrNull(draft.memoryLimitKb) ?? 262144,
         tagIds: draft.tagIds ?? [],
-      });
+      }, exercise.updatedAt);
       return api.exercises.saveContent(id, draft.content);
     }, "Đã lưu");
 
@@ -319,6 +321,27 @@ export default function ExerciseStudioPage() {
                     Gửi duyệt
                   </Button>
                 )}
+                {exercise.status === "published" && exercise.hasPendingRevision && (
+                  <ConfirmButton
+                    confirmLabel="Bỏ bản sửa"
+                    description="Mọi thay đổi chưa được duyệt (thông tin, đề bài, test case, lời giải mẫu) sẽ bị xoá; bài giữ đúng bản học viên đang làm và đang được chấm. Không hoàn tác được."
+                    disabled={saving}
+                    onConfirm={async () => {
+                      try {
+                        await api.exercises.discardRevision(id);
+                        clearDraft(draftStorageKey("exercise", id));
+                        window.location.reload();
+                      } catch (cause) {
+                        toast.error(describe(cause));
+                      }
+                    }}
+                    title="Bỏ bản sửa chưa duyệt?"
+                    variant="outline"
+                  >
+                    <Undo2 aria-hidden="true" className="size-4" />
+                    Bỏ bản sửa
+                  </ConfirmButton>
+                )}
               </>
             )}
           </div>
@@ -328,7 +351,7 @@ export default function ExerciseStudioPage() {
         meta={`${exercise.timeLimitMs} ms · ${Math.round(exercise.memoryLimitKb / 1024)} MB${
           locked ? " · đang chờ duyệt nên không sửa được" : ""
         }`}
-        rejectionReason={returnedReason(exercise.status, exercise.rejectionReason)}
+        rejectionReason={returnedReason(exercise.status, exercise.rejectionReason) ?? exercise.revisionFeedback ?? null}
         slug={exercise.slug}
         status={
           <span className="inline-flex gap-1">

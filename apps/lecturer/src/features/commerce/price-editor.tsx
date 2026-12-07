@@ -21,7 +21,8 @@ function carriedPromotion(offer: CourseOffer | null, request: CoursePromotionReq
     ? { label: promotion.label, salePriceVnd: offer.salePriceVnd, basePriceVnd: offer.listPriceVnd }
     : null;
 }
-export function PriceEditor({ id, locked = false }: { id: string; locked?: boolean }) {
+/** `onSaved`: giá/khuyến mãi vừa ghi — studio nạp lại phiên bản khoá học (giá đổi `updated_at` của khoá). */
+export function PriceEditor({ id, locked = false, onSaved }: { id: string; locked?: boolean; onSaved?: () => unknown }) {
   const [price, setPrice] = useState("0");
   const [saved, setSaved] = useState<number | null>(null);
   const [offer, setOffer] = useState<CourseOffer | null>(null);
@@ -139,6 +140,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
       setSaved(next.pendingPriceVnd ?? next.listPriceVnd);
       setPrice(String(next.pendingPriceVnd ?? next.listPriceVnd));
       resetPrice();
+      void onSaved?.();
       toast.success(result.requiresReview
         ? "Đã lưu giá mới. Bấm “Gửi duyệt lại” để gửi Admin duyệt; khóa học vẫn bán theo giá cũ cho tới khi được duyệt."
         : "Đã cập nhật giá khóa học.");
@@ -163,6 +165,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
       setSaved(next.listPriceVnd);
       setPrice(String(next.listPriceVnd));
       resetPrice();
+      void onSaved?.();
       toast.success("Đã hủy giá mới.");
     } catch (e) {
       setError(apiErrorMessage(e));
@@ -185,6 +188,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
       const product = (await earningsApi.promotions()).find((item) => item.courseId === id);
       setOffer(next);
       setPromotionRequest(product?.promotionRequest ?? null);
+      void onSaved?.();
       toast.success(next.pendingPriceVnd !== null ? "Đã gửi khuyến mãi cùng giá mới cho Admin duyệt." : "Đã gửi đề xuất khuyến mãi cho Admin duyệt.");
     } catch (e) {
       setError(apiErrorMessage(e));
@@ -200,6 +204,7 @@ export function PriceEditor({ id, locked = false }: { id: string; locked?: boole
       const product = (await earningsApi.promotions()).find((item) => item.courseId === id);
       setOffer(next);
       setPromotionRequest(product?.promotionRequest ?? null);
+      void onSaved?.();
       toast.success(offer?.promotion ? "Đã gửi yêu cầu gỡ khuyến mãi cho Admin duyệt." : "Đã hủy đề xuất khuyến mãi.");
     } catch (e) {
       setError(apiErrorMessage(e));

@@ -11,6 +11,7 @@ import {
   BreadcrumbTitle,
   Button,
   Card,
+  ConfirmButton,
   CompletionsPanel,
   type CompletionsQuery,
   Modal,
@@ -135,6 +136,20 @@ export default function CourseStudioPage() {
   // Giá mới đã lưu mà chưa gửi là sự thật ở server: cờ `edited` chỉ sống trong trình duyệt này,
   // đăng nhập lại hay lưu ở máy khác là mất, và nút gửi biến mất theo.
   const [draftPrice, setDraftPrice] = useState(false);
+  // `updatedAt` của bản trên máy chủ mà studio đang sửa — gửi kèm lượt ghi đầu của mỗi lần "Lưu"
+  // (`If-Match`). Phản hồi của các lệnh ghi mang giờ trong bộ nhớ, không phải giờ CSDL, nên sau
+  // mỗi lần ghi nạp lại cho đúng; lần lưu sau chờ lượt nạp đó xong.
+  const version = useRef<string | null>(null);
+  const versionReady = useRef<Promise<void>>(Promise.resolve());
+  const refreshVersion = useCallback(() => {
+    versionReady.current = api.courses
+      .get(id)
+      .then((fresh) => {
+        version.current = fresh.updatedAt;
+      })
+      .catch(() => undefined);
+    return versionReady.current;
+  }, [id]);
   useEffect(() => {
     void earningsApi.offer(id).then((offer) => setDraftPrice(offer.pendingPriceVnd != null)).catch(() => undefined);
   }, [id]);
@@ -223,6 +238,7 @@ export default function CourseStudioPage() {
       .then((loaded) => {
         if (cancelled) return;
         apply(loaded);
+        version.current = loaded.updatedAt;
         // Nháp cũ trùng với bản vừa tải thì không hỏi gì cả — dọn luôn cho gọn.
         const draft = readDraft<StudioDraft>(draftStorageKey("course", id));
         if (!draft) return;
@@ -283,6 +299,7 @@ export default function CourseStudioPage() {
     try {
       const updated = await action();
       if (updated) apply(updated);
+      void refreshVersion();
       toast.success(done);
     } catch (cause) {
       // Lỗi của một thao tác đi bằng toast; `error` chỉ còn giữ lỗi tải trang, thứ khiến
@@ -386,6 +403,7 @@ export default function CourseStudioPage() {
   const writeTree = async () => {
     const { course: stored, meta: sentMeta, chapters: sent } = latest.current;
     if (!stored || !sentMeta) return;
+    await versionReady.current;
     await api.courses.update(id, {
       ...(sentMeta.slug !== stored.slug ? { slug: sentMeta.slug } : {}),
       title: sentMeta.title,
@@ -395,7 +413,7 @@ export default function CourseStudioPage() {
       progressionMode: sentMeta.progressionMode,
       prerequisiteNote: sentMeta.prerequisiteNote || null,
       tagIds: sentMeta.tagIds,
-    });
+    }, version.current);
     const rows = assignIds(sent, savedIds.current);
     const saved = await api.courses.saveCurriculum(id, toPayload(rows));
     const nextMeta = toMeta(saved);
@@ -412,6 +430,7 @@ export default function CourseStudioPage() {
     });
     setChapters((current) => mergeSaved(sent, current, nextChapters, savedIds.current));
     setSavedSignature(signature(nextMeta, nextChapters));
+    await refreshVersion();
   };
 
   const saveTree = (): Promise<void> => {
@@ -444,15 +463,20 @@ export default function CourseStudioPage() {
   const saveEverything = async (): Promise<void> => {
     // Không đổi gì mà vẫn ghi thì khóa đang công khai bị coi là "đã sửa, cần gửi duyệt lại".
     if (treeChanged) await saveTree();
+    // Chỉ lượt ghi đầu tiên kiểm phiên bản: các lượt sau đổi `updatedAt` của chính lần lưu này.
+    let first = !treeChanged;
     for (const { lesson, body } of unsaved) {
       const lessonId = lesson.id ?? savedIds.current.get(lesson.key);
       if (!lessonId) continue;
-      await api.courses.saveLessonContent(id, lessonId, toContent(lesson.type, body));
+      if (first) await versionReady.current;
+      await api.courses.saveLessonContent(id, lessonId, toContent(lesson.type, body), first ? version.current : undefined);
+      first = false;
       // Gõ tiếp trong lúc đang ghi thì bài vẫn còn bẩn, lần "Lưu" sau ghi nốt.
       setBodies((current) =>
         current[lesson.key] === body ? { ...current, [lesson.key]: { ...body, dirty: false } } : current,
       );
     }
+    if (unsaved.length > 0) await refreshVersion();
   };
 
   return (
@@ -561,6 +585,27 @@ export default function CourseStudioPage() {
                     </Button>
                   )
                 )}
+                {course.status === "published" && course.hasPendingRevision && (
+                  <ConfirmButton
+                    confirmLabel="Bỏ bản sửa"
+                    description="Mọi thay đổi chưa được duyệt (thông tin, chương trình học, nội dung bài) sẽ bị xoá; khóa học giữ đúng bản học viên đang thấy. Giá mới chưa duyệt không bị ảnh hưởng. Không hoàn tác được."
+                    disabled={saving}
+                    onConfirm={async () => {
+                      try {
+                        await api.courses.discardRevision(id);
+                        clearDraft(draftStorageKey("course", id));
+                        window.location.reload();
+                      } catch (cause) {
+                        toast.error(describe(cause));
+                      }
+                    }}
+                    title="Bỏ bản sửa chưa duyệt?"
+                    variant="outline"
+                  >
+                    <Undo2 aria-hidden="true" className="size-4" />
+                    Bỏ bản sửa
+                  </ConfirmButton>
+                )}
               </>
             )}
             {/* Nút bị khoá mà không nói vì sao là chỗ người dùng bấm mãi rồi bỏ cuộc. */}
@@ -576,7 +621,8 @@ export default function CourseStudioPage() {
       meta={`${course.totalChapters} chương · ${course.totalLessons} bài · ${
         course.durationHours ? `${course.durationHours} giờ` : "chưa có thời lượng"
       }`}
-      rejectionReason={returnedReason(course.status, course.rejectionReason)}
+      // Bản sửa của khoá đang công khai bị trả về: khoá vẫn `published`, lý do nằm ở `revisionFeedback`.
+      rejectionReason={returnedReason(course.status, course.rejectionReason) ?? course.revisionFeedback ?? null}
       submissionNote={course.status === "pending_review" ? course.submitNote : null}
       slug={course.slug}
       status={
@@ -655,7 +701,7 @@ export default function CourseStudioPage() {
         <StudioScroll>
         <fieldset className="grid min-w-0 gap-4 pb-5 lg:grid-cols-3" disabled={locked}>
           <div className="lg:col-span-3">
-            <PriceEditor id={course.id} locked={locked} />
+            <PriceEditor id={course.id} locked={locked} onSaved={refreshVersion} />
           </div>
           <Card className="min-w-0 p-5 lg:col-span-2">
             <CardHeading
@@ -710,7 +756,12 @@ export default function CourseStudioPage() {
               error={metaErrors.coverImageUrl}
               loadConfig={api.courses.coverUploadConfig}
               onChange={(coverImageUrl) => patchMeta({ coverImageUrl })}
-              persist={(coverImageUrl) => api.courses.update(id, { coverImageUrl })}
+              persist={(coverImageUrl) =>
+                api.courses.update(id, { coverImageUrl }).then((saved) => {
+                  void refreshVersion();
+                  return saved;
+                })
+              }
               title={meta.title}
               value={meta.coverImageUrl}
             />
@@ -777,7 +828,7 @@ export default function CourseStudioPage() {
             </div>
 
             <div className="mt-4">
-              <CertificateTemplateSelect subject="course" id={course.id} />
+              <CertificateTemplateSelect subject="course" id={course.id} onSaved={refreshVersion} />
             </div>
           </Card>
 

@@ -22,6 +22,10 @@ export interface ArticleListItem {
 }
 
 export interface Article extends ArticleListItem {
+  /** Có bản sửa chưa duyệt; học viên vẫn thấy bản đã duyệt. */
+  hasPendingRevision?: boolean;
+  /** Lý do admin trả bản sửa gần nhất. */
+  revisionFeedback?: string | null;
   rejectionReason: string | null;
   takeaway: string | null;
   tagId: string | null;
