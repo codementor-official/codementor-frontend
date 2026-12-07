@@ -79,6 +79,10 @@ export interface StoredChapter {
 }
 
 export interface Course {
+  /** Có bản sửa chưa duyệt; học viên vẫn thấy bản đã duyệt. */
+  hasPendingRevision?: boolean;
+  /** Lý do admin trả bản sửa gần nhất. */
+  revisionFeedback?: string | null;
   /** Id chủ đề; tên tra từ `GET /tags`. */
   tagIds: string[];
   id: string;

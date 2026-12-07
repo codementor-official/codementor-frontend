@@ -44,6 +44,12 @@ export async function unwrap<T>(path: string, options?: Parameters<typeof reques
   return response?.data as T;
 }
 
+/**
+ * `If-Match` = `updatedAt` mà studio đang giữ. Bản trên máy chủ đã đổi (tab khác, máy khác) thì
+ * backend trả 409 thay vì lặng lẽ đè lên. Chỉ lượt ghi ĐẦU của một lần "Lưu" gửi nó.
+ */
+const ifMatch = (version?: string | null) => (version ? { headers: { "If-Match": version } } : {});
+
 function query(params: Record<string, string | number | undefined>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -162,8 +168,8 @@ export const api = {
     references: (id: string) => unwrap<{ courses: ReferencedItem[]; blockers: UsageBlocker[] }>(`/exercises/${id}/references`),
     create: (body: { title: string; kind: string; difficulty: string; summary?: string | null }) =>
       unwrap<Exercise>("/exercises", { method: "POST", body }),
-    update: (id: string, body: Record<string, unknown>) =>
-      unwrap<Exercise>(`/exercises/${id}`, { method: "PATCH", body }),
+    update: (id: string, body: Record<string, unknown>, version?: string | null) =>
+      unwrap<Exercise>(`/exercises/${id}`, { method: "PATCH", body, ...ifMatch(version) }),
     saveContent: (id: string, content: ExerciseContent) =>
       unwrap<Exercise>(`/exercises/${id}/content`, {
         method: "PUT",
@@ -175,6 +181,7 @@ export const api = {
     submit: (id: string, note?: string) =>
       unwrap<Exercise>(`/exercises/${id}/submit`, { method: "POST", body: note ? { note } : {} }),
     withdraw: (id: string) => unwrap<Exercise>(`/exercises/${id}/withdraw`, { method: "POST" }),
+    discardRevision: (id: string) => unwrap<Exercise>(`/exercises/${id}/discard-revision`, { method: "POST" }),
     requestRemoval: (id: string, reason: string) =>
       unwrap<Exercise>(`/exercises/${id}/request-removal`, { method: "POST", body: { reason } }),
     restore: (id: string) => unwrap<Exercise>(`/exercises/${id}/restore`, { method: "POST" }),
@@ -188,8 +195,9 @@ export const api = {
     get: (id: string) => unwrap<Roadmap>(`/roadmaps/${id}?revision=1`),
     create: (body: { title: string; field: string; level: string }) =>
       unwrap<Roadmap>("/roadmaps", { method: "POST", body }),
-    update: (id: string, body: Record<string, unknown>) =>
-      unwrap<Roadmap>(`/roadmaps/${id}`, { method: "PATCH", body }),
+    update: (id: string, body: Record<string, unknown>, version?: string | null) =>
+      unwrap<Roadmap>(`/roadmaps/${id}`, { method: "PATCH", body, ...ifMatch(version) }),
+    discardRevision: (id: string) => unwrap<Roadmap>(`/roadmaps/${id}/discard-revision`, { method: "POST" }),
     coverUploadConfig: () =>
       unwrap<ArticleCoverUploadConfig>("/roadmaps/cover-upload-config"),
     coverUploadUrl: (
@@ -321,8 +329,9 @@ export const api = {
     references: (id: string) => unwrap<{ roadmaps: ReferencedItem[]; blockers: UsageBlocker[] }>(`/courses/${id}/references`),
     create: (body: { title: string; level: string }) =>
       unwrap<Course>("/courses", { method: "POST", body }),
-    update: (id: string, body: Record<string, unknown>) =>
-      unwrap<Course>(`/courses/${id}`, { method: "PATCH", body }),
+    update: (id: string, body: Record<string, unknown>, version?: string | null) =>
+      unwrap<Course>(`/courses/${id}`, { method: "PATCH", body, ...ifMatch(version) }),
+    discardRevision: (id: string) => unwrap<Course>(`/courses/${id}/discard-revision`, { method: "POST" }),
     coverUploadConfig: () =>
       unwrap<ArticleCoverUploadConfig>("/courses/cover-upload-config"),
     coverUploadUrl: (
@@ -334,10 +343,11 @@ export const api = {
       unwrap<Course>(`/courses/${id}/curriculum`, { method: "PUT", body: { chapters } }),
     lessonContent: (id: string, lessonId: string) =>
       unwrap<LessonContent | null>(`/courses/${id}/lessons/${lessonId}/content?revision=1`),
-    saveLessonContent: (id: string, lessonId: string, content: LessonContent) =>
+    saveLessonContent: (id: string, lessonId: string, content: LessonContent, version?: string | null) =>
       unwrap<LessonContent>(`/courses/${id}/lessons/${lessonId}/content`, {
         method: "PUT",
         body: content as Record<string, unknown>,
+        ...ifMatch(version),
       }),
 
     /** Kho video đã cấu hình chưa. Studio hỏi một lần rồi tắt/bật ô tải lên theo đó. */
@@ -380,7 +390,8 @@ export const api = {
         readMinutes?: number;
         tagId?: string;
       },
-    ) => unwrap<Article>(`/articles/${id}`, { method: "PATCH", body }),
+      version?: string | null,
+    ) => unwrap<Article>(`/articles/${id}`, { method: "PATCH", body, ...ifMatch(version) }),
     coverUploadConfig: () =>
       unwrap<ArticleCoverUploadConfig>("/articles/manage/cover-upload-config"),
     coverUploadUrl: (
@@ -391,6 +402,7 @@ export const api = {
       unwrap<Article>(`/articles/${id}/content`, { method: "PUT", body: { contentHtml } }),
     submit: (id: string) => unwrap<Article>(`/articles/${id}/submit`, { method: "POST" }),
     withdraw: (id: string) => unwrap<Article>(`/articles/${id}/withdraw`, { method: "POST" }),
+    discardRevision: (id: string) => unwrap<Article>(`/articles/${id}/discard-revision`, { method: "POST" }),
     requestRemoval: (id: string, reason: string) =>
       unwrap<Article>(`/articles/${id}/request-removal`, { method: "POST", body: { reason } }),
     restore: (id: string) => unwrap<Article>(`/articles/${id}/restore`, { method: "POST" }),

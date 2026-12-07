@@ -38,7 +38,8 @@ export function trackContentWrite(method: string | undefined, path: string) {
   const [, kind, id, rest = ""] = match;
   const key = `${kind}:${id}`;
   const all = read();
-  if (rest === "/submit" || method === "DELETE") {
+  // Gửi duyệt hay bỏ bản sửa: không còn thay đổi nào chưa gửi.
+  if (rest === "/submit" || rest === "/discard-revision" || method === "DELETE") {
     if (!all[key]) return;
     delete all[key];
     write(all);

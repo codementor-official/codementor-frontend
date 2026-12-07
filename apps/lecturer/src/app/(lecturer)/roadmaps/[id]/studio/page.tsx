@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { InfoIcon as Info, FloppyDiskIcon as Save, PaperPlaneRightIcon as Send, TagIcon as Tags, WarningIcon as TriangleAlert, ArrowUUpLeftIcon as Undo2 } from "@phosphor-icons/react/ssr";
 import { ApiClientError } from "@codementor/api-client";
@@ -20,6 +20,7 @@ import {
   BreadcrumbTitle,
   Button,
   Card,
+  ConfirmButton,
   Modal,
   PageHeader,
   StatusBadge,
@@ -141,6 +142,20 @@ export default function RoadmapStudioPage() {
   // hay bỏ qua — xem effect nạp lộ trình bên dưới và ô thoại render ở cuối component.
   const [pendingDraft, setPendingDraft] = useState<StoredDraft<{ draft: Draft; picked: PickedCourse[] }> | null>(null);
 
+  // `If-Match` cho lượt ghi đầu của mỗi lần "Lưu" — xem studio khoá học. Phản hồi của lệnh ghi mang
+  // giờ trong bộ nhớ, nên sau mỗi lần ghi nạp lại `updatedAt` thật từ máy chủ.
+  const version = useRef<string | null>(null);
+  const versionReady = useRef<Promise<void>>(Promise.resolve());
+  const refreshVersion = useCallback(() => {
+    versionReady.current = api.roadmaps
+      .get(id)
+      .then((fresh) => {
+        version.current = fresh.updatedAt;
+      })
+      .catch(() => undefined);
+    return versionReady.current;
+  }, [id]);
+
   const apply = useCallback((loaded: Roadmap) => {
     setRoadmap(loaded);
     setDraft(toDraft(loaded));
@@ -162,6 +177,7 @@ export default function RoadmapStudioPage() {
       .then((loaded) => {
         if (cancelled) return;
         apply(loaded);
+        version.current = loaded.updatedAt;
 
         const freshDraft = toDraft(loaded);
         const freshPicked: PickedCourse[] = (loaded.courses ?? []).map((course) => ({
@@ -208,6 +224,7 @@ export default function RoadmapStudioPage() {
     setSaving(true);
     try {
       apply(await action());
+      void refreshVersion();
       toast.success(done);
     } catch (cause) {
       // Lỗi của một thao tác đi bằng toast; `error` chỉ còn giữ lỗi tải trang, thứ khiến
@@ -406,6 +423,7 @@ export default function RoadmapStudioPage() {
                       async () => {
                         // Không đổi gì mà vẫn ghi thì lộ trình đang công khai bị coi là cần gửi duyệt lại.
                         if (!dirty) return roadmap;
+                        await versionReady.current;
                         await api.roadmaps.update(id, {
                           // Chỉ gửi slug khi thực sự đổi: backend từ chối đổi slug của
                           // lộ trình đã công khai, gửi thừa là ăn 422 vô cớ.
@@ -419,7 +437,7 @@ export default function RoadmapStudioPage() {
                           progressionMode: draft.progressionMode,
                           prerequisiteNote: draft.prerequisiteNote || null,
                           tagIds: draft.tagIds,
-                        });
+                        }, version.current);
                         // Danh sách sau cùng: câu trả lời của nó đã kèm `estimatedHours`
                         // vừa được backend tính lại.
                         return api.roadmaps.replaceCourses(
@@ -451,6 +469,27 @@ export default function RoadmapStudioPage() {
                     {roadmap.status === "published" ? "Gửi duyệt lại" : "Gửi duyệt"}
                   </Button>
                 )}
+                {roadmap.status === "published" && roadmap.hasPendingRevision && (
+                  <ConfirmButton
+                    confirmLabel="Bỏ bản sửa"
+                    description="Mọi thay đổi chưa được duyệt (thông tin và danh sách khóa học) sẽ bị xoá; lộ trình giữ đúng bản học viên đang thấy. Không hoàn tác được."
+                    disabled={saving}
+                    onConfirm={async () => {
+                      try {
+                        await api.roadmaps.discardRevision(id);
+                        clearDraft(draftStorageKey("roadmap", id));
+                        window.location.reload();
+                      } catch (cause) {
+                        toast.error(describe(cause));
+                      }
+                    }}
+                    title="Bỏ bản sửa chưa duyệt?"
+                    variant="outline"
+                  >
+                    <Undo2 aria-hidden="true" className="size-4" />
+                    Bỏ bản sửa
+                  </ConfirmButton>
+                )}
               </>
             )}
           </div>
@@ -460,7 +499,7 @@ export default function RoadmapStudioPage() {
       meta={`${roadmap.courses?.length ?? 0} khóa học · ${
         roadmap.estimatedHours ? `${roadmap.estimatedHours} giờ` : "chưa có thời lượng"
       }`}
-      rejectionReason={returnedReason(roadmap.status, roadmap.rejectionReason)}
+      rejectionReason={returnedReason(roadmap.status, roadmap.rejectionReason) ?? roadmap.revisionFeedback ?? null}
       slug={roadmap.slug}
       status={
         <span className="inline-flex gap-1">
@@ -577,7 +616,12 @@ export default function RoadmapStudioPage() {
             error={errors.coverImageUrl}
             loadConfig={api.roadmaps.coverUploadConfig}
             onChange={(coverImageUrl) => patch({ coverImageUrl })}
-            persist={(coverImageUrl) => api.roadmaps.update(id, { coverImageUrl })}
+            persist={(coverImageUrl) =>
+              api.roadmaps.update(id, { coverImageUrl }).then((saved) => {
+                void refreshVersion();
+                return saved;
+              })
+            }
             title={draft.title}
             value={draft.coverImageUrl}
           />
@@ -641,7 +685,7 @@ export default function RoadmapStudioPage() {
           </div>
 
           <div className="mt-4">
-            <CertificateTemplateSelect subject="roadmap" id={id} />
+            <CertificateTemplateSelect subject="roadmap" id={id} onSaved={refreshVersion} />
           </div>
         </Card>
 

@@ -10,7 +10,7 @@ import { api, type CertificateTemplate } from "@/lib/api";
  * Ô "Mẫu chứng chỉ" trong studio khóa học/lộ trình. Lưu ngay khi đổi, không đợi nút Lưu của
  * studio: việc gắn mẫu không qua duyệt nội dung và không làm thay đổi bài học.
  */
-export function CertificateTemplateSelect({ subject, id }: { subject: "course" | "roadmap"; id: string }) {
+export function CertificateTemplateSelect({ subject, id, onSaved }: { subject: "course" | "roadmap"; id: string; onSaved?: () => unknown }) {
   const toast = useToast();
   const [templates, setTemplates] = useState<CertificateTemplate[]>([]);
   const [value, setValue] = useState<string>("");
@@ -32,6 +32,7 @@ export function CertificateTemplateSelect({ subject, id }: { subject: "course" |
     setValue(next);
     try {
       await api.certificateTemplates.attach(path, id, next || null);
+      void onSaved?.();
       toast.success("Đã đổi mẫu chứng chỉ");
     } catch (cause) {
       setValue(previous);

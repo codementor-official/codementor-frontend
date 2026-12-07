@@ -16,6 +16,7 @@ import {
   BreadcrumbTitle,
   Button,
   Modal,
+  ConfirmButton,
   ReasonButton,
   StatusBadge,
   buttonClassName,
@@ -162,6 +163,8 @@ export default function ArticleStudioPage() {
   };
 
   const persistDraft = async () => {
+    // `If-Match`: bài đã đổi ở tab/máy khác thì 409 thay vì đè lên. `act` nạp lại bài sau mỗi
+    // thao tác nên `article.updatedAt` luôn là giờ thật của máy chủ.
     await api.articles.update(id, {
       // Chỉ gửi khi thực sự đổi: backend từ chối đổi slug của bài đã từng công khai.
       ...(draft.slug !== article.slug ? { slug: draft.slug } : {}),
@@ -171,7 +174,7 @@ export default function ArticleStudioPage() {
       coverImageUrl: draft.coverImageUrl.trim() || null,
       readMinutes: draft.readMinutes ? Number(draft.readMinutes) : undefined,
       tagId: draft.tagId || undefined,
-    });
+    }, article.updatedAt);
     // Tiptap trả "<p></p>" cho tài liệu rỗng; ghi nó sẽ gắn content_ref cho một bài
     // trống — publish() cho qua, còn người đọc mở ra thấy trắng.
     if (draft.contentHtml.replace(/<[^>]*>/g, "").trim().length > 0) {
@@ -350,6 +353,27 @@ export default function ArticleStudioPage() {
                       : "Gửi duyệt"}
                   </Button>
                 )}
+                {article.status === "published" && article.hasPendingRevision && (
+                  <ConfirmButton
+                    confirmLabel="Bỏ bản sửa"
+                    description="Mọi thay đổi chưa được duyệt (thông tin và nội dung) sẽ bị xoá; bài viết giữ đúng bản người đọc đang thấy. Không hoàn tác được."
+                    disabled={busy}
+                    onConfirm={async () => {
+                      try {
+                        await api.articles.discardRevision(id);
+                        clearDraft(draftStorageKey("article", id));
+                        window.location.reload();
+                      } catch (cause) {
+                        toast.error(describe(cause));
+                      }
+                    }}
+                    title="Bỏ bản sửa chưa duyệt?"
+                    variant="outline"
+                  >
+                    <Undo2 aria-hidden="true" className="size-4" />
+                    Bỏ bản sửa
+                  </ConfirmButton>
+                )}
                 {article.status === "published" && (
                   <ReasonButton
                     confirmLabel="Gửi yêu cầu"
@@ -374,7 +398,7 @@ export default function ArticleStudioPage() {
         }
         backHref="/articles"
         backLabel="Bài viết"
-        rejectionReason={returnedReason(article.status, article.rejectionReason)}
+        rejectionReason={returnedReason(article.status, article.rejectionReason) ?? article.revisionFeedback ?? null}
         slug={article.slug}
         status={
           <span className="inline-flex gap-1">

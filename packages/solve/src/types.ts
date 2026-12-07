@@ -229,6 +229,10 @@ export interface ExerciseContent {
 }
 
 export interface Exercise extends Omit<ExerciseListItem, "authorName"> {
+  /** Có bản sửa chưa duyệt; học viên vẫn thấy bản đã duyệt. */
+  hasPendingRevision?: boolean;
+  /** Lý do admin trả bản sửa gần nhất. */
+  revisionFeedback?: string | null;
   summary: string | null;
   /** Id chủ đề; tên tra từ `GET /tags`. */
   tagIds: string[];
