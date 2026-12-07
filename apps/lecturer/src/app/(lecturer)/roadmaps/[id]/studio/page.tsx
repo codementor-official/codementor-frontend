@@ -476,7 +476,7 @@ export default function RoadmapStudioPage() {
                 {roadmap.hasPendingRevision && (
                   <ConfirmButton
                     confirmLabel="Bỏ bản sửa"
-                    description="Mọi thay đổi chưa được duyệt (thông tin và danh sách khóa học) sẽ bị xoá; lộ trình giữ đúng bản học viên đang thấy. Không hoàn tác được."
+                    description="Mọi thay đổi chưa được duyệt (thông tin và danh sách khóa học) sẽ bị xoá; lộ trình quay về đúng bản đã duyệt gần nhất. Không hoàn tác được."
                     disabled={saving}
                     onConfirm={async () => {
                       try {
