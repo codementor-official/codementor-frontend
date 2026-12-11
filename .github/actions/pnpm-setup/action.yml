@@ -1,0 +1,12 @@
+name: pnpm setup
+description: Cài pnpm + node (cache store) rồi pnpm install --frozen-lockfile.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4 # đọc phiên bản từ packageManager
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: pnpm
+    - shell: bash
+      run: pnpm install --frozen-lockfile

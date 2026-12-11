@@ -1,6 +1,8 @@
 name: CI
 
 # Deploy do Vercel lo khi merge vào main; workflow này chỉ chặn PR hỏng.
+# Không dùng `paths-ignore` ở trigger (check bắt buộc sẽ treo pending); `ci-ok` luôn chạy và là
+# check duy nhất cần đặt bắt buộc ở branch protection.
 on:
   pull_request:
   push:
@@ -13,40 +15,113 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Giá trị giả, đủ để `next build` không đòi env thật. Không phải secret.
+  NEXT_PUBLIC_API_BASE_URL: https://api.example.test
+  NEXT_PUBLIC_KEYCLOAK_URL: https://id.example.test
+  NEXT_PUBLIC_KEYCLOAK_REALM: codementor
+  NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: ci
+  NEXT_PUBLIC_REALTIME_URL: https://api.example.test
+  NEXT_PUBLIC_CLIENT_URL: https://client.example.test
+  NEXT_PUBLIC_LECTURER_APP_URL: https://lecturer.example.test
+  NEXT_PUBLIC_ADMIN_APP_URL: https://admin.example.test
+  KEYCLOAK_INTERNAL_URL: https://id.example.test
+  KEYCLOAK_REALM: codementor
+  KEYCLOAK_CLIENT_ID: ci
+  KEYCLOAK_BFF_CLIENT_ID: ci
+  KEYCLOAK_BFF_CLIENT_SECRET: ci-not-a-secret
+  KEYCLOAK_API_AUDIENCE: ci
+  AUTH_SESSION_SECRET: ci-session-secret-at-least-32-characters-long
+  AUTH_COOKIE_SECURE: 'true'
+  API_INTERNAL_URL: https://api.example.test
+  AI_SERVICE_URL: https://api.example.test
+  NEXT_TELEMETRY_DISABLED: '1'
+
 jobs:
-  check:
+  changes:
+    name: Detect changes
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      # Giá trị giả, đủ để `next build` không đòi env thật. Không phải secret.
-      NEXT_PUBLIC_API_BASE_URL: https://api.example.test
-      NEXT_PUBLIC_KEYCLOAK_URL: https://id.example.test
-      NEXT_PUBLIC_KEYCLOAK_REALM: codementor
-      NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: ci
-      NEXT_PUBLIC_REALTIME_URL: https://api.example.test
-      NEXT_PUBLIC_CLIENT_URL: https://client.example.test
-      NEXT_PUBLIC_LECTURER_APP_URL: https://lecturer.example.test
-      NEXT_PUBLIC_ADMIN_APP_URL: https://admin.example.test
-      KEYCLOAK_INTERNAL_URL: https://id.example.test
-      KEYCLOAK_REALM: codementor
-      KEYCLOAK_CLIENT_ID: ci
-      KEYCLOAK_BFF_CLIENT_ID: ci
-      KEYCLOAK_BFF_CLIENT_SECRET: ci-not-a-secret
-      KEYCLOAK_API_AUDIENCE: ci
-      AUTH_SESSION_SECRET: ci-session-secret-at-least-32-characters-long
-      AUTH_COOKIE_SECURE: 'true'
-      API_INTERNAL_URL: https://api.example.test
-      AI_SERVICE_URL: https://api.example.test
-      NEXT_TELEMETRY_DISABLED: '1'
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.f.outputs.code }}
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4 # đọc phiên bản từ packageManager
-      - uses: actions/setup-node@v4
+      - uses: dorny/paths-filter@v3
+        id: f
         with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
+          filters: |
+            code:
+              - '**'
+              - '!**/*.md'
+              - '!docs/**'
+
+  lint:
+    name: Lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/pnpm-setup
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/eslint
+          key: eslint-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: eslint-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm lint --cache --cache-location node_modules/.cache/eslint/
+
+  check:
+    name: Typecheck + test
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/pnpm-setup
+      # Turbo cache cục bộ: package không đổi thì typecheck replay log, không chạy lại tsc.
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-check-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: turbo-check-${{ hashFiles('pnpm-lock.yaml') }}-
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
+
+  # Mỗi app một runner (trước đây 3 app build chung 1 runner 2 nhân). Turbo cache + .next/cache
+  # làm app không bị ảnh hưởng replay trong vài giây, nên không cần --affected.
+  build:
+    name: Build ${{ matrix.app }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [client, lecturer, admin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/pnpm-setup
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .turbo/cache
+            apps/${{ matrix.app }}/.next/cache
+          key: build-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: build-${{ matrix.app }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm exec turbo run build --filter=@codementor/${{ matrix.app }}
+
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [changes, lint, check, build]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '${{ toJSON(needs) }}' | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          ! echo '${{ toJSON(needs) }}' | jq -e '[.[] | .result] | any(. == "failure" or . == "cancelled")' >/dev/null
