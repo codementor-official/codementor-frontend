@@ -169,7 +169,67 @@ Scope: this file owns the brand and marketing surfaces (the landing page, public
 - One accent, used as a mark, never as a fill for regions or as text on a large surface.
 - Real product captures, redacted, never mock-ups; the hero capture is angled in CSS perspective.
 - Be Vietnam Pro set tight at display sizes, with headroom for stacked Vietnamese diacritics.
-- One authored motion moment (the showcase settling into place), everything else instant or near-instant.
+- Motion tells the story in two authored moments: the showcase turning toward the reader as they scroll, and the learning loop drawing itself. Everything else reveals once, quietly, each section in its own rhythm (see Motion).
+
+## Motion
+
+Decided 2026-12-11. The user asked for a cinematic, scroll-driven landing. Rules and primitives
+are in `docs/MOTION_GUIDELINES.md`; the app shell's functional motion is in `DESIGN-SYSTEM.md` →
+Motion.
+
+**Hero entrance.** It plays from CSS, before any script, and is complete within about 650ms:
+1. The bar fades down.
+2. The headline rises 0.3em and wipes open, top-first (600ms). It is never transparent, so it
+   stays the page's largest paint.
+3. The lede and the actions rise (450ms, from 120 and 200ms). The actions take clicks from the
+   first frame.
+
+**Authored moment 1: the showcase.** The `/solve` capture settles on load (1400ms). As the
+visitor scrolls, it turns toward them through a spring (`showcase.tsx`):
+
+| Property | Laid back (top of page) | Facing (stage centred in the viewport) |
+|---|---|---|
+| rotateX | 30° | 9° |
+| rotateY | −12° | −3.5° |
+| rotateZ | −6° | −1.75° |
+| Lift | 6% | 0 |
+
+- Scrolling back up reverses it.
+- The fade into the ground moves down with the turn (`--turn`), so the failing test the caption
+  cites stays legible.
+- Desktop (761px and wider) only. Phones keep their gentle fixed tilt.
+- With reduced motion it rests at the facing pose.
+
+**Authored moment 2: the loop.** The loop draws itself once, in this order:
+1. The track draws left to right over 1s.
+2. Each station appears as the line reaches it: the failing test's × at about 0.6s, Codey at
+   about 0.8s.
+3. The orange return arc draws back to the editor.
+4. Each step column arrives with its station.
+
+**Section reveals.** Each section reveals once, with `<Reveal>`. Scrolling back up never hides
+anything. Each section has its own rhythm:
+
+| Section | Motion |
+|---|---|
+| Headings | Wiped in (`mask`) |
+| Verdict rows, course rows, FAQ | Stagger up |
+| Assistant tabs | Stagger; the chosen description opens on grid rows; the capture comes into focus (one bounded 4px blur) |
+| Roadmap ladder | The ink rule draws, then the levels step in |
+| Group capabilities | Slide in from the right beside the capture |
+| Pricing | Columns cascade; the recommended plan's orange rule draws once, with no pulse; the billing pill slides; the new price rises in |
+| FAQ answers | Open to their height |
+| Footer | Fades |
+
+The Learning and Groups captures drift ±20 to 28px against the scroll, on desktop only.
+
+**Bar.** Over the first 120px of scroll, the bar takes its surface, hairline and soft shadow. This
+is scroll-driven CSS. Where it is unsupported, the bar keeps its scrolled look.
+
+**Hover and press.**
+- A course row's thumbnail eases to 1.06 inside its frame, and its title underline fades in.
+- Arrows lean 3px toward where they go.
+- Buttons press to 0.97.
 
 ## Colors
 
@@ -305,11 +365,11 @@ Under the final call to action, a ruled row with a Muted label, a mono input tha
 - **Do** put the ground colour (#0A0A0B) on orange buttons, never white.
 - **Do** use real product captures, redacted (account renamed, dev badge hidden, admin-only controls removed), with provenance recorded next to the raster files.
 - **Do** keep display line-height at 1.1 or more and headline line-height at 1.16 or more for Vietnamese diacritics.
-- **Do** honour reduced motion: with `prefers-reduced-motion: reduce`, the showcase settle and the assistant panel swap do not animate, and transitions drop to 0.01ms.
+- **Do** honour reduced motion: with `prefers-reduced-motion: reduce`, nothing is hidden for a reveal, the showcase rests at its facing pose, the loop is drawn already, entrance and swap animations are off, and transitions drop to 0.01ms. Only the bar's colour change remains.
 - **Do** keep the logo artwork and its dark mark (`brand-mark-dark.png`) unchanged.
 - **Do** give every touch target at least 2.75rem (44px): buttons, plan actions, the billing-cycle segments, footer links, the certificate input and button, menu items.
 - **Do** keep each Vietnamese word whole in display and headline copy with no-break spaces.
-- **Do** use the `--ease-out` curve (cubic-bezier(0.16, 1, 0.3, 1)) at 120 to 260ms for interface state, reserving the 1400ms settle for the hero showcase alone.
+- **Do** use the `--ease-out` curve (cubic-bezier(0.16, 1, 0.3, 1)) at 120 to 280ms for interface state and 700ms for reveals, reserving the 1400ms settle for the hero showcase alone.
 
 ### Don't:
 - **Don't** put an eyebrow, kicker or small uppercase label above a heading.
@@ -318,7 +378,8 @@ Under the final call to action, a ruled row with a Muted label, a mono input tha
 - **Don't** fill sections, cards or bands with orange, or use orange gradients.
 - **Don't** use Codey's pixel sprite anywhere except beside Codey itself.
 - **Don't** build a split hero, stat row, icon-tile grid, bento layout or testimonial wall.
-- **Don't** add a second authored motion moment; the showcase settle is the only one.
+- **Don't** add a third authored motion moment. The showcase turn and the loop draw are the two; everything else stays a quiet, one-time reveal or a direct response to input.
+- **Don't** hide server-rendered content waiting for a script, re-hide anything on scroll-up, pulse the recommended plan, or hijack the wheel (no smooth-scroll library).
 - **Don't** put the orange fill on a paid plan's button, or lead the learner path with prices: totals stay on the course and roadmap pages.
 - **Don't** show a capture smaller than it can be read; crop to the one thing it proves and show it at reading size, or use type.
 - **Don't** clip the angled showcase at its top or sides, or put its mask on the stage instead of the plane; the stage only adds the bottom overlay that finishes the fade.
