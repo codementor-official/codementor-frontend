@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { SidebarSimpleIcon as PanelLeftClose, SidebarSimpleIcon as PanelLeftOpen, XIcon as X } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 export interface AppNavItem {
   href: string;
@@ -74,17 +74,51 @@ export function AppSidebar({
   const narrow = collapsed && !mobile;
 
   // Mục đang đứng: trong các mục khớp tiền tố, lấy đường dẫn dài nhất.
+  const links = useRef<HTMLDivElement>(null);
+  const indicator = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
   const activeHref = groups
     .flatMap((group) => group.items)
     .map((item) => item.href)
     .filter((href) => activePath === href || activePath.startsWith(href + "/"))
     .sort((left, right) => right.length - left.length)[0];
 
+  // The current-page background is one indicator that slides to the new link on navigation,
+  // instead of one row going dark while another lights up. It is placed by measuring the link;
+  // until then (server render) the link paints its own background.
+  const place = (animate: boolean) => {
+    const box = links.current;
+    const mark = indicator.current;
+    if (!box || !mark) return;
+    const link = box.querySelector<HTMLElement>('a[aria-current="page"]');
+    if (!link) {
+      mark.style.opacity = "0";
+      return;
+    }
+    mark.style.transitionDuration = animate ? "" : "0s";
+    mark.style.opacity = "1";
+    mark.style.transform = `translateY(${link.offsetTop}px)`;
+    box.dataset.indicator = "ready";
+  };
+  useLayoutEffect(() => {
+    place(placed.current);
+    placed.current = true;
+  }, [activeHref, narrow]);
+  // Collapsing swaps group headings for dividers, which moves every link: follow without a slide.
+  useLayoutEffect(() => {
+    const box = links.current;
+    if (!box) return;
+    const observer = new ResizeObserver(() => place(false));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <aside
       aria-label={ariaLabel}
+      // Collapse and expand animate the width; the content column beside it follows.
       className={`shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground ${
-        mobile ? "flex h-full w-60" : `hidden md:flex ${narrow ? "w-16" : "w-60"}`
+        mobile ? "flex h-full w-60" : `hidden transition-[width] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none md:flex ${narrow ? "w-16" : "w-60"}`
       }`}
     >
       <div
@@ -105,7 +139,12 @@ export function AppSidebar({
         )}
       </div>
 
-      <div className={`min-h-0 flex-1 overflow-y-auto py-3 ${narrow ? "px-1.5" : "px-2"}`}>
+      <div ref={links} className="group/nav relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-3">
+        <span
+          ref={indicator}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-2 left-2 h-9 rounded-md bg-sidebar-accent opacity-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+        />
         {groups.map((group, index) => (
           <section className="mb-3 last:mb-0" key={group.label ?? index}>
             {group.label &&
@@ -124,11 +163,13 @@ export function AppSidebar({
                 return (
                   <Link
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex h-9 items-center rounded-md text-sm transition-colors ${
-                      narrow ? "justify-center px-0" : "gap-2.5 px-2.5"
+                    // The icon keeps (almost) its place while the width animates: a fixed left
+                    // inset in both states, 14px when narrow (centred in 48px), 10px when wide.
+                    className={`relative flex h-9 items-center gap-2.5 overflow-hidden rounded-md text-sm whitespace-nowrap transition-[padding,color,background-color] duration-200 ${
+                      narrow ? "pl-3.5" : "px-2.5"
                     } ${
                       active
-                        ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                        ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground group-data-[indicator=ready]/nav:bg-transparent"
                         : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                     }`}
                     href={item.href}
@@ -139,7 +180,8 @@ export function AppSidebar({
                     {/* Same colour as the label: muted at rest, ink when current. The glyph's orange
                         detail is always on (icons.tsx). */}
                     <Icon aria-hidden="true" className="size-5 shrink-0" />
-                    {!narrow && <span className="truncate">{item.label}</span>}
+                    {/* Labels return once the rail has widened a little, instead of popping in clipped. */}
+                    {!narrow && <span className="truncate motion-safe:animate-[fade-in_160ms_ease-out_80ms_backwards]">{item.label}</span>}
                     {badge > 0 &&
                       (narrow ? (
                         // Thu gọn thì không còn chỗ cho con số — chấm cam ở góc biểu tượng

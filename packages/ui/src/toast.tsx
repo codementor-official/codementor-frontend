@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { EXIT_MS } from "./use-presence";
 import { CheckCircleIcon as CheckCircle2, InfoIcon as Info, WarningIcon as TriangleAlert, XIcon as X } from "@phosphor-icons/react/ssr";
 
 type ToastTone = "success" | "error" | "info";
@@ -94,16 +95,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }) {
   const { className, icon: Icon } = TONES[toast.tone];
+  // Leaving slides the card out first, then removes it (EXIT_MS), whether it timed out or
+  // was clicked away.
+  const [leaving, setLeaving] = useState(false);
+  const leave = useCallback(() => setLeaving(true), []);
 
   useEffect(() => {
-    const timer = setTimeout(onDismiss, LIFETIME[toast.tone]);
+    const timer = setTimeout(leave, LIFETIME[toast.tone]);
     return () => clearTimeout(timer);
-  }, [onDismiss, toast.tone]);
+  }, [leave, toast.tone]);
+
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(onDismiss, EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [leaving, onDismiss]);
 
   return (
     <div
-      className={`animate-modal-in pointer-events-auto flex w-full cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm shadow-[0_12px_32px_rgba(0,0,0,0.24)] ${className}`}
-      onClick={onDismiss}
+      className={`${leaving ? "animate-toast-out" : "animate-modal-in"} pointer-events-auto flex w-full cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm shadow-[0_12px_32px_rgba(0,0,0,0.24)] ${className}`}
+      onClick={leave}
       role={toast.tone === "error" ? "alert" : "status"}
       title="Bấm để đóng"
     >
@@ -112,7 +123,7 @@ function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
       <button
         aria-label="Đóng thông báo"
         className="-mr-1 flex size-5 shrink-0 items-center justify-center rounded hover:bg-foreground/10"
-        onClick={onDismiss}
+        onClick={(event) => { event.stopPropagation(); leave(); }}
         type="button"
       >
         <X aria-hidden="true" className="size-3.5" />
