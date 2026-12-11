@@ -117,7 +117,7 @@ Do not redraw any of these:
 - The **logo** (`BrandLogo`, `public/brand-mark*.png`).
 - **Programming language icons** (`public/tech-icons/*.svg`).
 - **Provider logos** (`components/provider-icons.tsx`: Google, Facebook).
-- **Codey's pixel sprite** (`public/mascot-sprite.png`). It appears only beside Codey.
+- **Codey's pixel sprite** (`public/mascot-sprite.png`). It appears beside Codey in the solve workspace, and, since 2026-12-11 by user decision, as the greeting on the learner dashboard (see `DESIGN-SYSTEM.md` → Dashboard). Nowhere else.
 
 ## No emoji or glyph stand-ins
 

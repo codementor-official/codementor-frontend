@@ -73,7 +73,9 @@ export function SaveButton({
         ? `rounded-md p-2 transition-colors ${saved ? "bg-border-soft text-navy" : "text-text-faint hover:bg-bg hover:text-navy"}`
         : `inline-flex h-10 items-center gap-2 rounded-md border border-border px-3 text-sm font-semibold transition-colors ${saved ? "border-navy bg-border-soft text-primary" : "text-navy hover:bg-bg"}`}
     >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bookmark className="h-4 w-4" fill={saved ? "currentColor" : "none"} />}
+      {/* Phosphor draws with `fill`, so `fill="none"` erased the icon and left an empty slot beside
+       the label. The filled weight is the "on" state (.interface-design/system.md). */}
+      {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Bookmark className="size-4" weight={saved ? "fill" : "regular"} aria-hidden />}
       {!compact && (saved ? "Đã lưu" : "Lưu")}
     </button>
   );

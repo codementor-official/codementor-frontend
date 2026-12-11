@@ -9,3 +9,6 @@ const FIELDS = new Set(["frontend", "backend", "fullstack", "mobile", "data_ai",
 export function roadmapCoverFallback(field: string) {
   return FIELDS.has(field) ? `/illustrations/field-${field.replace("_", "-")}.svg` : COURSE_COVER_FALLBACK;
 }
+
+/** A code exercise (practice problem, group assignment) with no image of its own. */
+export const EXERCISE_COVER_FALLBACK = "/illustrations/exercise-fallback.svg";
