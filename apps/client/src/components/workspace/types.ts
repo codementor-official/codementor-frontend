@@ -1,5 +1,4 @@
 import {
-  RobotIcon as Bot,
   CodeIcon as Code2,
   FileTextIcon as FileText,
   ClockCounterClockwiseIcon as History,
@@ -7,6 +6,7 @@ import {
   ChatCenteredTextIcon as MessageSquare,
   TerminalWindowIcon as SquareTerminal,
 } from "@phosphor-icons/react/ssr";
+import { Codey as Bot } from "@codementor/ui/icons";
 import type { PaneState, PanesState, TabMetaMap } from "@codementor/ui";
 
 /** Closed union so this screen's `switch` over tab content stays exhaustive. */
@@ -32,7 +32,7 @@ export const TAB_META: TabMetaMap = {
     icon: MessageSquare,
     iconClassName: "text-foreground",
   },
-  code: { label: "Code", icon: Code2, iconClassName: "text-primary" },
+  code: { label: "Code", icon: Code2, iconClassName: "text-foreground" },
   testcase: {
     label: "Testcase",
     icon: ListChecks,
@@ -51,7 +51,7 @@ export const TAB_META: TabMetaMap = {
   ai: {
     label: "Codey",
     icon: Bot,
-    iconClassName: "text-primary",
+    iconClassName: "text-foreground",
     closable: true,
   },
 };

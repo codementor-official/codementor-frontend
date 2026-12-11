@@ -24,13 +24,14 @@ export function Tab({ pane, kind }: { pane: PaneId; kind: TabKind }) {
         setContentDropTarget(null);
       }}
       onClick={() => setActive(pane, kind)}
+      data-state={active ? "active" : "inactive"}
       className={`group/tab relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-none border-r border-b-2 border-border/60 px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-150 active:cursor-grabbing ${
         active
           ? "border-b-foreground text-foreground"
           : "border-b-transparent text-muted-foreground hover:border-b-border hover:text-foreground"
       } ${isDragged ? "border-dashed border-primary/50 text-muted-foreground opacity-50" : ""}`}
     >
-      <meta.icon className={`h-3.5 w-3.5 transition-colors duration-150 ${active ? (meta.iconClassName ?? "text-foreground") : "text-muted-foreground group-hover/tab:text-foreground"}`} />
+      <meta.icon aria-hidden="true" className={`size-3.5 shrink-0 transition-colors duration-150 ${active ? (meta.iconClassName ?? "text-foreground") : "text-muted-foreground group-hover/tab:text-foreground"}`} />
       {meta.label}
       {meta.closable && (
         <span

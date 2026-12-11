@@ -267,7 +267,7 @@ function DiscoverySection({ title, icon: Icon, href, children }: { title: string
   return (
     <section>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-bold text-navy"><Icon className="h-4 w-4 text-primary" /> {title}</h2>
+        <h2 className="flex items-center gap-2 text-base font-bold text-navy"><Icon aria-hidden="true" className="size-4 shrink-0 text-text-muted" /> {title}</h2>
         <Link href={href} className="text-xs font-semibold text-primary hover:underline">Xem tất cả →</Link>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</div>

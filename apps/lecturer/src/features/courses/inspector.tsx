@@ -99,7 +99,7 @@ function PanelSection({
   return (
     <section className="mt-5 first:mt-0">
       <div className="mb-3 flex items-center gap-2">
-        <Icon aria-hidden="true" className="size-4 shrink-0 text-primary" />
+        <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         <h3 className="text-xs font-bold tracking-wide uppercase">{title}</h3>
         {hint && <InfoHint text={hint} />}
         <span aria-hidden="true" className="h-px flex-1 bg-border" />

@@ -34,7 +34,7 @@ export function KpiStrip({ metrics, loading = false }: { metrics: Kpi[]; loading
       {metrics.map(({ icon: Icon, label, value }) => (
         <div className="min-w-0 bg-card px-3 py-2.5" key={label}>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Icon aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.8} />
+            <Icon aria-hidden="true" className="size-3.5 shrink-0" />
             <span className="truncate">{label}</span>
           </div>
           {/* Cao cố định cả lúc đang tải để bảng bên dưới không nhảy khi số về. */}

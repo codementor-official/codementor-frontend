@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpenTextIcon as BookOpenCheck, EyeIcon as Eye, EyeSlashIcon as EyeOff, SparkleIcon as Sparkles } from "@phosphor-icons/react/ssr";
+import { BookOpenTextIcon as BookOpenCheck, EyeIcon as Eye, EyeSlashIcon as EyeOff, ChalkboardTeacherIcon as ChalkboardTeacher } from "@phosphor-icons/react/ssr";
 import { AccountSuspendedNotice, Button, Input } from "@codementor/ui";
 import { BrandLogo } from "@/components/brand-logo";
 
@@ -70,7 +70,7 @@ export function LoginForm({
         </div>
         <div className="flex min-h-[570px] flex-col justify-center p-7 sm:p-12">
           <div className="mb-9 lg:hidden"><BrandLogo showName size={42} /></div>
-          <span className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium text-primary"><Sparkles className="size-3.5" /> Không gian giảng viên</span>
+          <span className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium text-primary"><ChalkboardTeacher aria-hidden="true" className="size-3.5" /> Không gian giảng viên</span>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Chào mừng trở lại</h1>
           <p className="mt-2 text-sm text-muted-foreground">Đăng nhập bằng tài khoản CodeMentor được cấp quyền Giảng viên.</p>
           <form className="mt-8 space-y-5" onSubmit={(event) => void submit(event)}>

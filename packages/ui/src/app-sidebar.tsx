@@ -136,7 +136,9 @@ export function AppSidebar({
                     onClick={onClose}
                     title={narrow ? item.label : undefined}
                   >
-                    <Icon aria-hidden="true" className="size-4.5 shrink-0" strokeWidth={1.8} />
+                    {/* Same colour as the label: muted at rest, ink when current. The glyph's orange
+                        detail is always on (icons.tsx). */}
+                    <Icon aria-hidden="true" className="size-5 shrink-0" />
                     {!narrow && <span className="truncate">{item.label}</span>}
                     {badge > 0 &&
                       (narrow ? (

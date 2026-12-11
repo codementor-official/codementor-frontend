@@ -1,29 +1,30 @@
 import {
-  PulseIcon as Activity,
-  ChartLineUpIcon as ChartNoAxesCombined,
-  ChartBarIcon as ChartBar,
-  SealPercentIcon as BadgePercent,
-  BookOpenIcon as BookOpen,
-  CertificateIcon as Certificate,
-  RobotIcon as Bot,
-  BracketsCurlyIcon as Braces,
-  FlagIcon as Flag,
-  DiamondIcon as Gem,
-  SquaresFourIcon as LayoutDashboard,
-  GraphIcon as Network,
-  NewspaperIcon as Newspaper,
-  PathIcon as Route,
-  ScrollIcon as ScrollText,
-  GearIcon as Settings,
-  ShieldCheckIcon as ShieldCheck,
-  UsersIcon as Users,
-  WalletIcon as Wallet,
-} from "@phosphor-icons/react/ssr";
-import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+  Article,
+  Certificate,
+  Course,
+  Dashboard,
+  Data,
+  Flag,
+  Group,
+  Journal,
+  Judge,
+  Moderate,
+  Offer,
+  Plan,
+  Practice,
+  Profile,
+  Pulse,
+  Report,
+  Revenue,
+  Roadmap,
+  Settings,
+  Wallet,
+} from "@codementor/ui/icons";
+import type { AppNavItem } from "@codementor/ui";
 
 export interface AdminNavItem {
   href: string;
-  icon: PhosphorIcon;
+  icon: AppNavItem["icon"];
   label: string;
 }
 
@@ -39,47 +40,47 @@ export interface AdminNavGroup {
 export const adminNavigation: AdminNavGroup[] = [
   {
     label: "Tổng quan",
-    items: [{ href: "/dashboard", icon: LayoutDashboard, label: "Bảng điều khiển" }],
+    items: [{ href: "/dashboard", icon: Dashboard, label: "Bảng điều khiển" }],
   },
   {
     label: "Kiểm duyệt",
-    items: [{ href: "/moderation", icon: ShieldCheck, label: "Hàng chờ duyệt" }],
+    items: [{ href: "/moderation", icon: Moderate, label: "Hàng chờ duyệt" }],
   },
   {
     label: "Quản lý",
     items: [
-      { href: "/users", icon: Users, label: "Người dùng" },
-      { href: "/courses", icon: BookOpen, label: "Khoá học" },
-      { href: "/learning-paths", icon: Route, label: "Lộ trình học" },
+      { href: "/users", icon: Profile, label: "Người dùng" },
+      { href: "/courses", icon: Course, label: "Khoá học" },
+      { href: "/learning-paths", icon: Roadmap, label: "Lộ trình học" },
       { href: "/certificates", icon: Certificate, label: "Chứng chỉ" },
-      { href: "/learning-reports", icon: ChartBar, label: "Báo cáo học tập" },
-      { href: "/workspaces", icon: Network, label: "Nhóm học tập" },
+      { href: "/learning-reports", icon: Report, label: "Báo cáo học tập" },
+      { href: "/workspaces", icon: Group, label: "Nhóm học tập" },
       { href: "/commerce", icon: Wallet, label: "Giao dịch" },
-      { href: "/revenue", icon: ChartNoAxesCombined, label: "Doanh thu hệ thống" },
-      { href: "/promotions", icon: BadgePercent, label: "Khuyến mãi" },
-      { href: "/workspace-plans", icon: Gem, label: "Gói nhóm" },
+      { href: "/revenue", icon: Revenue, label: "Doanh thu hệ thống" },
+      { href: "/promotions", icon: Offer, label: "Khuyến mãi" },
+      { href: "/workspace-plans", icon: Plan, label: "Gói nhóm" },
     ],
   },
   {
     label: "Nội dung",
     items: [
-      { href: "/posts", icon: Newspaper, label: "Bài viết" },
-      { href: "/exercises", icon: Braces, label: "Bài tập" },
+      { href: "/posts", icon: Article, label: "Bài viết" },
+      { href: "/exercises", icon: Practice, label: "Bài tập" },
     ],
   },
   {
     label: "Nền tảng",
     items: [
-      { href: "/ai-operations", icon: Bot, label: "Vận hành AI" },
-      { href: "/code-judge", icon: Braces, label: "Chấm bài" },
-      { href: "/system-activity", icon: Activity, label: "Hoạt động hệ thống" },
+      { href: "/ai-operations", icon: Data, label: "Vận hành AI" },
+      { href: "/code-judge", icon: Judge, label: "Chấm bài" },
+      { href: "/system-activity", icon: Pulse, label: "Hoạt động hệ thống" },
     ],
   },
   {
     label: "Giám sát",
     items: [
       { href: "/reports", icon: Flag, label: "Báo cáo vi phạm" },
-      { href: "/audit-logs", icon: ScrollText, label: "Nhật ký kiểm toán" },
+      { href: "/audit-logs", icon: Journal, label: "Nhật ký kiểm toán" },
     ],
   },
   {

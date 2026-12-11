@@ -8,9 +8,9 @@ import {
   CircleNotchIcon as Loader2,
   PlayIcon as Play,
   MagnifyingGlassIcon as Search,
-  SparkleIcon as Sparkles,
   TagIcon as Tags,
   WarningIcon as TriangleAlert,
+  FileCodeIcon as FileCode
 } from "@phosphor-icons/react/ssr";
 import { useRenderTool } from "@copilotkit/react-core/v2";
 import { z } from "zod";
@@ -156,7 +156,7 @@ export function LecterToolRenderers() {
       parameters: z.object({ languages: z.array(z.string()).optional() }),
       render: ({ status, parameters }) => (
         <ToolRow
-          icon={<Sparkles aria-hidden="true" className="size-3.5" />}
+          icon={<FileCode aria-hidden="true" className="size-3.5" />}
           label={`Sinh mã khởi tạo${parameters?.languages?.length ? ` (${parameters.languages.join(", ")})` : ""}`}
           status={status}
         />

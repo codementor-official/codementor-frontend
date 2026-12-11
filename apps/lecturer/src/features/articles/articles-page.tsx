@@ -14,9 +14,9 @@ import {
   PlusIcon as Plus,
   ArrowCounterClockwiseIcon as RotateCcw,
   PaperPlaneRightIcon as Send,
-  SparkleIcon as Sparkles,
   ArrowUUpLeftIcon as Undo2,
   XIcon as X,
+  LightbulbIcon as Lightbulb
 } from "@phosphor-icons/react/ssr";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ApiClientError } from "@codementor/api-client";
@@ -300,7 +300,7 @@ function ArticleDrawerBody({ row }: { row: ArticleListItem }) {
           </DetailSection>
 
           {article.takeaway && (
-            <DetailSection icon={Sparkles} title="Điểm rút ra">
+            <DetailSection icon={Lightbulb} title="Điểm rút ra">
               <p className="text-sm">{article.takeaway}</p>
             </DetailSection>
           )}

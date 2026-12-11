@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { ProhibitIcon as Ban, RobotIcon as Bot, CoinsIcon as Coins, ChatsCircleIcon as MessagesSquare, GearSixIcon as Settings2, WarningIcon as TriangleAlert, LightningIcon as Zap } from "@phosphor-icons/react/ssr";
+import { ProhibitIcon as Ban, CoinsIcon as Coins, ChatsCircleIcon as MessagesSquare, GearSixIcon as Settings2, WarningIcon as TriangleAlert, LightningIcon as Zap } from "@phosphor-icons/react/ssr";
+import { Data as Bot } from "@codementor/ui/icons";
 import {
   Card,
   CardContent,

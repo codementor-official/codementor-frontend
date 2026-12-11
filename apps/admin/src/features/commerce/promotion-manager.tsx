@@ -6,7 +6,8 @@ import { apiErrorMessage } from "@codementor/api-client";
 import { CONTENT_STATUS_LABELS, type CoursePromotionProduct } from "@codementor/types";
 import { Button, Card, CourseCover, CoursePrice, Field, fieldA11y, Modal, ServerPagination, useFieldErrors, useToast, useUrlState } from "@codementor/ui";
 import { promotion as promotionRule, toNumber } from "@codementor/utils";
-import { StackSimpleIcon as Layers3, MagnifyingGlassIcon as Search, SparkleIcon as Sparkles } from "@phosphor-icons/react/ssr";
+import { StackSimpleIcon as Layers3, MagnifyingGlassIcon as Search } from "@phosphor-icons/react/ssr";
+import { Offer } from "@codementor/ui/icons";
 import { useAdminApi } from "@/features/auth/admin-api";
 import { commerceAdminApi as api } from "./api";
 import { inputClassName } from "./form-style";
@@ -206,7 +207,7 @@ export function PromotionManager() {
     <div className="space-y-4">
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 bg-primary/5 p-5">
-          <div className="flex items-center gap-3"><span className="rounded-xl bg-primary p-2.5 text-primary-foreground shadow-sm"><Sparkles className="size-5" /></span><div><p className="text-base font-semibold">Chương trình và đề xuất</p><p className="mt-0.5 text-sm text-muted-foreground">Tạo ưu đãi trực tiếp. Đề xuất của giảng viên được duyệt ở Hàng chờ duyệt. Để thêm ưu đãi riêng cho một khoá, chọn bộ lọc “Chưa có ưu đãi”.</p></div></div>
+          <div className="flex items-center gap-3"><span className="rounded-lg bg-muted p-2.5 text-foreground"><Offer className="size-5" /></span><div><p className="text-base font-semibold">Chương trình và đề xuất</p><p className="mt-0.5 text-sm text-muted-foreground">Tạo ưu đãi trực tiếp. Đề xuất của giảng viên được duyệt ở Hàng chờ duyệt. Để thêm ưu đãi riêng cho một khoá, chọn bộ lọc “Chưa có ưu đãi”.</p></div></div>
           <Button onClick={createPromotion}><Layers3 className="size-4" /> Tạo khuyến mãi cho nhiều khóa học</Button>
         </div>
         <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">{counts.paid} khóa học trả phí · {counts.pending} chờ duyệt · {counts.active} đang áp dụng · {counts.scheduled} sắp diễn ra · {counts.inactive} tạm dừng hoặc đã kết thúc</p>

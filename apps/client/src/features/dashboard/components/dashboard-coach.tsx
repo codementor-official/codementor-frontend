@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRightIcon as ArrowUpRight, CheckCircleIcon as CheckCircle2, EyeIcon as Eye, CircleNotchIcon as Loader2, PushPinIcon as Pin, PushPinSlashIcon as PinOff, SparkleIcon as Sparkles, TargetIcon as Target } from '@phosphor-icons/react/ssr';
+import { ArrowUpRightIcon as ArrowUpRight, CheckCircleIcon as CheckCircle2, EyeIcon as Eye, CircleNotchIcon as Loader2, PushPinIcon as Pin, PushPinSlashIcon as PinOff, TargetIcon as Target } from '@phosphor-icons/react/ssr';
+import { Coach } from "@codementor/ui/icons";
 import { SideDrawer, useToast } from '@codementor/ui';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -65,7 +66,7 @@ export function DashboardCoach({ data, isLoading, error, reload, onDataChange }:
   const firstStep = insight?.steps[0];
 
   if (!isLoading && data?.status === 'hidden') return <Card className="p-4"><div className="flex flex-wrap items-center gap-3">
-    <span className="rounded-lg border border-border bg-bg p-2 text-primary"><Sparkles className="h-4 w-4" /></span>
+    <span className="rounded-lg border border-border bg-bg p-2 text-navy"><Coach className="size-4" /></span>
     <div className="min-w-0 flex-1"><h2 className="text-sm font-bold text-navy">AI Coach đang được ẩn</h2><p className="mt-0.5 text-xs text-text-muted">Gợi ý đã lưu vẫn thuộc riêng tài khoản của bạn.</p></div>
     <Button size="sm" variant="outline" disabled={action !== null} onClick={() => void setVisibility(false)}><Eye className="h-4 w-4" /> Hiện lại</Button>
   </div></Card>;
@@ -105,7 +106,7 @@ export function DashboardCoach({ data, isLoading, error, reload, onDataChange }:
             {data?.generatedAt && <p className="text-2xs text-text-faint">Phân tích lúc {new Date(data.generatedAt).toLocaleString('vi-VN')}{data.stale ? ' · Có dữ liệu mới, bạn nên phân tích lại' : ''}</p>}
           </> : <div><p className="text-sm font-semibold text-navy">Nhận một kế hoạch ngắn dựa trên dữ liệu thật</p><p className="mt-2 text-xs leading-relaxed text-text-muted">AI dùng mục tiêu, nội dung đang học và hoạt động gần đây. Khi dữ liệu chưa đủ, kết quả chỉ là gợi ý khởi đầu.</p></div>}
           <Button className="w-full" size="sm" variant={insight ? 'outline' : 'primary'} disabled={action !== null || isLoading || data?.configured === false} onClick={() => void runInsightAction('generate', api.dashboard.generateInsight, insight ? 'Đã cập nhật phân tích bằng dữ liệu mới.' : 'Đã tạo đề xuất AI Coach.')}>
-            {action === 'generate' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{action === 'generate' ? 'Đang phân tích…' : insight ? 'Phân tích lại' : 'Tạo đề xuất'}
+            {action === 'generate' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Coach className="size-4" />}{action === 'generate' ? 'Đang phân tích…' : insight ? 'Phân tích lại' : 'Tạo đề xuất'}
           </Button>
           {insight && <button type="button" disabled={action !== null} onClick={() => void setVisibility(true)} className="w-full text-center text-xs font-semibold text-text-faint hover:text-navy disabled:opacity-50">Ẩn AI Coach khỏi Dashboard</button>}
           <p className="text-2xs leading-relaxed text-text-faint">Lưu riêng theo tài khoản · Chỉ chạy khi bạn yêu cầu · Không dùng AI để tạo số liệu tiến độ.</p>

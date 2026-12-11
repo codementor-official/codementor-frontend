@@ -7,13 +7,15 @@ import rehypeHighlight from "rehype-highlight";
 import { Group, Panel } from "react-resizable-panels";
 import {
   ArrowLeftIcon as ArrowLeft,
-  RobotIcon as Bot,
   BracketsCurlyIcon as Braces,
   CircleNotchIcon as Loader2,
   ConfettiIcon as PartyPopper,
   PlayIcon as Play,
   ArrowCounterClockwiseIcon as RotateCcw,
+  CheckIcon as Check,
+  XIcon as X
 } from "@phosphor-icons/react/ssr";
+import { Codey as Bot } from "@codementor/ui/icons";
 import { ProblemPicker } from "@/components/workspace/problem-picker";
 import { UserMenu } from "@/components/user-menu";
 import {
@@ -510,8 +512,9 @@ export function SolveWorkspace({
                       <div
                         className={`mb-1 flex justify-between font-sans font-semibold ${passed ? "text-success" : "text-danger"}`}
                       >
-                        <span>
-                          {passed ? "✓ Đạt" : "✗ Không đạt"} —{" "}
+                        <span className="inline-flex items-center gap-1">
+                          {passed ? <Check aria-hidden="true" className="size-3.5" /> : <X aria-hidden="true" className="size-3.5" />}
+                          {passed ? "Đạt" : "Không đạt"} —{" "}
                           {caseResult.hidden ? "Test ẩn" : "Test"}{" "}
                           {caseResult.order}
                         </span>

@@ -14,9 +14,9 @@ import {
   ListChecksIcon as ListChecks,
   MagnifyingGlassIcon as Search,
   PlusIcon as Plus,
-  SparkleIcon as Sparkles,
   TrashIcon as Trash2,
 } from "@phosphor-icons/react/ssr";
+import { Tutor } from "@codementor/ui/icons";
 import { ConfirmButton, FieldError, fieldA11y, Modal, Select, useToast } from "@codementor/ui";
 import { search as searchRule } from "@codementor/utils";
 import { PageHeader } from "@/components/page-header";
@@ -85,7 +85,7 @@ export function AiTutorScreen() {
   return (
     <div>
       <PageHeader
-        icon={Sparkles}
+        icon={Tutor}
         title="Trợ lý AI cá nhân"
         subtitle="Một không gian để hỏi bài, hiểu tài liệu và ôn tập cùng trợ lý của bạn."
       />

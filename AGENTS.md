@@ -12,7 +12,7 @@ pnpm workspace (`apps/*`, `packages/*`) orchestrated by Turborepo.
 | `apps/client` | `@codementor/client` | 3000 | The real product: member/student app, all migrated routes and UI |
 | `apps/lecturer` | `@codementor/lecturer` | 3010 | Built out: shell, auth, courses/exercises/roadmaps features |
 | `apps/admin` | `@codementor/admin` | 3011 | Built out: shell, auth boundary, dashboard/section features |
-| `packages/ui` | `@codementor/ui` | — | **The** primitive library — `Button`, `Card`, `Input`, `PageHeader`, `FilterBar`, `Select`, `SegmentedTabs`, `Modal`, `ConfirmButton`, `SideDrawer`, `DrawerDetail`/`DetailMeta`/`DetailRow`/`DetailSection`, `ToastProvider`/`useToast`, `DataTable`, `StatusBadge`, `ManagePage`, `DashboardShell`, `useResolvedTheme`, `workspace/*`. Consumed by all three apps |
+| `packages/ui` | `@codementor/ui` | — | Domain SVG icons at `@codementor/ui/icons`. **The** primitive library — `Button`, `Card`, `Input`, `PageHeader`, `FilterBar`, `Select`, `SegmentedTabs`, `Modal`, `ConfirmButton`, `SideDrawer`, `DrawerDetail`/`DetailMeta`/`DetailRow`/`DetailSection`, `ToastProvider`/`useToast`, `DataTable`, `StatusBadge`, `ManagePage`, `DashboardShell`, `useResolvedTheme`, `workspace/*`. Consumed by all three apps |
 | `packages/editor` | `@codementor/editor` | — | Monaco code editor + TipTap rich-text editor. Used by client + lecturer |
 | `packages/api-client` | `@codementor/api-client` | — | `createApiClient`, `ApiClientError`. Used by all three apps |
 | `packages/auth` | `@codementor/auth` | — | Keycloak config types, `hasRole`/`hasAnyRole`. Used by all three apps |

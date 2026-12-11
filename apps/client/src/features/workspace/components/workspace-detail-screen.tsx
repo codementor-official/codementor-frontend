@@ -1124,7 +1124,7 @@ function StatCard({
   return (
     <Card className="p-4">
       <div className="flex items-center gap-2 text-xs font-medium text-text-muted">
-        <Icon className="h-4 w-4 text-primary" />
+        <Icon aria-hidden="true" className="size-4 shrink-0 text-text-muted" />
         {label}
       </div>
       <p className="mt-2 text-2xl font-bold text-navy">

@@ -7,6 +7,8 @@
   --popover-foreground: #18181b;
   --primary: #ea580c;
   --primary-foreground: #ffffff;
+  /* The orange detail every CodeMentor glyph carries by default, the same in all three apps. */
+  --icon-accent: #ea580c;
   --secondary: #f4f4f5;
   --secondary-foreground: #27272a;
   --muted: #f4f4f5;
@@ -47,6 +49,8 @@
   --popover-foreground: #fafafa;
   --primary: #c2410c;
   --primary-foreground: #ffffff;
+  /* Lighter step of the same hue: #c2410c is too dim as a 1.5px stroke on a dark rail. */
+  --icon-accent: #fb923c;
   --secondary: #27272a;
   --secondary-foreground: #fafafa;
   --muted: #27272a;

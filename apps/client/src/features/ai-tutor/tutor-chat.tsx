@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpenIcon as BookOpen, RobotIcon as Bot, FileTextIcon as FileText, LightbulbIcon as Lightbulb, CircleNotchIcon as Loader2, PlusIcon as Plus, PaperPlaneRightIcon as Send, SquareIcon as Square, XIcon as X } from "@phosphor-icons/react/ssr";
+import { BookOpenIcon as BookOpen, FileTextIcon as FileText, LightbulbIcon as Lightbulb, CircleNotchIcon as Loader2, PlusIcon as Plus, PaperPlaneRightIcon as Send, SquareIcon as Square, XIcon as X } from "@phosphor-icons/react/ssr";
+import { Tutor as Bot } from "@codementor/ui/icons";
 import { FieldError, fieldA11y, Modal } from "@codementor/ui";
 import { length } from "@codementor/utils";
 import { Button } from "@/components/ui/button";

@@ -14,10 +14,10 @@ import {
   PencilSimpleIcon as Pencil,
   PlusIcon as Plus,
   ScalesIcon as Scale,
-  SparkleIcon as Sparkles,
   MagicWandIcon as Wand2,
   FlowArrowIcon as Workflow,
   XIcon as X,
+  FlaskIcon as Flask
 } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import ReactMarkdown from "react-markdown";
@@ -1196,7 +1196,7 @@ export function ExerciseCodeForm({
                   {suggesting ? (
                     <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
                   ) : (
-                    <Sparkles aria-hidden="true" className="size-3.5" />
+                    <Flask aria-hidden="true" className="size-3.5" />
                   )}
                   {suggesting ? "Đang nghĩ…" : `Gợi ý ${suggestCount} case`}
                   {!suggesting && <ChevronDown aria-hidden="true" className="size-3.5" />}
@@ -1277,7 +1277,7 @@ export function ExerciseCodeForm({
           <div className="mb-3 rounded-lg border border-dashed border-primary/50 bg-primary/5 p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-primary">
-                <Sparkles aria-hidden="true" className="size-3.5" />
+                <Flask aria-hidden="true" className="size-3.5" />
                 {suggestions.length} gợi ý — giữ cái nào bạn thấy đúng
               </span>
               <Button
@@ -1534,7 +1534,7 @@ function CardHeading({
       className={`mb-4 flex flex-wrap items-center justify-between gap-2 ${className}`}
     >
       <h2 className="flex items-center gap-2 text-sm font-semibold">
-        <Icon aria-hidden="true" className="size-4 shrink-0 text-primary" />
+        <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         {title}
         {hint && <InfoHint text={hint} />}
       </h2>
