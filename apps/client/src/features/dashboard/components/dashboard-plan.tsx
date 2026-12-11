@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { ArrowRightIcon } from '@phosphor-icons/react/ssr';
+import { AnimatePresence, motion } from 'motion/react';
+import { DURATION, EASE, SPRING } from '@/components/motion/tokens';
 import type { DashboardAction, DashboardPlan } from '../dashboard-priority';
 import { dueLabel } from '../dashboard-priority';
 import { ActionThumb } from './action-thumb';
@@ -32,7 +34,17 @@ function Step({ item, last, now, timeZone }: { item: DashboardAction; last: bool
   const detail = item.kind === 'assignment' ? [item.meta, item.status]
     : item.kind === 'coach' ? [item.meta]
     : [item.meta, item.paused ? 'Tạm dừng' : null];
-  return <li className="relative pl-28" title={item.kind === 'coach' ? item.reason : undefined}>
+  // Steps added or removed (AI Coach applied or taken back) arrive and leave; the rest slide to
+  // their new places instead of jumping.
+  return <motion.li
+    layout="position"
+    initial={{ opacity: 0, y: 8 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, transition: { duration: DURATION.fast, ease: EASE.standard } }}
+    transition={{ layout: SPRING.layout, duration: DURATION.base, ease: EASE.out }}
+    className="relative pl-28"
+    title={item.kind === 'coach' ? item.reason : undefined}
+  >
     {/* The ladder: a rail between thumbnails, like the roadmap page. */}
     {!last && <span aria-hidden className="absolute top-[4.25rem] bottom-0 left-12 w-px bg-border-soft" />}
     <span className="absolute top-2.5 left-0 w-24"><ActionThumb action={item} className="w-full" /></span>
@@ -43,10 +55,10 @@ function Step({ item, last, now, timeZone }: { item: DashboardAction; last: bool
               </span>
       <span className="flex items-center gap-3">
         <Trailing item={item} now={now} timeZone={timeZone} />
-        <ArrowRightIcon className="size-4 text-text-faint transition-colors duration-150 group-hover:text-navy" aria-hidden />
+        <ArrowRightIcon className="nudge size-4 text-text-faint transition-colors duration-150 group-hover:text-navy" aria-hidden />
       </span>
     </Link>
-  </li>;
+  </motion.li>;
 }
 
 /**
@@ -74,7 +86,11 @@ export function DashboardPlanList({ plan, now, timeZone, unavailable, onRetry }:
         <SectionLink href="/courses">Khóa học</SectionLink>
       </span>
     </div>
-    {steps.length > 0 && <ol>{steps.map((item, index) => <Step key={item.id} item={item} last={index === steps.length - 1} now={now} timeZone={timeZone} />)}</ol>}
+    {steps.length > 0 && <ol className="relative">
+      <AnimatePresence initial={false} mode="popLayout">
+        {steps.map((item, index) => <Step key={item.id} item={item} last={index === steps.length - 1} now={now} timeZone={timeZone} />)}
+      </AnimatePresence>
+    </ol>}
     {steps.length === 0 && unavailable.length === 0 && <div className="-mx-4"><DashboardEmpty text="Không còn việc nào khác ngoài việc tiếp theo." href="/courses" action="Tìm khóa học" /></div>}
     {unavailable.length > 0 && <div className="-mx-4"><DashboardUnavailable what={unavailable.join(' và ')} onRetry={onRetry} /></div>}
   </section>;

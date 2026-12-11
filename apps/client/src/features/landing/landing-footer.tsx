@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { roleHomes } from "@/lib/env";
 import { LandingLogo } from "./landing-header";
+import { Reveal } from "@/components/motion/reveal";
 import s from "./landing.module.css";
 
 export function LandingFooter() {
@@ -13,7 +14,7 @@ export function LandingFooter() {
   return (
     <footer className={s.footer}>
       <div className={s.wrap}>
-        <div className={s.footGrid}>
+        <Reveal variant="fade" className={s.footGrid}>
           <div>
             <LandingLogo />
             <p>Học lập trình bằng code thật, với trình chấm tự động và trợ lý gợi ý hướng đi.</p>
@@ -30,7 +31,7 @@ export function LandingFooter() {
               </ul>
             </nav>
           ))}
-        </div>
+        </Reveal>
         <div className={s.footBase}>
           <span>© {new Date().getFullYear()} CodeMentor</span>
           <span>Học tốt hơn – Lập trình tự tin hơn</span>

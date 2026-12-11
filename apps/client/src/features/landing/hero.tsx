@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { Showcase } from "./showcase";
 import s from "./landing.module.css";
 
 export function Hero() {
@@ -25,21 +26,19 @@ export function Hero() {
       </div>
 
       {/* Real capture of /solve (2026-12-11): a buggy attempt, the judge's verdicts, Codey's reply. */}
-      <div className={s.stage}>
-        <div className={s.plane}>
-          <figure className={s.shot}>
-            <Image
-              quality={90}
-              src="/landing/hero-run.webp"
-              width={2142}
-              height={1270}
-              priority
-              sizes="(min-width: 1280px) 1120px, 165vw"
-              alt="Màn hình làm bài của CodeMentor: code Python của người học cho bài tìm kiếm nhị phân, kết quả chạy 2 trên 4 test đạt, và Codey giải thích lỗi ở điều kiện dừng vòng lặp, gợi hướng sửa mà không viết lời giải."
-            />
-          </figure>
-        </div>
-      </div>
+      <Showcase>
+        <figure className={s.shot}>
+          <Image
+            quality={90}
+            src="/landing/hero-run.webp"
+            width={2142}
+            height={1270}
+            priority
+            sizes="(min-width: 1280px) 1120px, 165vw"
+            alt="Màn hình làm bài của CodeMentor: code Python của người học cho bài tìm kiếm nhị phân, kết quả chạy 2 trên 4 test đạt, và Codey giải thích lỗi ở điều kiện dừng vòng lặp, gợi hướng sửa mà không viết lời giải."
+          />
+        </figure>
+      </Showcase>
       <div className={s.wrap}>
         <p className={`${s.meta} ${s.provenance}`}>
           <i aria-hidden />

@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 /**
  * Progress drawn the way a judge run reads: a row of tests, filled as they pass. A course at
  * 42% shows 4 of 10 passed ticks — the count is legible at a glance, unlike a smooth bar.
@@ -22,6 +24,7 @@ export function TickTrack({ value, ticks = 10, label, className = '' }: {
     aria-valuemax={100}
     className={`flex items-center gap-0.5 ${className}`}
   >
-    {Array.from({ length: ticks }, (_, index) => <span key={index} className={`h-2 min-w-0 flex-1 rounded-[1px] ${index < filled ? on : off}`} />)}
+    {/* A newly filled tick passes like a test in a judge run, one after another (`animate-tick-pass`). */}
+    {Array.from({ length: ticks }, (_, index) => <span key={index} style={{ '--i': index } as CSSProperties} className={`h-2 min-w-0 flex-1 rounded-[1px] ${index < filled ? `${on} animate-tick-pass` : off}`} />)}
   </div>;
 }

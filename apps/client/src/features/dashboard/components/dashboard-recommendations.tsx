@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { CoverImage, SegmentedTabs } from '@codementor/ui';
 import { api } from '@/lib/api';
@@ -50,13 +50,15 @@ export function DashboardRecommendations({ excludeHrefs = [] }: { excludeHrefs?:
   return <section aria-labelledby="suggest-title">
     <SectionHeading id="suggest-title" title="Gợi ý tiếp theo"><SectionLink href={selected.href}>Xem tất cả</SectionLink></SectionHeading>
     <SegmentedTabs className={`mb-4 ${ORANGE_TABS}`} options={OPTIONS.map(({ value, label }) => ({ value, label }))} value={kind} onChange={(value) => setKind(value as Kind)} />
-    {isLoading ? <ul className="grid gap-5 md:grid-cols-3" aria-label="Đang tải gợi ý">{[0, 1, 2].map((index) => <li key={index} className="overflow-hidden rounded-2xl bg-surface shadow-raised"><div className="aspect-video animate-pulse bg-border-soft" /><div className="space-y-2 p-5"><div className="h-3.5 w-3/4 animate-pulse rounded bg-border-soft" /><div className="h-3 w-full animate-pulse rounded bg-border-soft" /></div></li>)}</ul>
+    {/* The skeleton has the cards' own shape (cover, two-line title, a reason line, tags), so
+        switching kinds never changes the height of the section or what sits below it. */}
+    {isLoading ? <ul className="grid gap-5 md:grid-cols-3" aria-label="Đang tải gợi ý">{[0, 1, 2].map((index) => <li key={index} className="flex flex-col overflow-hidden rounded-2xl bg-surface shadow-raised"><div className="aspect-video animate-pulse border-b border-border-soft bg-border-soft" /><div className="flex flex-1 flex-col gap-1.5 p-5"><div className="h-5 w-4/5 animate-pulse rounded bg-border-soft" /><div className="h-5 w-1/2 animate-pulse rounded bg-border-soft" /><div className="h-4 w-full animate-pulse rounded bg-border-soft" /><div className="mt-auto pt-2"><div className="h-3.5 w-1/3 animate-pulse rounded bg-border-soft" /></div></div></li>)}</ul>
       : error ? <div className="rounded-2xl bg-surface shadow-raised"><DashboardUnavailable what="gợi ý" onRetry={reload} /></div>
       : !visibleItems.length ? <div className="rounded-2xl bg-surface shadow-raised"><DashboardEmpty text="Chưa có nội dung mới ngoài kế hoạch hiện tại." href={selected.href} action="Khám phá danh mục" /></div>
-      : <ul className="grid gap-5 md:grid-cols-3">{visibleItems.map((item) => <li key={item.id} className="min-w-0">
+      : <ul className="grid gap-5 md:grid-cols-3">{visibleItems.map((item, index) => <li key={item.id} className="animate-rise min-w-0" style={{ '--i': index } as CSSProperties}>
         <Link href={itemHref(item.id)} className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-raised transition-shadow duration-150 hover:ring-1 hover:ring-primary/35">
           <span className="relative block aspect-video overflow-hidden border-b border-border-soft bg-primary-tint">
-            <CoverImage src={coverFor(kind, item, data?.covers ?? {})} sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" />
+            <CoverImage src={coverFor(kind, item, data?.covers ?? {})} sizes="(min-width: 768px) 33vw, 100vw" className="media-zoom object-cover" />
           </span>
           <span className="flex flex-1 flex-col gap-1.5 p-5">
             <span className="line-clamp-2 text-sm font-semibold text-navy">{item.title}</span>
@@ -65,6 +67,7 @@ export function DashboardRecommendations({ excludeHrefs = [] }: { excludeHrefs?:
           </span>
         </Link>
       </li>)}</ul>}
-    {data && !isLoading && !error && <div className="mt-3"><RecommendationNotice personalized={data.personalized} /></div>}
+    {/* The notice's line stays reserved while the next kind loads. */}
+    {(isLoading || (data && !error)) && <div className={`mt-3 ${isLoading ? 'invisible' : ''}`}><RecommendationNotice personalized={data?.personalized ?? false} /></div>}
   </section>;
 }

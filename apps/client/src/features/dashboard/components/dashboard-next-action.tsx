@@ -6,6 +6,7 @@ import type { DashboardAction } from '../dashboard-priority';
 import { dueLabel } from '../dashboard-priority';
 import type { DashboardData } from '../dashboard-service';
 import { TickTrack } from './tick-track';
+import { AnimatedCounter } from '@/components/motion/animated-counter';
 
 export { KIND_GLYPH };
 
@@ -116,8 +117,8 @@ function Week({ data }: { data: DashboardData }) {
           <span
             role="img"
             aria-label={`${day.name}${isToday ? ' (hôm nay)' : ''}: ${count > 0 ? `${count} hoạt động` : future ? (planned ? 'có lịch' : 'chưa tới') : planned ? 'có lịch, chưa học' : 'không học'}`}
-            className={`w-full rounded-sm ${count > 0 ? 'bg-primary' : planned ? 'border border-dashed border-primary/45' : 'bg-primary/12'}`}
-            style={{ height: count > 0 ? `${Math.max(22, (count / most) * 100)}%` : '22%' }}
+            className={`animate-grow-up w-full rounded-sm ${count > 0 ? 'bg-primary' : planned ? 'border border-dashed border-primary/45' : 'bg-primary/12'}`}
+            style={{ height: count > 0 ? `${Math.max(22, (count / most) * 100)}%` : '22%', '--i': index } as CSSProperties}
           />
           <span className={`text-2xs ${isToday ? 'font-bold text-navy' : dim}`}>{day.label}</span>
         </li>;
@@ -165,11 +166,14 @@ export function DashboardHero({ greeting, today, action, data, now, timeZone, re
   const line = said.line;
   const learning = data.learning;
   const completedLessons = learning?.courses?.reduce((sum, item) => sum + item.completedLessons, 0);
-  const totals: { label: string; value: string; unit?: string; pose: keyof typeof MOOD }[] = [
-    { label: 'Giờ học', value: learning?.totalStudySeconds != null ? (learning.totalStudySeconds / 3600).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '—', unit: 'giờ', pose: 'typing' },
-    { label: 'Bài học xong', value: completedLessons?.toLocaleString('vi-VN') ?? '—', pose: 'reading' },
-    { label: 'Bài đã giải', value: data.stats?.solvedCount.toLocaleString('vi-VN') ?? '—', pose: 'celebrate' },
-    { label: 'XP', value: data.stats?.xp.toLocaleString('vi-VN') ?? '—', pose: 'rocket' },
+  const whole = (n: number) => Math.round(n).toLocaleString('vi-VN');
+  const hours = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+  // `null` is a total that did not load: it shows a dash, never a count.
+  const totals: { label: string; value: number | null; format: (n: number) => string; unit?: string; pose: keyof typeof MOOD }[] = [
+    { label: 'Giờ học', value: learning?.totalStudySeconds != null ? learning.totalStudySeconds / 3600 : null, format: hours, unit: 'giờ', pose: 'typing' },
+    { label: 'Bài học xong', value: completedLessons ?? null, format: whole, pose: 'reading' },
+    { label: 'Bài đã giải', value: data.stats?.solvedCount ?? null, format: whole, pose: 'celebrate' },
+    { label: 'XP', value: data.stats?.xp ?? null, format: whole, pose: 'rocket' },
   ];
 
   return <section aria-labelledby="dashboard-greeting" className="rounded-2xl bg-surface p-5 text-navy shadow-raised sm:p-8">
@@ -190,7 +194,7 @@ export function DashboardHero({ greeting, today, action, data, now, timeZone, re
     <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
       <div className="flex min-w-0 items-end gap-2">
         <Codey mood={mood} className="hidden size-44 self-end sm:block" />
-        <div className="relative min-w-0 flex-1 rounded-2xl bg-surface p-5 shadow-raised sm:p-6 dark:bg-border-soft">
+        <div key={action.id} className="animate-panel-in relative min-w-0 flex-1 rounded-2xl bg-surface p-5 shadow-raised sm:p-6 dark:bg-border-soft">
           {/* The bubble's tail, pointing at Codey. */}
           <svg aria-hidden viewBox="0 0 12 20" className="absolute bottom-10 -left-[11px] hidden h-5 w-3 fill-surface stroke-border-soft sm:block dark:fill-border-soft"><path d="M12 0 L0 10 L12 20" /></svg>
           {action.kind !== 'practice' && <ActionThumb action={action} sizes="256px" className="float-right mb-2 ml-4 hidden w-32 md:flex" />}
@@ -202,8 +206,8 @@ export function DashboardHero({ greeting, today, action, data, now, timeZone, re
           <p id="next-action-title" className="mt-1 text-lg leading-snug text-pretty text-text sm:text-xl">{line}</p>
           <p className="mt-2 line-clamp-2 max-w-[62ch] text-sm leading-relaxed text-text-muted">{action.reason}</p>
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <Link href={action.href} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-primary-active px-5 text-sm font-semibold text-on-ink transition-[filter] duration-150 hover:brightness-110 active:brightness-95 max-sm:w-full">
-              {action.cta}<ArrowRightIcon className="size-4" aria-hidden />
+            <Link href={action.href} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-primary-active px-5 text-sm font-semibold text-on-ink transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.98] active:brightness-95 max-sm:w-full">
+              {action.cta}<ArrowRightIcon className="nudge size-4" aria-hidden />
             </Link>
             {action.progress !== undefined ? <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
               <TickTrack value={action.progress} label={`Tiến độ ${action.title}`} className="max-w-56 flex-1" />
@@ -221,7 +225,7 @@ export function DashboardHero({ greeting, today, action, data, now, timeZone, re
         <CodeyPose pose={item.pose} />
         <div className="min-w-0">
           <dt className={`text-xs ${dim}`}>{item.label}</dt>
-          <dd className="text-2xl leading-tight font-semibold tracking-tight tabular-nums">{item.value}{item.unit && item.value !== '—' && <span className={`ml-1 text-xs font-normal ${dim}`}>{item.unit}</span>}</dd>
+          <dd className="text-2xl leading-tight font-semibold tracking-tight tabular-nums">{item.value === null ? '—' : <AnimatedCounter value={item.value} format={item.format} />}{item.unit && item.value !== null && <span className={`ml-1 text-xs font-normal ${dim}`}>{item.unit}</span>}</dd>
         </div>
       </div>)}
     </dl>

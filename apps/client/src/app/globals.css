@@ -118,6 +118,13 @@
   --duration-fast: 120ms;
   --duration-base: 180ms;
   --duration-theme: 220ms;
+  /* Overlays, list moves, panel swaps. */
+  --duration-normal: 240ms;
+  /* Landing scroll reveal. Mirrors DURATION in components/motion/tokens.ts. */
+  --duration-reveal: 700ms;
+  /* Sibling stagger, capped so the last item of a long list never waits long. */
+  --stagger: 60ms;
+  --stagger-max: 420ms;
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   /* Arrivals only (overlays, panels, fills): fast start, long settle. */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -406,11 +413,163 @@ html {
   animation: lecter-applied 1600ms var(--ease-out-expo);
 }
 
+/* ── Motion vocabulary (DESIGN-SYSTEM.md → Motion; tokens in components/motion/tokens.ts) ── */
+
+/* Scroll reveal, drawn for <Reveal> (landing only; the app shell never reveals on scroll).
+ * The hidden state applies instantly and the transition lives on the shown state, so putting
+ * an off-screen element into hiding never animates. Surfaces may add their own variants. */
+:is([data-reveal="up"], [data-reveal="fade"], [data-reveal="scale"], [data-reveal="mask"])[data-state="hidden"] {
+  opacity: 0;
+}
+[data-reveal="up"][data-state="hidden"] {
+  transform: translate3d(0, 1.5rem, 0);
+}
+[data-reveal="scale"][data-state="hidden"] {
+  transform: translate3d(0, 1.25rem, 0) scale(0.97);
+}
+[data-reveal="mask"][data-state="hidden"] {
+  transform: translate3d(0, 0.3em, 0);
+  clip-path: inset(0 0 100% 0);
+}
+[data-reveal="stagger"][data-state="hidden"] > * {
+  opacity: 0;
+  transform: translate3d(0, 1rem, 0);
+}
+[data-reveal="stagger-x"][data-state="hidden"] > * {
+  opacity: 0;
+  transform: translate3d(1rem, 0, 0);
+}
+[data-reveal][data-state="shown"] {
+  transition:
+    opacity var(--duration-reveal) var(--ease-out-expo) var(--reveal-delay, 0ms),
+    transform var(--duration-reveal) var(--ease-out-expo) var(--reveal-delay, 0ms);
+}
+/* A heading is wiped in top-first while it rises; the open inset leaves room for diacritics. */
+[data-reveal="mask"][data-state="shown"] {
+  clip-path: inset(-0.5em -0.5em -0.5em -0.5em);
+  transition:
+    opacity var(--duration-reveal) var(--ease-out-expo) var(--reveal-delay, 0ms),
+    transform 900ms var(--ease-out-expo) var(--reveal-delay, 0ms),
+    clip-path 900ms var(--ease-out-expo) var(--reveal-delay, 0ms);
+}
+[data-reveal^="stagger"][data-state="shown"] > * {
+  transition:
+    opacity var(--duration-reveal) var(--ease-out-expo),
+    transform var(--duration-reveal) var(--ease-out-expo);
+  transition-delay: calc(var(--reveal-delay, 0ms) + min(var(--i, 0) * var(--stagger), var(--stagger-max)));
+}
+@media print {
+  [data-reveal],
+  [data-reveal] > * {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}
+
+/* A route arriving in the app shell: a short fade and rise. Enter only — nothing waits for the
+ * old page to leave — and no fill, so no transform is left behind on the page wrapper. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+@utility animate-page-in {
+  animation: page-in var(--duration-normal) var(--ease-out-expo);
+}
+
+/* Blocks arriving with their data (after a skeleton), in order: `--i` on each, the whole
+ * sequence inside 250ms so nothing reads as a loading delay. These fill `backwards` only: once
+ * done, no transform is left on the block, so a fixed drawer inside it still covers the screen. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+@utility animate-rise {
+  animation: rise 320ms var(--ease-out-expo) min(var(--i, 0) * 50ms, 250ms) backwards;
+}
+
+/* A bar growing to its value from the baseline (the week strip), one after another. */
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@utility animate-grow-up {
+  transform-origin: bottom;
+  animation: grow-up 520ms var(--ease-out-expo) calc(var(--i, 0) * 40ms) backwards;
+}
+
+/* A progress tick passing, the way a judge run reads: grey, then each test turns orange in
+ * turn. Plays when a tick becomes filled, so a refresh animates only the newly passed ones. */
+@keyframes tick-pass {
+  from {
+    background-color: var(--color-border);
+    transform: scaleY(0.4);
+  }
+}
+@utility animate-tick-pass {
+  animation: tick-pass 280ms var(--ease-out-expo) calc(var(--i, 0) * 45ms) backwards;
+}
+
+/* <AnimatedCheck>: the ring draws, then the tick. */
+@keyframes stroke-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.check-draw :is(circle, path) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: stroke-draw 420ms var(--ease-out-expo) forwards;
+}
+.check-draw path {
+  animation-duration: 300ms;
+  animation-delay: 280ms;
+}
+
+/* Hover keeps the card still; its picture eases closer inside its own clipped frame, and a
+ * trailing arrow leans toward where the link goes. Keyboard focus gets the same answer. */
+.media-zoom {
+  transition: transform 500ms var(--ease-out-expo);
+}
+:is(a, button):is(:hover, :focus-visible) .media-zoom {
+  transform: scale(1.04);
+}
+.nudge {
+  transition:
+    transform var(--duration-fast) var(--ease-out-expo),
+    color var(--duration-fast) var(--ease-standard);
+}
+:is(a, button):is(:hover, :focus-visible) .nudge {
+  transform: translateX(3px);
+}
+
 /* Reduced motion drops movement, never meaning: the Lecter ring and the loader still fade
  * (colour/opacity), only the travel is removed. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .animate-page-in,
+  .animate-rise,
+  .animate-grow-up,
+  .animate-tick-pass {
+    animation: none;
+  }
+  .check-draw :is(circle, path) {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+  .media-zoom,
+  .nudge {
+    transition: none;
+  }
+  :is(a, button):is(:hover, :focus-visible) :is(.media-zoom, .nudge) {
+    transform: none;
   }
   .theme-transition,
   .theme-transition *,

@@ -68,7 +68,7 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
 }
 .primary { background: var(--orange); color: var(--bg); }
 .primary:hover { background: var(--orange-hover); }
-.primary:active, .quiet:active { transform: translateY(1px); }
+.primary:active, .quiet:active { transform: scale(0.97); }
 .quiet { color: var(--ink); border: 1px solid var(--line-strong); background: rgb(255 255 255 / 0.02); }
 .quiet:hover { border-color: rgb(255 255 255 / 0.28); background: rgb(255 255 255 / 0.05); }
 .arrowLink { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; font-weight: 600; font-size: 0.9375rem; color: var(--ink); }
@@ -81,6 +81,16 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
   border-bottom: 1px solid var(--line);
   background: rgb(10 10 11 / 0.82);
   backdrop-filter: saturate(140%) blur(12px);
+}
+/* At the very top the bar melts into the hero; within the first 120px of scroll it takes its
+ * surface, hairline and a soft shadow. Scroll-driven CSS, no script: where unsupported the bar
+ * simply keeps its scrolled look. */
+@supports (animation-timeline: scroll()) {
+  .nav { animation: navSurface linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
+}
+@keyframes navSurface {
+  from { background-color: rgb(10 10 11 / 0); border-bottom-color: rgb(255 255 255 / 0); box-shadow: 0 12px 32px -18px rgb(0 0 0 / 0); }
+  to { background-color: rgb(10 10 11 / 0.82); border-bottom-color: var(--line); box-shadow: 0 12px 32px -18px rgb(0 0 0 / 0.8); }
 }
 .navInner { display: flex; align-items: center; gap: 2rem; height: 4rem; }
 .logo { display: inline-flex; align-items: center; gap: 0.625rem; flex-shrink: 0; border-radius: 8px; }
@@ -118,6 +128,27 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
 .hero .lede { max-width: 38rem; margin-top: 1.5rem; }
 .heroActions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-top: 2.25rem; }
 @media (max-width: 520px) { .heroActions > * { flex: 1 1 100%; } }
+/* Hero entrance: the bar, the headline wiped in top-first, then the lede and the actions, all
+ * inside a second. Nothing waits on it: the actions take clicks from the first frame. */
+@media (prefers-reduced-motion: no-preference) {
+  .nav { animation: navIn 520ms var(--ease-out) both; }
+  @supports (animation-timeline: scroll()) {
+    .nav { animation: navIn 520ms var(--ease-out) both, navSurface linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0 120px; }
+  }
+  .hero .display { animation: headlineIn 600ms var(--ease-out) 60ms both; }
+  .hero .lede { animation: rise 450ms var(--ease-out) 120ms both; }
+  .hero .heroActions { animation: rise 450ms var(--ease-out) 200ms both; }
+  .hero .provenance { animation: fadeIn 500ms var(--ease-out) 600ms both; }
+}
+@keyframes navIn { from { opacity: 0; transform: translate3d(0, -8px, 0); } }
+/* No opacity here: the headline is painted from the first frame (clipped, then wiped open), so
+ * the browser still counts it as the page's largest paint. */
+@keyframes headlineIn {
+  from { transform: translate3d(0, 0.3em, 0); clip-path: inset(0 0 55% 0); }
+  to { clip-path: inset(-0.4em -0.4em -0.4em -0.4em); }
+}
+@keyframes rise { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+@keyframes fadeIn { from { opacity: 0; } }
 @media (max-width: 360px) { .hero { padding-top: 2.5rem; } .hero .display { font-size: 2.125rem; } .hero .lede { margin-top: 1rem; } .heroActions { margin-top: 1.5rem; } }
 
 /* The angled product showcase: a real screenshot in perspective, rising to the right and
@@ -131,11 +162,16 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
   pointer-events: none;
   /* Clip only the bottom edge: the plane may rise above the stage, never spill into the next section. */
   clip-path: inset(-50vh -100vw 0 -100vw);
+  /* How far the plane has turned toward the reader, 0 to 1 (showcase.tsx). As it faces the reader
+   * its lower rows come forward, so the fade into the ground moves down with it and the failing
+   * test the caption cites stays legible. */
+  --turn: 0;
 }
 /* Wherever the clip falls, the plane has already faded into the ground: no hard cut. */
 .stage::after {
   content: ""; position: absolute; z-index: 1; inset: auto -100vw -2px; height: 48%;
   background: linear-gradient(to bottom, rgb(10 10 11 / 0), rgb(10 10 11 / 0.85) 55%, var(--bg) 82%);
+  transform: translate3d(0, calc(var(--turn) * 40%), 0);
 }
 .plane {
   position: absolute;
@@ -144,12 +180,20 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
   width: min(1120px, 100vw);
   transform-origin: 0 0;
   transform: rotateX(30deg) rotateY(-12deg) rotateZ(-6deg) translate3d(0, 6%, 0);
-  -webkit-mask-image: linear-gradient(to bottom, #000 56%, transparent 92%);
-  mask-image: linear-gradient(to bottom, #000 56%, transparent 92%);
+  /* The settle below tilts in the same 3D space as this pose; the scroll pose (showcase.tsx)
+   * replaces this transform inline on wide screens. */
+  transform-style: preserve-3d;
+}
+/* The authored moment: the capture lands, tipping from steeper into its laid-back pose. The mask
+ * sits here, on the plane's content, so nothing clips at the top. */
+.settle {
+  transform-origin: 0 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(56% + var(--turn) * 18%), transparent calc(92% + var(--turn) * 6%));
+  mask-image: linear-gradient(to bottom, #000 calc(56% + var(--turn) * 18%), transparent calc(92% + var(--turn) * 6%));
   animation: settle 1400ms var(--ease-out) both;
 }
 @keyframes settle {
-  from { opacity: 0; transform: rotateX(38deg) rotateY(-16deg) rotateZ(-8deg) translate3d(0, 12%, 0); }
+  from { opacity: 0; transform: rotateX(8deg) rotateY(-4deg) rotateZ(-2deg) translate3d(0, 6%, 0); }
 }
 .shot {
   position: relative;
@@ -187,6 +231,19 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
 .loopSteps h3 { font-size: 1rem; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; }
 .loopSteps p { font-size: 0.875rem; line-height: 1.55; color: var(--muted); }
 .loop + .judge { margin-top: clamp(3rem, 2rem + 3vw, 4.5rem); }
+/* The loop draws itself once, left to right: the track, each station as the line reaches it
+ * (`--at`), the failing test, Codey, then the orange return arc back to the editor. Each step
+ * below arrives with its station. */
+.loop [data-draw="station"] { transform-box: fill-box; transform-origin: center; }
+.loop[data-state="hidden"] :is([data-draw="track"], [data-draw="arc"]) { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.loop[data-state="hidden"] :is([data-draw="station"], [data-draw="label"]) { opacity: 0; }
+.loop[data-state="hidden"] [data-draw="station"] { transform: scale(0.4); }
+.loop[data-state="hidden"] .loopSteps li { opacity: 0; transform: translate3d(0, 0.75rem, 0); }
+.loop[data-state="shown"] [data-draw="track"] { stroke-dasharray: 1; transition: stroke-dashoffset 1000ms cubic-bezier(0.45, 0, 0.25, 1); }
+.loop[data-state="shown"] [data-draw="arc"] { stroke-dasharray: 1; transition: stroke-dashoffset 760ms var(--ease-out) 1050ms; }
+.loop[data-state="shown"] [data-draw="station"] { transition: opacity 300ms var(--ease-out) var(--at), transform 520ms var(--ease-out) var(--at); }
+.loop[data-state="shown"] [data-draw="label"] { transition: opacity 500ms var(--ease-out) 1400ms; }
+.loop[data-state="shown"] .loopSteps li { transition: opacity 600ms var(--ease-out) var(--at), transform 700ms var(--ease-out) var(--at); }
 /* Narrow screens: the same track runs down the left edge, with the same stations. */
 @media (max-width: 900px) {
   .loopArt { display: none; }
@@ -210,8 +267,17 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
 .tabName svg { width: 1.25rem; height: 1.25rem; color: var(--muted); }
 .tab[aria-selected="true"] .tabName svg { color: var(--ink); }
 .tabWhere { font-size: 0.8125rem; color: var(--quiet); }
-.tabBody { display: none; gap: 0.5rem; font-size: 0.9375rem; line-height: 1.55; }
-.tab[aria-selected="true"] .tabBody { display: grid; }
+/* The chosen assistant's description opens (0fr to 1fr rows) while the last one closes; the
+ * negative margin cancels the tab's gap while closed, so closed tabs keep their old height. */
+.tabBody {
+  display: grid; grid-template-rows: 0fr; margin-top: -0.375rem; opacity: 0; font-size: 0.9375rem; line-height: 1.55;
+  transition: grid-template-rows 320ms var(--ease-out), margin-top 320ms var(--ease-out), opacity 160ms var(--ease-out);
+}
+.tabBodyInner { display: grid; gap: 0.5rem; min-height: 0; overflow: hidden; }
+.tab[aria-selected="true"] .tabBody {
+  grid-template-rows: 1fr; margin-top: 0; opacity: 1;
+  transition: grid-template-rows 320ms var(--ease-out), margin-top 320ms var(--ease-out), opacity 280ms var(--ease-out) 90ms;
+}
 .never { display: flex; gap: 0.5rem; color: var(--ink); }
 .never svg { flex-shrink: 0; margin-top: 0.25rem; color: var(--orange); }
 .assistShot { position: relative; --assist-h: clamp(20rem, 12rem + 20vw, 30rem); }
@@ -222,8 +288,9 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
 .assistFrame .flatShot { max-height: 100%; }
 .assistFrame .flatShot[data-tall] { -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent); mask-image: linear-gradient(to bottom, #000 72%, transparent); }
 .assistShot figure { display: none; }
-.assistShot figure[data-active] { display: block; animation: swap 260ms var(--ease-out); }
-@keyframes swap { from { opacity: 0; transform: translateY(6px); } }
+.assistShot figure[data-active] { display: block; animation: swap 440ms var(--ease-out); }
+/* The next capture comes into focus as it arrives: a short, bounded blur on one frame. */
+@keyframes swap { from { opacity: 0; transform: scale(0.985); filter: blur(4px); } }
 .assistShot figcaption { margin-top: 0.875rem; }
 @media (max-width: 900px) { .assist { grid-template-columns: minmax(0, 1fr); } }
 
@@ -231,11 +298,12 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
 .courseList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2rem, 1rem + 3vw, 4rem); margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem); border-top: 1px solid var(--line); }
 .courseRow { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto; gap: 1.25rem; align-items: center; padding-block: 1.25rem; border-bottom: 1px solid var(--line); }
 .thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: var(--panel); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
-.thumb img { object-fit: cover; }
+.thumb img { object-fit: cover; transition: transform 600ms var(--ease-out); }
+.courseRow:is(:hover, :focus-visible) .thumb img { transform: scale(1.06); }
 .courseMain { display: grid; gap: 0.25rem; min-width: 0; }
-.courseMain b { font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; }
+.courseMain b { font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; text-decoration: underline 1px rgb(244 244 245 / 0); text-underline-offset: 0.2em; transition: text-decoration-color 150ms var(--ease-out); }
 .courseMeta { order: -1; }
-.courseRow:hover .courseMain b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.courseRow:is(:hover, :focus-visible) .courseMain b { text-decoration-color: currentColor; }
 .courseTopics { font-size: 0.8125rem; color: var(--quiet); }
 .coursePrice { display: grid; justify-items: end; font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .coursePrice strong { font-weight: 600; color: var(--ink); }
@@ -265,7 +333,11 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
   .flatShot.groupShot img { width: 40rem; max-width: none; }
 }
 .learn { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: clamp(2.5rem, 1rem + 5vw, 5rem); margin-top: clamp(3rem, 2rem + 3vw, 4.5rem); align-items: start; }
-.ladder { border-top: 2px solid var(--ink); }
+.ladder { padding-top: 2px; background: linear-gradient(var(--ink), var(--ink)) top left / 100% 2px no-repeat; }
+.ladder[data-state="hidden"] { background-size: 0% 2px; }
+.ladder[data-state="hidden"] .rung { opacity: 0; transform: translate3d(0, 0.75rem, 0); }
+.ladder[data-state="shown"] { transition: background-size 900ms var(--ease-out); }
+.ladder[data-state="shown"] .rung { transition: opacity 600ms var(--ease-out), transform 700ms var(--ease-out); transition-delay: calc(250ms + var(--i, 0) * 110ms); }
 .rung { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1rem; padding-block: 1rem; border-bottom: 1px solid var(--line); }
 .rung > span { font-size: 0.8125rem; color: var(--quiet); padding-top: 0.125rem; }
 .rung ul { display: grid; gap: 0.625rem; }
@@ -298,10 +370,19 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
 @media (max-width: 900px) { .groups { grid-template-columns: minmax(0, 1fr); } }
 
 /* ── Pricing ──────────────────────────────────────────────────────────── */
-.cycle { display: inline-flex; padding: 3px; border-radius: 8px; border: 1px solid var(--line-strong); }
-.cycle label { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.875rem; border-radius: 6px; font-size: 0.875rem; color: var(--muted); cursor: pointer; transition: background-color 150ms, color 150ms; }
+/* Two equal options and one pill that slides between them (`data-cycle`), so a switch reads as a
+ * move. The checked label still carries the weight, so the choice is clear without the pill. */
+.cycle { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 8px; border: 1px solid var(--line-strong); }
+.cycle::before {
+  content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 6px;
+  background: rgb(255 255 255 / 0.08); transition: transform 280ms var(--ease-out);
+}
+.cycle[data-cycle="year"]::before { transform: translateX(100%); }
+.cycle label { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 0.875rem; border-radius: 6px; font-size: 0.875rem; color: var(--muted); cursor: pointer; transition: background-color 150ms, color 150ms; }
 .cycle input { position: absolute; opacity: 0; pointer-events: none; }
-.cycle label:has(input:checked) { background: rgb(255 255 255 / 0.08); color: var(--ink); font-weight: 600; }
+.cycle label:has(input:checked) { color: var(--ink); font-weight: 600; }
+.cycle label > span { position: relative; }
+.priceSwap { display: inline-block; animation: rise 360ms var(--ease-out); }
 .cycle label:has(input:focus-visible) { outline: 2px solid var(--orange); outline-offset: 2px; }
 .priceTable { width: 100%; margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem); border-collapse: collapse; table-layout: fixed; }
 .priceTable th, .priceTable td { padding: 0.875rem 1rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 0.9375rem; }
@@ -309,7 +390,9 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
 .priceTable tbody th { width: 24%; padding-left: 0; font-weight: 500; color: var(--muted); }
 .priceTable tbody td { font-variant-numeric: tabular-nums; }
 .priceTable [data-recommended] { background: rgb(255 255 255 / 0.025); }
-.priceTable thead [data-recommended] { box-shadow: inset 0 2px 0 var(--orange); }
+.priceTable thead [data-recommended] { background: linear-gradient(var(--orange), var(--orange)) top left / 100% 2px no-repeat, rgb(255 255 255 / 0.025); }
+.priceHead[data-state="hidden"] [data-recommended] { background-size: 0% 2px, auto; }
+.priceHead[data-state="shown"] [data-recommended] { transition: background-size 900ms var(--ease-out) 420ms; }
 .planName { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding-top: 1.25rem; font-size: 1.125rem; font-weight: 600; color: var(--ink); }
 .planName small { font-size: 0.8125rem; font-weight: 600; color: var(--orange); }
 .planTagline { margin-top: 0.25rem; font-size: 0.8125rem; color: var(--quiet); }
@@ -339,12 +422,15 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
 
 /* ── FAQ ──────────────────────────────────────────────────────────────── */
 .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(2rem, 1rem + 4vw, 5rem); }
-.faqList { border-top: 1px solid var(--line); }
+.faqList { border-top: 1px solid var(--line); interpolate-size: allow-keywords; }
+.faqList details::details-content { block-size: 0; overflow-y: clip; transition: block-size 340ms var(--ease-out), content-visibility 340ms allow-discrete; }
+.faqList details[open]::details-content { block-size: auto; }
 .faqList details { border-bottom: 1px solid var(--line); }
 .faqList summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.5rem; padding-block: 1rem; cursor: pointer; list-style: none; font-weight: 600; letter-spacing: -0.01em; }
 .faqList summary::-webkit-details-marker { display: none; }
 .faqList summary svg { flex-shrink: 0; color: var(--quiet); transition: transform 200ms var(--ease-out); }
 .faqList details[open] summary svg { transform: rotate(45deg); color: var(--orange); }
+.faqList details[open] p { animation: rise 420ms var(--ease-out) 40ms both; }
 .faqList details p { padding-bottom: 1.25rem; max-width: 62ch; color: var(--muted); font-size: 0.9375rem; line-height: 1.65; }
 @media (max-width: 900px) { .faq { grid-template-columns: minmax(0, 1fr); } }
 
@@ -374,8 +460,12 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
 .footBase { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: 0.8125rem; color: var(--quiet); }
 @media (max-width: 900px) { .footGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .footGrid > div:first-child { grid-column: 1 / -1; } }
 
+@media (prefers-reduced-motion: reduce) and (min-width: 761px) {
+  .stage { --turn: 1; }
+  .plane { transform: rotateX(9deg) rotateY(-3.5deg) rotateZ(-1.75deg); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .plane, .assistShot figure[data-active] { animation: none; }
+  .settle, .assistShot figure[data-active], .priceSwap, .faqList details[open] p, .verifyError { animation: none; }
   .landing *, .landing *::before { transition-duration: 0.01ms !important; }
 }
 
@@ -386,4 +476,4 @@ html:has(.landing) { background: #0a0a0b; color-scheme: dark; }
 .lecterPanel p b { color: var(--ink); font-weight: 600; }
 .lecterPanel ul { display: grid; gap: 0.375rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .lecterPanel li::before { content: "—"; margin-right: 0.5rem; color: var(--faint); }
-.verifyError { display: flex; align-items: center; gap: 0.375rem; flex-basis: 100%; font-size: 0.8125rem; color: #f87171; }
+.verifyError { animation: rise 240ms var(--ease-out); display: flex; align-items: center; gap: 0.375rem; flex-basis: 100%; font-size: 0.8125rem; color: #f87171; }

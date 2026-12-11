@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
+import { Reveal } from "@/components/motion/reveal";
 import s from "./landing.module.css";
 
 /** Same rule as /certificates/[code]: ten letters or digits. */
@@ -50,12 +51,14 @@ export function FinalCta() {
   return (
     <section aria-labelledby="final-title" className={s.final}>
       <div className={s.wrap}>
-        <h2 id="final-title" className={s.display}>Viết dòng code đầu&nbsp;tiên hôm&nbsp;nay.</h2>
-        <p className={s.lede}>Tạo tài khoản miễn phí, chọn một lộ trình và chạy bài đầu tiên ngay trong trình duyệt.</p>
-        <div className={s.heroActions}>
-          <Link href="/signup" className={s.primary}>Bắt đầu học miễn phí</Link>
-          <Link href="/roadmaps" className={s.quiet}>Xem lộ trình</Link>
-        </div>
+        <Reveal as="h2" variant="mask" id="final-title" className={s.display}>Viết dòng code đầu&nbsp;tiên hôm&nbsp;nay.</Reveal>
+        <Reveal delay={180}>
+          <p className={s.lede}>Tạo tài khoản miễn phí, chọn một lộ trình và chạy bài đầu tiên ngay trong trình duyệt.</p>
+          <div className={s.heroActions}>
+            <Link href="/signup" className={s.primary}>Bắt đầu học miễn phí</Link>
+            <Link href="/roadmaps" className={s.quiet}>Xem lộ trình</Link>
+          </div>
+        </Reveal>
         <VerifyCertificate />
       </div>
     </section>

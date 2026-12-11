@@ -1,4 +1,5 @@
 import { PlusIcon } from "@phosphor-icons/react/ssr";
+import { Reveal } from "@/components/motion/reveal";
 import s from "./landing.module.css";
 
 /** Every answer restates product behaviour that exists today (see PRODUCT.md). */
@@ -41,10 +42,10 @@ export function Faq() {
   return (
     <section id="hoi-dap" aria-labelledby="faq-title" className={s.section}>
       <div className={`${s.wrap} ${s.faq}`}>
-        <h2 id="faq-title" className={s.h2}>
+        <Reveal as="h2" variant="mask" id="faq-title" className={s.h2}>
           Câu hỏi thường gặp.
-        </h2>
-        <div className={s.faqList}>
+        </Reveal>
+        <Reveal variant="stagger" className={s.faqList}>
           {FAQ.map((item) => (
             <details key={item.q} name="landing-faq">
               <summary>
@@ -54,7 +55,7 @@ export function Faq() {
               <p>{item.a}</p>
             </details>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

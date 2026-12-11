@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CheckIcon, MinusIcon } from "@phosphor-icons/react/ssr";
 import type { BillingCycle, PlanCatalog, PlanOnSale } from "@codementor/types";
 import { annualSaving, formatVnd } from "@codementor/utils";
+import { Reveal } from "@/components/motion/reveal";
 import { CYCLE_LABEL, limitRows } from "@/features/workspace-billing/plan-presentation";
 import s from "./landing.module.css";
 
@@ -19,7 +20,8 @@ function actionFor(plan: PlanOnSale, cycle: BillingCycle): Action {
   return { kind: "link", href: `/workspace/billing/checkout?plan=${plan.id}&cycle=${cycle}`, label: `Chọn ${v.name}` };
 }
 
-function Price({ plan, cycle }: { plan: PlanOnSale; cycle: BillingCycle }) {
+/** `swapped` once the visitor has changed the cycle: only then does a new price animate in. */
+function Price({ plan, cycle, swapped }: { plan: PlanOnSale; cycle: BillingCycle; swapped: boolean }) {
   const v = plan.version;
   const free = v.monthlyPriceVnd === 0;
   const amount = cycle === "year" && !free ? v.annualPriceVnd : v.monthlyPriceVnd;
@@ -29,10 +31,10 @@ function Price({ plan, cycle }: { plan: PlanOnSale; cycle: BillingCycle }) {
       {amount === null ? (
         <strong>—</strong>
       ) : (
-        <>
+        <span key={swapped ? cycle : undefined} className={swapped && !free ? s.priceSwap : undefined}>
           <strong>{formatVnd(amount)}</strong>
           {!free && <small>/ {CYCLE_LABEL[cycle]}</small>}
-        </>
+        </span>
       )}
       {saving && <p>{formatVnd(saving.perMonth)} / tháng · tiết kiệm {saving.percent}%</p>}
     </div>
@@ -57,6 +59,7 @@ function ActionCell({ plan, cycle }: { plan: PlanOnSale; cycle: BillingCycle }) 
 /** `catalog === null` means the public plan endpoint could not be reached or has no plans. */
 export function Pricing({ catalog }: { catalog: PlanCatalog | null }) {
   const [cycle, setCycle] = useState<BillingCycle>("month");
+  const [swapped, setSwapped] = useState(false);
   const plans = catalog?.plans ?? [];
   const hasYear = plans.some((p) => p.version.annualPriceVnd !== null);
   const rows = plans.length ? limitRows(plans[0].version.entitlements).map((r) => ({ key: r.key, label: r.label })) : [];
@@ -68,19 +71,20 @@ export function Pricing({ catalog }: { catalog: PlanCatalog | null }) {
     <section id="bang-gia" aria-labelledby="pricing-title" className={s.section}>
       <div className={s.wrap}>
         <div className={s.headRow}>
-          <div className={s.head}>
+          <Reveal className={s.head}>
             <h2 id="pricing-title" className={s.h2}>
               Gói cho nhóm học.
             </h2>
             <p className={s.lede}>Học khóa học không cần gói. Gói chỉ áp dụng cho nhóm bạn làm Chủ nhóm.</p>
-          </div>
+          </Reveal>
           {hasYear && (
-            <fieldset className={s.cycle}>
+            // `data-cycle` slides the pill (CSS) under the chosen option; the labels never move.
+            <fieldset className={s.cycle} data-cycle={cycle}>
               <legend className="sr-only">Chu kỳ thanh toán</legend>
               {(["month", "year"] as const).map((option) => (
                 <label key={option}>
-                  <input type="radio" name="landing-cycle" checked={cycle === option} onChange={() => setCycle(option)} />
-                  Theo {CYCLE_LABEL[option]}
+                  <input type="radio" name="landing-cycle" checked={cycle === option} onChange={() => { setCycle(option); setSwapped(true); }} />
+                  <span>Theo {CYCLE_LABEL[option]}</span>
                 </label>
               ))}
             </fieldset>
@@ -96,7 +100,7 @@ export function Pricing({ catalog }: { catalog: PlanCatalog | null }) {
             <table className={s.priceTable}>
               <caption className="sr-only">So sánh các gói nhóm học, giá theo {CYCLE_LABEL[cycle]}</caption>
               <thead>
-                <tr>
+                <Reveal as="tr" variant="stagger" className={s.priceHead}>
                   <td />
                   {plans.map((plan) => (
                     <th key={plan.id} scope="col" data-recommended={plan.isRecommended || undefined}>
@@ -105,13 +109,13 @@ export function Pricing({ catalog }: { catalog: PlanCatalog | null }) {
                         {plan.isRecommended && <small>Đề xuất</small>}
                       </div>
                       <p className={s.planTagline}>{plan.version.tagline}</p>
-                      <Price plan={plan} cycle={cycle} />
+                      <Price plan={plan} cycle={cycle} swapped={swapped} />
                       <ActionCell plan={plan} cycle={cycle} />
                     </th>
                   ))}
-                </tr>
+                </Reveal>
               </thead>
-              <tbody>
+              <Reveal as="tbody" variant="fade" delay={360}>
                 {rows.map((row) => (
                   <tr key={row.key}>
                     <th scope="row">{row.label}</th>
@@ -142,10 +146,10 @@ export function Pricing({ catalog }: { catalog: PlanCatalog | null }) {
                     })}
                   </tr>
                 ))}
-              </tbody>
+              </Reveal>
             </table>
 
-            <div className={s.planStack}>
+            <Reveal variant="stagger" className={s.planStack}>
               {plans.map((plan) => (
                 <article key={plan.id} className={s.planCard} data-recommended={plan.isRecommended || undefined}>
                   <h3 className={s.planName}>
@@ -153,7 +157,7 @@ export function Pricing({ catalog }: { catalog: PlanCatalog | null }) {
                     {plan.isRecommended && <small>Đề xuất</small>}
                   </h3>
                   <p className={s.planTagline}>{plan.version.tagline}</p>
-                  <Price plan={plan} cycle={cycle} />
+                  <Price plan={plan} cycle={cycle} swapped={swapped} />
                   <dl>
                     {rows.map((row) => (
                       <div key={row.key}>
@@ -177,7 +181,7 @@ export function Pricing({ catalog }: { catalog: PlanCatalog | null }) {
                   <ActionCell plan={plan} cycle={cycle} />
                 </article>
               ))}
-            </div>
+            </Reveal>
 
             <div className={s.priceNote}>
               <span>

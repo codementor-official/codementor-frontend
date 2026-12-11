@@ -14,8 +14,9 @@ const RANGE_OPTIONS = [
 
 type ActivityRange = 7 | 28 | 56;
 
-/** The selected tab in orange (the shared control is ink; this page re-colours only its own). */
-export const ORANGE_TABS = '[&_[aria-selected=true]]:bg-primary-active [&_[aria-selected=true]]:text-on-ink';
+/** The selected tab in orange (the shared control is ink; this page re-colours only its own):
+ * the sliding indicator, and the selected label on it. */
+export const ORANGE_TABS = '[&_[data-tab-indicator]]:bg-primary-active [&_[aria-selected=true]]:text-on-ink';
 const ACTIVITY = {
   roadmap_enrolled: { label: 'Bắt đầu lộ trình', glyph: Roadmap },
   course_enrolled: { label: 'Bắt đầu khóa học', glyph: Course },
@@ -28,7 +29,9 @@ const ACTIVITY = {
 export function DashboardTrends({ data, onRetry }: { data: DashboardData; onRetry: () => void }) {
   const [range, setRange] = useState<ActivityRange>(28);
   const calendar = data.learning?.calendar;
-  const days = calendar?.days.slice(-range) ?? [];
+  // Memoised so a re-render with the same data hands the chart the same array: bars animate when
+  // the range or the data changes, never because something else on the page re-rendered.
+  const days = useMemo(() => calendar?.days.slice(-range) ?? [], [calendar, range]);
   const previousDays = calendar?.days.slice(-range * 2, -range) ?? [];
   const total = days.reduce((sum, day) => sum + day.count, 0);
   const previous = previousDays.reduce((sum, day) => sum + day.count, 0);
@@ -43,17 +46,20 @@ export function DashboardTrends({ data, onRetry }: { data: DashboardData; onRetr
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         {!calendar ? <div className="-m-4"><DashboardUnavailable what="biểu đồ hoạt động" onRetry={onRetry} /></div> : <>
           <p className="text-sm text-text-muted">
+              {/* A range switch shows another window, not a changed value: no count-up here. */}
               <strong className="font-semibold tabular-nums text-navy">{total}</strong> hoạt động
               {delta !== null && <> · <span className="tabular-nums text-navy">{delta >= 0 ? '+' : ''}{delta}</span> so với {range === 56 ? '8 tuần' : `${range} ngày`} trước</>}
               {' · '}<span className="tabular-nums text-navy">{active}/{days.length}</span> ngày có học
           </p>
           <div className="mt-4 h-40 min-w-0 xl:h-auto xl:min-h-56 xl:flex-1" role="img" aria-label={`Biểu đồ cột: ${total} hoạt động trong ${range} ngày, ${active} ngày có học`}>
-            <ResponsiveContainer width="100%" height="100%" minWidth={0}><BarChart data={days} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+            {/* Keyed on the range: a new window grows from the baseline instead of morphing bars by
+                index, which would draw 28-day values on 7-day dates for a moment. */}
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}><BarChart key={range} data={days} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--color-border-soft)" />
               <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} minTickGap={24} tickFormatter={(value: string) => `${value.slice(8)}/${value.slice(5, 7)}`} />
               <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={28} tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} />
-              <Tooltip cursor={{ fill: 'var(--color-border-soft)', radius: 6 }} contentStyle={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-navy)', fontSize: 12 }} labelFormatter={(label) => `Ngày ${String(label).split('-').reverse().join('/')}`} />
-              <Bar dataKey="count" name="Hoạt động" radius={[4, 4, 1, 1]} maxBarSize={16}>
+              <Tooltip animationDuration={160} animationEasing="ease-out" cursor={{ fill: 'var(--color-border-soft)', radius: 6 }} contentStyle={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-navy)', fontSize: 12 }} labelFormatter={(label) => `Ngày ${String(label).split('-').reverse().join('/')}`} />
+              <Bar dataKey="count" name="Hoạt động" radius={[4, 4, 1, 1]} maxBarSize={16} animationDuration={600} animationEasing="ease-out">
                 {/* Today is the deeper orange: the chart's "you are here". */}
                 {days.map((day, index) => <Cell key={day.date} fill={index === days.length - 1 ? 'var(--color-primary-active)' : 'var(--color-primary)'} fillOpacity={index === days.length - 1 ? 1 : 0.82} />)}
               </Bar>
