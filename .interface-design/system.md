@@ -134,6 +134,25 @@ Do not redraw any of these:
 - **KPI strip:** 14px icon, no stroke override.
 - **Input:** leading icon slot, 16px, `text-muted-foreground`.
 
+## Icons in motion
+
+Added 2026-12-11 with the motion system (`docs/MOTION_GUIDELINES.md`). Icons are not animated
+for their own sake. An icon moves only as part of its control's feedback:
+
+| Motion | Where | How |
+|---|---|---|
+| Spinning | Loading only (`CircleNotchIcon`) | `animate-spin`. Nothing else spins |
+| Arrow nudge | A trailing `ArrowRightIcon` or `CaretRightIcon` in a link or button | The `.nudge` class (app) or `.arrowLink svg` (landing): 3px toward the destination on hover or keyboard focus |
+| Plus to × | The FAQ disclosure glyph | Rotates 45° and takes the orange when its answer is open |
+| Drawn check | A confirmed success (`AnimatedCheck`, `components/motion/animated-check.tsx`) | The ring, then the tick, drawn with `stroke-dashoffset`. It uses the same 24-unit box and 1.5 stroke as the icon set |
+| Drawn glyph | The Codey station and the failing-test × on the landing's loop track | They appear when the drawing line reaches them |
+
+Rules:
+- A glyph's orange accent never animates on its own. It does not pulse, glow or fade in
+  separately from the outline.
+- With reduced motion, the nudge and the rotation are instant, and a drawn check appears
+  already finished.
+
 ## Checking icon work
 
 1. Look at the rendered page at 1280px and 375px, in light and dark, with real `.dark` on `<html>`. A theme switch transitions colours for about 200ms, so read computed colours after it settles. Every glyph's accent should read `rgb(234, 88, 12)` in light and `rgb(251, 146, 60)` in dark, idle or current.

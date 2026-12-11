@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { XIcon as X } from "@phosphor-icons/react/ssr";
+import { usePresence } from "./use-presence";
 
 const widthClasses = {
   sm: "max-w-md",
@@ -49,22 +50,25 @@ export function Modal({
   }, [open, onClose]);
 
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const presence = usePresence(open);
+  const closing = presence.closing;
 
-  if (!open || !mounted) return null;
+  if (!presence.mounted || !mounted) return null;
 
   // z-50 matches --z-modal. The --z-* tokens are documentation only — Tailwind doesn't
   // generate z utilities from them (onboarding-modal hardcodes the same value).
   return createPortal(
     <div
-      className="animate-overlay-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-fixed/55 p-4 sm:p-6"
+      className={`${closing ? "animate-backdrop-out" : "animate-backdrop-in"} fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-fixed/55 p-4 sm:p-6`}
       onClick={onClose}
+      inert={closing}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`animate-modal-in my-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-lg bg-card shadow-[0_24px_60px_rgba(0,0,0,0.3)] ${widthClasses[width]}`}
+        className={`${closing ? "animate-modal-out" : "animate-modal-in"} my-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-lg bg-card shadow-[0_24px_60px_rgba(0,0,0,0.3)] ${widthClasses[width]}`}
       >
         <div className="sticky top-0 z-10 flex shrink-0 items-start gap-4 border-b border-border bg-card px-4 py-3">
           <div className="min-w-0 flex-1">

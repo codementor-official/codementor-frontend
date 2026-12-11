@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { api } from '@/lib/api';
 import { useAuth } from '@/providers/auth-provider';
@@ -63,9 +64,11 @@ export function LearningDashboardScreen() {
   ].filter((item): item is string => Boolean(item));
   const status = [today, overdue > 0 ? `${overdue} bài nhóm quá hạn` : null].filter(Boolean).join(' · ');
 
+  // The three bands arrive in order once the data is in (DESIGN-SYSTEM.md → Motion, `animate-rise`).
+  const band = (index: number) => ({ className: 'animate-rise', style: { '--i': index } as CSSProperties });
   return <div className="min-w-0">
-    <DashboardHero greeting={greeting} today={status} action={primary} data={data} now={data.fetchedAt} timeZone={learning?.timezone} refreshing={refreshing} onRefresh={refreshAll} />
-    <div className={`mt-10 ${GRID}`}>
+    <div {...band(0)}><DashboardHero greeting={greeting} today={status} action={primary} data={data} now={data.fetchedAt} timeZone={learning?.timezone} refreshing={refreshing} onRefresh={refreshAll} /></div>
+    <div className={`mt-10 ${GRID} ${band(1).className}`} style={band(1).style}>
       <div className="min-w-0 xl:col-start-1">
         <div className="space-y-8">
           <DashboardPlanList plan={plan} now={data.fetchedAt} timeZone={learning?.timezone} unavailable={unavailable} onRetry={reload} />
@@ -82,7 +85,7 @@ export function LearningDashboardScreen() {
         <DashboardTrends data={data} onRetry={reload} />
       </div>
     </div>
-    <div className="mt-12 grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div className={`mt-12 grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_320px] ${band(2).className}`} style={band(2).style}>
       <div className="min-w-0"><DashboardRecommendations excludeHrefs={excludedHrefs} /></div>
       <div className="min-w-0 xl:pt-9"><DashboardSaved extras={extras.data} isLoading={extras.isLoading} onRetry={extras.reload} /></div>
     </div>

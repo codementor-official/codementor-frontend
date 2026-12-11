@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { Document, Group, Practice, Report, Tutor } from "@codementor/ui/icons";
+import { Parallax } from "@/components/motion/parallax";
+import { Reveal } from "@/components/motion/reveal";
 import s from "./landing.module.css";
 
 const CAPABILITIES = [
@@ -17,27 +19,29 @@ export function Groups() {
     <section id="nhom-hoc" aria-labelledby="groups-title" className={s.section}>
       <div className={s.wrap}>
         <div className={s.head}>
-          <h2 id="groups-title" className={s.h2}>
+          <Reveal as="h2" variant="mask" id="groups-title" className={s.h2}>
             Nhóm học&nbsp;tập vận&nbsp;hành như một&nbsp;lớp.
-          </h2>
+          </Reveal>
           <p className={s.lede}>Chủ nhóm giao bài, duyệt tài liệu và theo dõi tiến độ của cả nhóm.</p>
         </div>
         <div className={s.groups}>
-          <figure>
-            <div className={`${s.flatShot} ${s.groupShot}`}>
-              <Image
-                quality={90}
-                src="/landing/group-rows.webp"
-                width={1310}
-                height={1350}
-                sizes="(min-width: 1024px) 560px, 100vw"
-                alt="Tab Bài tập của một nhóm học tập: danh sách bài với độ khó, số người đã hoàn thành và hạn nộp."
-              />
-            </div>
-            <figcaption className={s.meta}>Tab Bài tập của một nhóm công khai trên CodeMentor.</figcaption>
-          </figure>
+          <Reveal as="figure" variant="fade">
+            <Parallax distance={40}>
+              <div className={`${s.flatShot} ${s.groupShot}`}>
+                <Image
+                  quality={90}
+                  src="/landing/group-rows.webp"
+                  width={1310}
+                  height={1350}
+                  sizes="(min-width: 1024px) 560px, 100vw"
+                  alt="Tab Bài tập của một nhóm học tập: danh sách bài với độ khó, số người đã hoàn thành và hạn nộp."
+                />
+              </div>
+              <figcaption className={s.meta}>Tab Bài tập của một nhóm công khai trên CodeMentor.</figcaption>
+            </Parallax>
+          </Reveal>
           <div>
-            <ul className={s.groupList}>
+            <Reveal as="ul" variant="stagger-x" delay={150} className={s.groupList}>
               {CAPABILITIES.map(({ Icon, title, text }) => (
                 <li key={title}>
                   <Icon aria-hidden />
@@ -47,7 +51,7 @@ export function Groups() {
                   </div>
                 </li>
               ))}
-            </ul>
+            </Reveal>
             <Link href="/workspace" className={s.arrowLink}>
               Tạo nhóm miễn phí <ArrowRightIcon aria-hidden className="size-4" />
             </Link>

@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { ArrowUpRightIcon as ArrowUpRight, CheckCircleIcon as CheckCircle2, EyeIcon as Eye, CircleNotchIcon as Loader2, PushPinIcon as Pin, PushPinSlashIcon as PinOff, TargetIcon as Target } from '@phosphor-icons/react/ssr';
 import { Coach } from "@codementor/ui/icons";
 import { SideDrawer, useToast } from '@codementor/ui';
+import { AnimatePresence, motion } from 'motion/react';
+import { AnimatedCheck } from '@/components/motion/animated-check';
+import { DURATION, EASE } from '@/components/motion/tokens';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { useAuth } from '@/providers/auth-provider';
@@ -22,6 +25,8 @@ export function DashboardCoach({ data, isLoading, error, reload, onDataChange }:
   const identity = useRef(user?.id);
   const [action, setAction] = useState<'generate' | 'apply' | 'unapply' | 'visibility' | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  /** Set once the server has confirmed an apply in this visit: only then does the check draw. */
+  const [justApplied, setJustApplied] = useState(false);
 
   useEffect(() => { identity.current = user?.id; }, [user?.id]);
 
@@ -33,6 +38,7 @@ export function DashboardCoach({ data, isLoading, error, reload, onDataChange }:
       const next = await run();
       if (identity.current !== userId) return;
       onDataChange(next);
+      setJustApplied(kind === 'apply');
       if (kind === 'apply') setDrawerOpen(false);
       toast.success(success);
     } catch (cause) {
@@ -62,6 +68,8 @@ export function DashboardCoach({ data, isLoading, error, reload, onDataChange }:
   const insight = data?.insight;
   const applied = Boolean(insight && data?.appliedAt);
   const firstStep = insight?.steps[0];
+  // One key per thing the card can show, so a change cross-fades instead of snapping.
+  const view = isLoading ? 'loading' : insight ? `insight:${data?.generatedAt ?? ''}:${applied}` : error ? 'error' : 'empty';
 
   if (!isLoading && data?.status === 'hidden') return <section aria-label="AI Coach" className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface shadow-raised px-5 py-4">
     <Coach className="size-4 shrink-0 text-navy" />
@@ -73,18 +81,25 @@ export function DashboardCoach({ data, isLoading, error, reload, onDataChange }:
     <section aria-labelledby="coach-title" className="rounded-2xl bg-surface shadow-raised p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <h2 id="coach-title" className="flex items-center gap-2 text-base font-semibold text-navy"><Coach className="size-[1.125rem]" />AI Coach</h2>
-        {insight && <span className="text-xs text-text-muted">{applied ? 'Đang áp dụng' : data?.stale ? 'Có dữ liệu mới' : 'Chưa áp dụng'}</span>}
+        {insight && <span key={`${applied}:${data?.stale}`} className="animate-panel-in flex items-center gap-1.5 text-xs text-text-muted">
+          {applied && <AnimatedCheck animate={justApplied} className="size-3.5 text-success" />}
+          {applied ? 'Đang áp dụng' : data?.stale ? 'Có dữ liệu mới' : 'Chưa áp dụng'}
+        </span>}
       </div>
-      {isLoading ? <div className="mt-4 space-y-2" aria-label="Đang tải AI Coach"><div className="h-3 w-4/5 animate-pulse rounded bg-border-soft" /><div className="h-3 w-3/5 animate-pulse rounded bg-border-soft" /></div> : insight ? <>
-        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-text">{insight.focus || insight.summary}</p>
-        {applied ? <p className="mt-3 text-xs text-text-muted">{insight.steps.length} bước đã nằm trong kế hoạch học, bước đầu là việc tiếp theo.</p>
-          : insight.steps.length > 0 && <ol className="mt-3 space-y-1">{insight.steps.slice(0, 3).map((step, index) => <li key={`${step.href}-${index}`}>
-          <Link href={step.href} className="-mx-2 flex min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-navy transition-colors duration-150 hover:bg-border-soft/70">
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-2xs font-semibold tabular-nums text-navy">{index + 1}</span>
-            <span className="truncate">{step.title}</span>
-          </Link>
-        </li>)}</ol>}
-      </> : <p className="mt-3 text-sm leading-relaxed text-text-muted">{error ? 'AI Coach tạm thời chưa kết nối được.' : 'Đọc mục tiêu, nội dung đang học và hoạt động gần đây của bạn, rồi đề xuất ba bước tiếp theo. Chỉ chạy khi bạn yêu cầu.'}</p>}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={view} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: DURATION.instant, ease: EASE.standard } }}>
+        {isLoading ? <div className="mt-4 space-y-2" aria-label="Đang tải AI Coach"><div className="h-3 w-4/5 animate-pulse rounded bg-border-soft" /><div className="h-3 w-3/5 animate-pulse rounded bg-border-soft" /></div> : insight ? <>
+          <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-text">{insight.focus || insight.summary}</p>
+          {applied ? <p className="mt-3 text-xs text-text-muted">{insight.steps.length} bước đã nằm trong kế hoạch học, bước đầu là việc tiếp theo.</p>
+            : insight.steps.length > 0 && <ol className="mt-3 space-y-1">{insight.steps.slice(0, 3).map((step, index) => <li key={`${step.href}-${index}`}>
+            <Link href={step.href} className="-mx-2 flex min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-navy transition-colors duration-150 hover:bg-border-soft/70">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-2xs font-semibold tabular-nums text-navy">{index + 1}</span>
+              <span className="truncate">{step.title}</span>
+            </Link>
+          </li>)}</ol>}
+        </> : <p className="mt-3 text-sm leading-relaxed text-text-muted">{error ? 'AI Coach tạm thời chưa kết nối được.' : 'Đọc mục tiêu, nội dung đang học và hoạt động gần đây của bạn, rồi đề xuất ba bước tiếp theo. Chỉ chạy khi bạn yêu cầu.'}</p>}
+        </motion.div>
+      </AnimatePresence>
       <Button size="sm" variant="outline" className="mt-4 w-full" disabled={isLoading} onClick={() => (error && !insight ? reload() : setDrawerOpen(true))}>
         {error && !insight ? 'Thử lại' : insight ? 'Mở kế hoạch' : 'Tạo phân tích'}{!error || insight ? <ArrowUpRight aria-hidden /> : null}
       </Button>

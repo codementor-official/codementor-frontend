@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { CoverImage } from '@codementor/ui';
 import { Article, Certificate, Group } from '@codementor/ui/icons';
@@ -19,7 +19,7 @@ function shortDate(value: string, timeZone?: string) {
 function Picture({ src, glyph: Glyph, sizes, className = '' }: { src: string | null | undefined; glyph: typeof Group; sizes: string; className?: string }) {
   const [failed, setFailed] = useState(false);
   return <span aria-hidden className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-primary-tint text-navy ${className}`}>
-    {src && !failed ? <CoverImage src={src} sizes={sizes} className="object-cover" onError={() => setFailed(true)} /> : <Glyph className="size-6" />}
+    {src && !failed ? <CoverImage src={src} sizes={sizes} className="media-zoom object-cover" onError={() => setFailed(true)} /> : <Glyph className="size-6" />}
   </span>;
 }
 
@@ -82,7 +82,7 @@ export function DashboardGroups({ extras, isLoading, onRetry, timeZone }: { extr
     </SectionHeading>
     {isLoading ? <div className="grid gap-5 md:grid-cols-3">{[0, 1, 2].map((index) => <div key={index} className="h-44 animate-pulse rounded-2xl bg-border-soft" />)}</div>
       : groups === null ? <div className="rounded-2xl bg-surface shadow-raised"><DashboardUnavailable what="nhóm học tập" onRetry={onRetry} /></div>
-      : <ul className="grid gap-5 md:grid-cols-3">{(groups ?? []).map((group) => <li key={group.id} className="min-w-0">
+      : <ul className="grid gap-5 md:grid-cols-3">{(groups ?? []).map((group, index) => <li key={group.id} className="animate-rise min-w-0" style={{ '--i': index } as CSSProperties}>
         <Link href={`/workspace/${group.slug}`} className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-raised transition-shadow duration-150 hover:ring-1 hover:ring-primary/35">
           <Picture src={group.coverUrl} glyph={Group} sizes="(min-width: 768px) 25vw, 100vw" className="aspect-[3/1] w-full border-b border-border-soft" />
           <span className="flex flex-1 flex-col gap-1 p-4">

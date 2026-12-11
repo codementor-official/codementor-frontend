@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { DotsSixVerticalIcon as GripVertical, XIcon as X } from "@phosphor-icons/react/ssr";
+import { usePresence } from "./use-presence";
 
 /** Hẹp hơn mức này thì trình soạn thảo trong drawer xuống dòng vỡ hết. */
 const MIN_WIDTH = 420;
@@ -92,11 +93,13 @@ export function SideDrawer({
     remember(pixels);
   };
 
-  if (!open) return null;
+  const { mounted, closing } = usePresence(open);
+  if (!mounted) return null;
   return (
     <div
-      className="animate-overlay-in fixed inset-0 z-50 flex justify-end bg-ink-fixed/50"
+      className={`${closing ? "animate-backdrop-out" : "animate-backdrop-in"} fixed inset-0 z-50 flex justify-end bg-ink-fixed/50`}
       onClick={onClose}
+      inert={closing}
     >
       <aside
         role="dialog"
@@ -106,7 +109,7 @@ export function SideDrawer({
         // `max-w-full` là thứ giữ cho drawer không tràn trên màn hẹp: bề rộng tính bằng
         // pixel ở trên, còn ở điện thoại thì nó bị chặn lại vừa khung.
         style={{ width: `${pixels}px` }}
-        className={`animate-drawer-in relative flex h-full max-w-full flex-col bg-card shadow-[0_24px_60px_rgba(0,0,0,0.3)] ${dragging ? "select-none" : ""}`}
+        className={`${closing ? "animate-drawer-out" : "animate-drawer-in"} relative flex h-full max-w-full flex-col bg-card shadow-[0_24px_60px_rgba(0,0,0,0.3)] ${dragging ? "select-none" : ""}`}
       >
         {/* Tay nắm ẩn ở màn hẹp: ở đó drawer đã chiếm trọn bề ngang, không còn gì để kéo. */}
         <div

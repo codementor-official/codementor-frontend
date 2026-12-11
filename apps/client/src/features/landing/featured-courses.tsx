@@ -5,6 +5,7 @@ import { formatVndPrice } from "@codementor/ui";
 import type { CourseSummary } from "@/types/catalogue";
 import { LEVEL_OPTIONS } from "@/lib/catalogue/level";
 import { FEATURED_COURSE_SLUGS, pickFeatured } from "./data";
+import { Reveal } from "@/components/motion/reveal";
 import s from "./landing.module.css";
 
 const levelLabel = (level: string) => LEVEL_OPTIONS.find((o) => o.value === level)?.label;
@@ -52,9 +53,9 @@ export function FeaturedCourses({ courses }: { courses: CourseSummary[] | null }
       <div className={s.wrap}>
         <div className={s.headRow}>
           <div className={s.head}>
-            <h2 id="courses-title" className={s.h2}>
+            <Reveal as="h2" variant="mask" id="courses-title" className={s.h2}>
               Khóa học do giảng viên biên soạn.
-            </h2>
+            </Reveal>
             {courses && courses.length > 0 && (
               <p className={s.lede}>
                 Từ chưa có nền tới nâng cao; {free} trên {courses.length} khóa học miễn phí.
@@ -74,11 +75,11 @@ export function FeaturedCourses({ courses }: { courses: CourseSummary[] | null }
         ) : picks.length === 0 ? (
           <p className={s.state}>Danh mục chưa có khóa học công khai.</p>
         ) : (
-          <ul className={s.courseList}>
+          <Reveal as="ul" variant="stagger" className={s.courseList}>
             {picks.map((course) => (
               <CourseRow key={course.id} course={course} />
             ))}
-          </ul>
+          </Reveal>
         )}
       </div>
     </section>

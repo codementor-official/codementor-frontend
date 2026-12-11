@@ -82,7 +82,8 @@ Redesigned 2026-12-11 ("action-first"). Screenshots before and after: `apps/clie
   page; the four running totals live in the hero.
 - Off the hero, progress ticks and chart bars are `primary`; today's bar and an overdue deadline
   are `primary-active`. The selected `SegmentedTabs` option is re-coloured to `primary-active` on
-  this page only (`ORANGE_TABS`), the shared control is unchanged.
+  this page only (`ORANGE_TABS`: the sliding indicator and the selected label), the shared
+  control is unchanged.
 - **Secondary sections** load apart from the plan (`loadDashboardExtras`), each failing on its
   own: certificates (earned, plus enrolments at ≥70% without one), study groups (3 cards with
   their cover and the unread total; hidden when the learner has none), saved articles beside the
@@ -94,7 +95,16 @@ Redesigned 2026-12-11 ("action-first"). Screenshots before and after: `apps/clie
   face for the moment (a question when the next action is overdue). Reduced motion shows one still
   frame.
 - **Tick track** (`TickTrack`) is the dashboard's progress: a row of tests filled as they pass,
-  in `primary`. A topic with 8 problems shows 8 ticks.
+  in `primary`. A topic with 8 problems shows 8 ticks. Newly filled ticks pass one after another
+  (`animate-tick-pass`), so a refresh animates only the tests that just passed.
+- **Motion** (2026-12-11, `docs/MOTION_GUIDELINES.md`): functional only, no scroll effects.
+  - The three bands rise in order after the skeleton (`animate-rise`).
+  - The totals count to their values (`AnimatedCounter`), and the week bars grow from the
+    baseline.
+  - The next-action bubble re-enters when the action changes.
+  - The plan list animates additions, removals and reordering (`AnimatePresence` + `layout`).
+  - The AI Coach card cross-fades between loading, insight and empty. Its "Đang áp dụng" status
+    draws a check only after the server confirms an apply.
 - **The plan is a ladder** (`DashboardPlanList`): group assignments, applied AI Coach steps, and
   courses or roadmaps in progress in one ordered list of nodes, each naming its kind. Assignments
   are deduplicated by id (several share one link), everything else by href.
@@ -115,10 +125,17 @@ Redesigned 2026-12-11 ("action-first"). Screenshots before and after: `apps/clie
 
 ## Interaction
 
-- Hover and focus are a **border or background delta**. Nothing else.
+- Hover and focus are a **border or background delta** on the hovered element. Nothing else.
 - Transition: `transition-colors duration-150`.
-- **No `translate`, no `scale`, no hover shadow.** Shadow is reserved for genuinely overlaid
-  content (dropdowns, modals).
+- **No `translate`, no `scale`, no hover shadow on the hovered element.** Shadow is reserved for
+  genuinely overlaid content (dropdowns, modals). Lint enforces it for `hover:` utilities.
+- Two child motions are allowed, because the card itself stays still (2026-12-11):
+  - `.media-zoom`: a cover eases to 1.04 inside its own clipped frame.
+  - `.nudge`: a trailing arrow leans 3px toward where the link goes.
+
+  Both also answer keyboard focus.
+- **Press** is the one scale: `Button` and the dashboard's primary action go to `scale(0.98)`
+  on `:active` and release on the same curve.
 ### Focus is handled once, in `globals.css`
 
 A base rule gives every `a[href]`, `button`, `summary`, `[role="button"]`, `[role="tab"]`,
@@ -331,29 +348,53 @@ Named layers, so a new component cannot pick a value that collides with an exist
 
 ## Motion
 
+Full reasoning, the primitives and the rules for adding motion are in
+`docs/MOTION_GUIDELINES.md`. The app shell's motion is **functional**: it confirms an action,
+explains a change or shows where something went. It never decorates, and it never reacts to
+scroll. That belongs to the landing page (`DESIGN.md` → Motion).
+
 | Token | Value | Use |
 |---|---|---|
-| `--duration-fast` | `120ms` | Hover colour/border delta |
-| `--duration-base` | `180ms` | Default — matches the sidebar width transition |
+| `--duration-fast` | `120ms` | Hover colour/border delta, press, arrow nudge |
+| `--duration-base` | `180ms` | Tab content swap, overlay exits |
+| `--duration-normal` | `240ms` | Route enter, sliding indicators, overlays, list moves |
+| `--duration-reveal` | `700ms` | Landing scroll reveal only |
+| `--stagger` / `--stagger-max` | `60ms` / `420ms` | Sibling stagger and its cap |
 | `--ease-standard` | `cubic-bezier(0.4, 0, 0.2, 1)` | Colour/border deltas and exits. No bounce, no elastic |
-| `--ease-out-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` | Arrivals only: overlays, panels, fills |
+| `--ease-out-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` | Arrivals: overlays, panels, fills, reveals |
 
-**Motion explains a state change; nothing animates on a page that is just sitting there.**
-Hover is still a colour/border delta (Interaction above) — never `box-shadow`, never a hover
-`scale` or lift, which lint enforces. Beyond hover, the vocabulary is closed:
+The same values exist for Motion in `apps/client/src/components/motion/tokens.ts`; change both
+together.
 
-| Utility | What it explains |
+**Motion explains a state change.** The vocabulary is closed:
+
+| Utility / primitive | What it explains |
 |---|---|
-| `animate-overlay-in` / `animate-modal-in` / `animate-drawer-in` / `animate-menu-in` | An overlay arrived (packages/ui) |
-| `animate-panel-in` | Tab content swapped in place — keyed on the tab so it plays once per switch |
+| `animate-backdrop-in` + `animate-modal-in` / `animate-drawer-in` / `animate-menu-in` | An overlay arrived (packages/ui). The backdrop fades its colour, never the panel's opacity |
+| `animate-backdrop-out` + `animate-modal-out` / `animate-drawer-out` / `animate-toast-out` | An overlay left. `usePresence` keeps it mounted and `inert` for the 180ms exit |
+| Sliding indicator (`SegmentedTabs`, `AppSidebar`) | Which tab or page is current. One background moves by transform; the item paints its own until measured |
+| Sidebar width transition | Collapse and expand. Icons keep a fixed inset; labels fade back in |
+| `animate-page-in` | A route arrived in the app shell: `(app)/template.tsx`, enter only, 240ms |
+| `animate-rise` | Blocks arriving with their data after a skeleton, in order (`--i`), at most 250ms in all |
+| `animate-panel-in` | Content swapped in place: a tab's panel, or the next-action bubble when the action changes |
 | `animate-progress-fill` | A progress bar's amount, filled from zero on mount (`ProgressBar` carries it) |
+| `animate-tick-pass` / `animate-grow-up` | A tick passing or a bar growing to its value, in turn |
+| `AnimatedCounter` | A total counting to its real value: once on load, then from the old value on change |
+| `AnimatePresence` + `layout` (plan list) | Items arriving, leaving or moving after AI Coach is applied or removed |
+| `AnimatedCheck` | A success the server confirmed |
 | `animate-fade-in-late` | A loader that is usually gone in <400ms stays invisible that long instead of flashing |
 | `animate-notification-in` | A realtime item was inserted at the top of a list |
-| `.lecter-applied` | **The one authored moment:** Lecter wrote into the author's form — a ring settles onto exactly the fields it touched, then fades |
+| `.lecter-applied` | The studio's authored moment: Lecter wrote into the author's form. A ring settles onto exactly the fields it touched, then fades |
 
-No page-load choreography, no scroll reveals, no staggered entrances. Every utility has a
-`prefers-reduced-motion` path: movement is removed, colour/opacity that carries meaning stays
-(the Lecter ring still fades, it just doesn't travel).
+The app shell has no scroll reveals, no parallax and no page-load choreography beyond the 250ms
+rise. Charts (recharts) animate when their data or range changes. Their input is memoised, so an
+unrelated re-render never replays them.
+
+Every utility has a `prefers-reduced-motion` path:
+- **Removed:** movement.
+- **Kept:** colour and opacity that carry meaning. The Lecter ring still fades, and a leaving
+  overlay fades instead of sliding.
+- **Counters** show their value at once.
 
 ## Difficulty badges
 

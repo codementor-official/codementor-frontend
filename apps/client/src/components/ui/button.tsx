@@ -17,7 +17,8 @@ const sizeClasses: Record<Size, string> = {
 };
 
 function buttonClasses(variant: Variant, size: Size, className: string) {
-  return `inline-flex items-center justify-center gap-2 rounded-md font-semibold [&_svg]:shrink-0 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`;
+  // Press is a 2% scale-in that releases on the same curve: feedback, not a hover lift.
+  return `inline-flex items-center justify-center gap-2 rounded-md font-semibold [&_svg]:shrink-0 transition-[color,background-color,border-color,opacity,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`;
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

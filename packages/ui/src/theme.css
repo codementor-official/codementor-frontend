@@ -107,6 +107,41 @@
     transform: translateX(100%);
   }
 }
+/* A backdrop fades its colour only, never its opacity: fading the whole overlay also faded the
+ * drawer or dialog inside it, and the page showed through the panel while it arrived. */
+@keyframes backdrop-in {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes backdrop-out {
+  to {
+    background-color: transparent;
+  }
+}
+/* Exits are shorter than arrivals and accelerate away (use-presence.ts holds them 180ms). */
+@keyframes overlay-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes modal-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+}
+@keyframes drawer-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
 
 /* Arrivals decelerate: fast start, long settle. */
 @utility animate-overlay-in {
@@ -117,6 +152,21 @@
 }
 @utility animate-drawer-in {
   animation: drawer-in-right 240ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+}
+@utility animate-backdrop-in {
+  animation: backdrop-in var(--duration-normal, 240ms) var(--ease-standard, cubic-bezier(0.4, 0, 0.2, 1));
+}
+@utility animate-backdrop-out {
+  animation: backdrop-out 180ms var(--ease-standard, cubic-bezier(0.4, 0, 0.2, 1)) forwards;
+}
+@utility animate-modal-out {
+  animation: modal-out 180ms var(--ease-standard, cubic-bezier(0.4, 0, 0.2, 1)) forwards;
+}
+@utility animate-drawer-out {
+  animation: drawer-out-right 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@utility animate-toast-out {
+  animation: toast-out 160ms var(--ease-standard, cubic-bezier(0.4, 0, 0.2, 1)) forwards;
 }
 
 /* State motion shared by all three applications (DESIGN-SYSTEM.md → Motion). Each explains a
@@ -155,7 +205,8 @@
   animation: fade-in var(--duration-base, 180ms) var(--ease-standard, cubic-bezier(0.4, 0, 0.2, 1)) 400ms both;
 }
 
-/* Reduced motion removes travel; the late loader keeps its opacity fade. */
+/* Reduced motion removes travel; the late loader keeps its opacity fade, and leaving overlays
+ * still fade out (they stay mounted for that time either way). */
 @media (prefers-reduced-motion: reduce) {
   .animate-overlay-in,
   .animate-modal-in,
@@ -163,5 +214,10 @@
   .animate-progress-fill,
   .animate-panel-in {
     animation: none;
+  }
+  .animate-modal-out,
+  .animate-drawer-out,
+  .animate-toast-out {
+    animation: overlay-out 180ms linear forwards;
   }
 }

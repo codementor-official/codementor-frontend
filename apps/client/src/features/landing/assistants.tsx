@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { ProhibitIcon } from "@phosphor-icons/react/ssr";
 import { Coach, Codey, Lecter, Tutor } from "@codementor/ui/icons";
+import { Reveal } from "@/components/motion/reveal";
 import s from "./landing.module.css";
 
 const ASSISTANTS = [
@@ -71,14 +72,14 @@ export function Assistants() {
   return (
     <section id="tro-ly" aria-labelledby="assist-title" className={s.section}>
       <div className={s.wrap}>
-        <div className={s.head}>
+        <Reveal className={s.head}>
           <h2 id="assist-title" className={s.h2}>
             Trợ&nbsp;lý chỉ&nbsp;hướng. <span>Phần viết&nbsp;code vẫn là của&nbsp;bạn.</span>
           </h2>
           <p className={s.lede}>Mỗi trợ lý làm một việc, ở đúng một chỗ, với một giới hạn rõ ràng.</p>
-        </div>
+        </Reveal>
         <div className={s.assist}>
-          <div role="tablist" aria-orientation="vertical" aria-label="Trợ lý AI của CodeMentor" className={s.tabs}>
+          <Reveal variant="stagger" role="tablist" aria-orientation="vertical" aria-label="Trợ lý AI của CodeMentor" className={s.tabs}>
             {ASSISTANTS.map((a, i) => (
               <button
                 key={a.id}
@@ -100,16 +101,18 @@ export function Assistants() {
                 </span>
                 <span className={s.tabWhere} id={`tab-where-${a.id}`}>{a.where}</span>
                 <span className={s.tabBody}>
-                  <span>{a.job}</span>
-                  <span className={s.never}>
-                    <ProhibitIcon aria-hidden className="size-4" />
-                    {a.never}
+                  <span className={s.tabBodyInner}>
+                    <span>{a.job}</span>
+                    <span className={s.never}>
+                      <ProhibitIcon aria-hidden className="size-4" />
+                      {a.never}
+                    </span>
                   </span>
                 </span>
               </button>
             ))}
-          </div>
-          <div className={s.assistShot}>
+          </Reveal>
+          <Reveal variant="scale" delay={150} className={s.assistShot}>
             {ASSISTANTS.map((a, i) => (
               <figure
                 key={a.id}
@@ -146,7 +149,7 @@ export function Assistants() {
                 )}
               </figure>
             ))}
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>
