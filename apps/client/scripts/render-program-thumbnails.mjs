@@ -108,13 +108,14 @@ const THUMBNAILS = {
 
   assistant: page(`<div class="stage" style="justify-content:center">
     <div class="win" style="width:820px">
-      <div class="bar">Trợ lý AI<span class="muted" style="margin-left:auto;font-size:16px;font-weight:500">Trả lời từ tài liệu khóa học</span></div>
+      <div class="bar">Trợ lý AI<span class="muted" style="margin-left:auto;font-size:16px;font-weight:500">Trả lời từ tài liệu nhóm học</span></div>
       <div style="padding:26px;display:flex;flex-direction:column;gap:18px">
-        <div style="align-self:flex-end;max-width:520px;background:#18181b;color:#fff;border-radius:16px 16px 4px 16px;padding:14px 18px;font-size:19px">Vì sao test 3 của em sai khi mảng rỗng?</div>
-        <div style="max-width:620px;background:#f3f4f6;border-radius:16px 16px 16px 4px;padding:16px 20px;font-size:19px;line-height:1.55">Với mảng rỗng, <span class="mono" style="font-size:17px">hi = 0</span> nên vòng lặp không chạy và hàm trả về <span class="mono" style="font-size:17px">lo = 0</span>. Hãy kiểm tra lại giá trị bạn in ra ở cuối hàm.</div>
-        <div style="display:flex;gap:10px"><span class="chip grey">Tìm kiếm nhị phân · Bài 3</span><span class="chip grey">Mảng và chỉ số</span></div>
+        <div style="align-self:flex-end;max-width:520px;background:#18181b;color:#fff;border-radius:16px 16px 4px 16px;padding:14px 18px;font-size:19px">Khi nào nên dùng BFS thay vì DFS?</div>
+        <div style="max-width:620px;background:#f3f4f6;border-radius:16px 16px 16px 4px;padding:16px 20px;font-size:19px;line-height:1.55">BFS duyệt theo từng lớp nên tìm được đường đi ít cạnh nhất trên đồ thị không trọng số [S1]. DFS đi hết một nhánh trước, hợp với bài cần thử mọi khả năng [S2].</div>
+        <div style="display:flex;flex-direction:column;gap:10px"><span style="font-size:15px;font-weight:600;color:#ea580c">Từ tài liệu của bạn</span>
+          <div style="display:flex;gap:10px"><span class="chip grey">[S1] Slide tuần 6 · Duyệt đồ thị</span><span class="chip grey">[S2] Bài giảng 7 · Quay lui</span></div></div>
       </div>
-      <div style="margin:0 26px 26px;height:56px;border:1px solid #e5e7eb;border-radius:12px;display:flex;align-items:center;padding:0 18px" class="faint"><span style="font-size:17px">Hỏi tiếp về bài này…</span></div>
+      <div style="margin:0 26px 26px;height:56px;border:1px solid #e5e7eb;border-radius:12px;display:flex;align-items:center;padding:0 18px" class="faint"><span style="font-size:17px">Bạn muốn hiểu gì trong tài liệu?</span></div>
     </div></div>`),
 };
 

@@ -7,7 +7,7 @@ const PROGRAMS = [
   { title: "Lộ trình", text: "Nhiều khóa xếp theo thứ tự, biết học gì trước và còn bao lâu.", href: "/roadmaps", image: "/programs/roadmaps.png" },
   { title: "Luyện tập", text: "Viết code ngay trong trình duyệt, chạy test thử rồi nộp để chấm.", href: "/practice", image: "/programs/practice.png" },
   { title: "Nhóm học tập", text: "Giảng viên giao bài có hạn nộp, theo dõi tiến độ cả lớp.", href: "/workspace", image: "/programs/groups.png" },
-  { title: "Trợ lý AI", text: "Hỏi về bài đang học, câu trả lời dựa trên tài liệu khóa học.", href: "/ai-tutor", image: "/programs/assistant.png" },
+  { title: "Trợ lý AI", text: "Hỏi về tài liệu của nhóm học, câu trả lời trích dẫn đúng đoạn nguồn.", href: "/ai-tutor", image: "/programs/assistant.png" },
 ];
 
 /**

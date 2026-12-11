@@ -29,7 +29,6 @@ export function LearningDashboardScreen() {
   const stats = data?.stats;
   const learning = data?.learning;
   const refreshAll = () => { reload(); coach.reload(); };
-  const displayName = user?.displayName || 'bạn';
   const direction = data?.preferences?.learningGoal
     ? `Hôm nay, hãy tiến thêm một bước tới mục tiêu “${data.preferences.learningGoal}”.`
     : 'Chọn một việc quan trọng, duy trì nhịp học và theo dõi tiến bộ của bạn.';
@@ -37,7 +36,7 @@ export function LearningDashboardScreen() {
   return <div className="min-w-0">
     <PageHeader
       icon={LayoutDashboard}
-      title={`Chào ${displayName}`}
+      title={user?.displayName ? `Chào ${user.displayName}, hôm nay bạn muốn học gì nào?` : 'Chào bạn, hôm nay muốn học gì nào?'}
       subtitle={direction}
       actions={<>
         <Button href="/profile?tab=personalization" size="sm" variant="outline" className="hidden sm:inline-flex">Mục tiêu và lịch học</Button>
