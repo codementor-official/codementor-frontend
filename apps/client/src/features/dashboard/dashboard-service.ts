@@ -23,3 +23,19 @@ export async function loadDashboard() {
 }
 
 export type DashboardData = Awaited<ReturnType<typeof loadDashboard>>;
+
+/**
+ * The secondary sections (certificates, study groups, saved articles). Loaded apart from the main
+ * dashboard so they never hold up the plan; each one fails on its own to `null`.
+ */
+export async function loadDashboardExtras() {
+  const [certificates, groups, groupSummary, savedArticles] = await Promise.all([
+    section(api.certificates.mine),
+    section(() => api.workspaces.list({ scope: 'mine', limit: 3 })),
+    section(api.workspaces.summary),
+    section(() => api.account.bookmarks({ type: 'POST', sort: 'newest', limit: 3 })),
+  ]);
+  return { certificates, groups: groups?.items ?? (groups === null ? null : []), groupSummary, savedArticles: savedArticles?.items ?? (savedArticles === null ? null : []) };
+}
+
+export type DashboardExtras = Awaited<ReturnType<typeof loadDashboardExtras>>;

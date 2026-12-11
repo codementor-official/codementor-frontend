@@ -60,6 +60,59 @@ Rules:
   to put widgets that had nowhere else to go.
 - Any widget appearing on two pages is extracted once and reused — never re-marked-up.
 
+## Dashboard (`/dashboard`) — the one page with its own top
+
+Redesigned 2026-12-11 ("action-first"). Screenshots before and after: `apps/client/design/dashboard/`.
+
+- **The page has no `PageHeader`.** Its top is `DashboardHero`, which renders the page's only `<h1>`
+  (the greeting). This is a deliberate exception to "Page shell": the greeting, Codey and the next
+  action are one unit. The loading skeleton has the hero's shape; the error state falls back to
+  `PageHeader`.
+- **Surfaces are raised, not outlined.** Every dashboard card is `bg-surface shadow-raised`: a
+  hairline ring plus a soft drop (`--shadow-raised`, defined for light and dark) instead of a hard
+  `border-border`. Dividers inside a card are `border-border-soft`. Link cards answer hover with
+  an orange ring (`hover:ring-1 hover:ring-primary/35`); rows answer with `hover:bg-border-soft/70`,
+  because `bg-bg` is white in light mode and a `hover:bg-bg` row on a white card shows nothing.
+  In dark, Codey's bubble steps up to `bg-border-soft` so it does not vanish into the hero.
+- **Hero = a plain surface.** `bg-surface shadow-raised`, navy text. A full
+  `#FD6E01` fill, an `ink-fixed` console and a `primary-tint` cream wash were all tried on
+  2026-12-11 and rejected by the user (glaring, heavy, then "màu trắng thôi"). Orange on the hero
+  is only the one button (`bg-primary-active text-on-ink`, 5.2:1), the active days and the
+  progress ticks. Codey speaks from a bordered, lifted bubble. There is no `StatStrip` on this
+  page; the four running totals live in the hero.
+- Off the hero, progress ticks and chart bars are `primary`; today's bar and an overdue deadline
+  are `primary-active`. The selected `SegmentedTabs` option is re-coloured to `primary-active` on
+  this page only (`ORANGE_TABS`), the shared control is unchanged.
+- **Secondary sections** load apart from the plan (`loadDashboardExtras`), each failing on its
+  own: certificates (earned, plus enrolments at ≥70% without one), study groups (3 cards with
+  their cover and the unread total; hidden when the learner has none), saved articles beside the
+  suggestions.
+- **Codey's opening line** follows the learner's clock and today's activity (`codeyGreeting`):
+  praise if they already studied, a streak nudge after 18:00 if not, a sleepy face after 22:00.
+- **Codey greets the learner** (user decision 2026-12-11): the sprite plays as a loop like a GIF
+  (`.codey-greet` + `.codey-bob` in `globals.css`), zoomed into its cell. `--codey-mood` picks the
+  face for the moment (a question when the next action is overdue). Reduced motion shows one still
+  frame.
+- **Tick track** (`TickTrack`) is the dashboard's progress: a row of tests filled as they pass,
+  in `primary`. A topic with 8 problems shows 8 ticks.
+- **The plan is a ladder** (`DashboardPlanList`): group assignments, applied AI Coach steps, and
+  courses or roadmaps in progress in one ordered list of nodes, each naming its kind. Assignments
+  are deduplicated by id (several share one link), everything else by href.
+- Below the hero, at ≥1280px: main column (plan, study groups, then activity) and a 320px rail
+  (AI Coach, certificates, practice topics, recent milestones). `grid-rows-[auto_1fr]` keeps the rail's extra height out of
+  the first row, and the chart grows to `h-64` there so both columns end together. Stacked, the
+  rail sits between the plan and the activity.
+- Every plan item and the next action show a 16:9 picture (`ActionThumb`): the item's own cover,
+  else the catalogue's default for its kind (`lib/cover-fallback.ts`: roadmaps by field,
+  `course-fallback.svg`, and `exercise-fallback.svg` for code exercises and group assignments,
+  drawn 2026-12-11 in the same unDraw palette). AI Coach steps take the default of what they link
+  to. Suggestions are cards with a 16:9 banner: courses are looked up in the catalogue for their
+  own cover (as on /explore), roadmaps take the field illustration, exercises the exercise one.
+- The four hero totals carry a still pose of Codey on a `bg-primary-tint` tile (at the laptop,
+  reading, celebrating, on a rocket) instead of icons, which the user found plain. Each sprite
+  cell places Codey differently, so `POSE_OFFSET` re-centres every pose. Milestones keep
+  the plain glyph.
+
 ## Interaction
 
 - Hover and focus are a **border or background delta**. Nothing else.

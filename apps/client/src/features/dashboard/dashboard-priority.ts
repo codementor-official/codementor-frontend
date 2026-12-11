@@ -11,6 +11,16 @@ export interface DashboardAction {
   cta: string;
   progress?: number;
   status?: string;
+  /** Set for group assignments; drives the deadline text and its colour. */
+  dueAt?: string | null;
+  overdue?: boolean;
+  /** One short fact for a list row ("2/5 bài học", "Bước 2"); `reason` stays the full sentence. */
+  meta?: string;
+  paused?: boolean;
+  /** The course's or roadmap's own cover image, when it has one. */
+  cover?: string | null;
+  /** A roadmap's field, to pick its default cover when it has none. */
+  field?: string;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -25,18 +35,20 @@ function assignmentAction(data: DashboardData, index = 0): DashboardAction | nul
     kind: 'assignment',
     title: assignment.exerciseTitle,
     href: `/workspace/${assignment.workspaceSlug}?tab=exercises`,
-    label: overdue ? 'Bài nhóm đã quá hạn' : 'Bài tập nhóm',
+    label: 'Bài tập nhóm',
     reason: overdue
-      ? `${assignment.workspaceName} · Kiểm tra khả năng nộp muộn ngay.`
+      ? `${assignment.workspaceName} · Đã quá hạn, kiểm tra xem nhóm có nhận nộp muộn không.`
       : `${assignment.workspaceName} · ${assignment.dueAt ? 'Ưu tiên theo hạn nộp.' : 'Bài đang chờ bạn xử lý.'}`,
     cta: 'Mở bài tập',
-    // Nhãn đã nói "quá hạn"; thêm pill "Quá hạn" cạnh nó chỉ lặp lại.
-    status: overdue ? undefined : assignment.status === 'inprogress' ? 'Đang làm' : 'Chưa làm',
+    status: assignment.status === 'inprogress' ? 'Đang làm' : 'Chưa làm',
+    dueAt: assignment.dueAt,
+    overdue,
+    meta: assignment.workspaceName,
   };
 }
 
-function newestLearningAction(data: DashboardData): DashboardAction | null {
-  const items = [
+function learningActions(data: DashboardData): (DashboardAction & { date: string })[] {
+  return [
     ...(data.learning?.courses ?? [])
       .filter((item) => item.status === 'active' || item.status === 'paused')
       .map((item) => ({
@@ -44,10 +56,15 @@ function newestLearningAction(data: DashboardData): DashboardAction | null {
         kind: 'course' as const,
         title: item.title,
         href: `/courses/${item.courseId}`,
-        label: 'Bài học đang dở',
-        reason: `Đã hoàn thành ${Math.round(item.progressPercent)}%. Tiếp tục từ tiến độ đã lưu.`,
-        cta: 'Tiếp tục học',
+        label: item.progressPercent > 0 ? 'Khóa học đang học' : 'Khóa học mới ghi danh',
+        reason: item.progressPercent > 0
+          ? `Đã xong ${item.completedLessons}/${item.totalLessons} bài học. Tiếp tục từ tiến độ đã lưu.`
+          : 'Bạn chưa học bài nào. Bắt đầu từ bài đầu tiên.',
+        cta: item.progressPercent > 0 ? 'Tiếp tục học' : 'Bắt đầu học',
         progress: item.progressPercent,
+        meta: `${item.completedLessons}/${item.totalLessons} bài học`,
+        paused: item.status === 'paused',
+        cover: item.coverImageUrl,
         date: item.lastActivityAt ?? item.startedAt,
       })),
     ...(data.learning?.roadmaps ?? [])
@@ -58,34 +75,39 @@ function newestLearningAction(data: DashboardData): DashboardAction | null {
         title: item.title,
         href: `/roadmaps/${item.roadmapId}`,
         label: 'Lộ trình đang học',
-        reason: `Đã hoàn thành ${Math.round(item.progressPercent)}%. Tiếp tục theo lộ trình của bạn.`,
+        reason: `Đã xong ${item.completedCourses}/${item.totalCourses} khóa. Tiếp tục theo lộ trình của bạn.`,
         cta: 'Tiếp tục lộ trình',
         progress: item.progressPercent,
+        meta: `${item.completedCourses}/${item.totalCourses} khóa học`,
+        paused: item.status === 'paused',
+        cover: item.coverImageUrl,
+        field: item.field,
         date: item.lastActivityAt ?? item.startedAt,
       })),
-  ];
-  const selected = items.sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+  ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+}
+
+function newestLearningAction(data: DashboardData): DashboardAction | null {
+  const selected = learningActions(data)[0];
   if (!selected) return null;
   const { date, ...action } = selected;
   return data.fetchedAt - Date.parse(date) > 7 * DAY
-    ? { ...action, reason: `Quay lại bằng một bước ngắn. Tiến độ ${Math.round(action.progress)}% của bạn vẫn được lưu.` }
+    ? { ...action, reason: `Quay lại bằng một bước ngắn. Tiến độ ${Math.round(action.progress ?? 0)}% của bạn vẫn được lưu.` }
     : action;
 }
 
-function appliedCoachAction(coach: DashboardInsight | null): DashboardAction | null {
-  const step = coach?.appliedAt ? coach.insight?.steps[0] : null;
-  return step
-    ? {
-        id: `coach:${step.href}`,
-        kind: 'coach',
-        title: step.title,
-        href: step.href,
-        label: 'Đã thêm từ AI Coach',
-        reason: step.task,
-        cta: 'Mở nội dung',
-        status: 'Trong kế hoạch',
-      }
-    : null;
+function coachSteps(coach: DashboardInsight | null): DashboardAction[] {
+  if (!coach?.appliedAt) return [];
+  return (coach.insight?.steps ?? []).map((step, index) => ({
+    id: `coach:${index}:${step.href}`,
+    kind: 'coach' as const,
+    title: step.title,
+    href: step.href,
+    label: 'Từ kế hoạch AI Coach',
+    reason: index === 0 ? step.task : step.reason,
+    cta: 'Mở nội dung',
+    meta: `Bước ${index + 1}`,
+  }));
 }
 
 export function selectPrimaryAction(
@@ -97,7 +119,7 @@ export function selectPrimaryAction(
   const urgent = due !== null && due - data.fetchedAt <= DAY;
   if (urgent) return assignmentAction(data) as DashboardAction;
   return (
-    appliedCoachAction(coach) ??
+    coachSteps(coach)[0] ??
     newestLearningAction(data) ??
     assignmentAction(data) ??
     (!data.preferences?.learningGoal
@@ -107,7 +129,7 @@ export function selectPrimaryAction(
           title: 'Thiết lập mục tiêu học tập của bạn',
           href: '/profile?tab=personalization',
           label: 'Bước khởi đầu',
-          reason: 'Chọn mục tiêu và lịch phù hợp để Dashboard sắp xếp nội dung có ích hơn.',
+          reason: 'Chọn mục tiêu và lịch học để Tổng quan sắp xếp nội dung đúng với bạn.',
           cta: 'Thiết lập mục tiêu',
         }
       : {
@@ -122,45 +144,48 @@ export function selectPrimaryAction(
   );
 }
 
-export function selectTodayPlan(
+export interface DashboardPlan {
+  assignments: DashboardAction[];
+  coach: DashboardAction[];
+  learning: DashboardAction[];
+}
+
+/**
+ * Everything the learner could do after the primary action, grouped by where it came from.
+ * Each item appears once on the page: the primary action wins, then the groups in order.
+ */
+export function selectPlan(
   data: DashboardData,
   coach: DashboardInsight | null,
   primary: DashboardAction,
-): DashboardAction[] {
-  const urgentAssignments: DashboardAction[] = [];
-  const otherAssignments: DashboardAction[] = [];
-  for (let index = 0; index < (data.assignments?.length ?? 0); index += 1) {
-    const action = assignmentAction(data, index);
-    const dueAt = data.assignments?.[index]?.dueAt;
-    const due = dueAt ? Date.parse(dueAt) : null;
-    if (action) (due !== null && due - data.fetchedAt <= DAY ? urgentAssignments : otherAssignments).push(action);
-  }
-  const coachSteps: DashboardAction[] = [];
-  if (coach?.appliedAt) {
-    for (const [index, step] of (coach.insight?.steps ?? []).entries()) {
-      coachSteps.push({
-        id: `coach:${index}:${step.href}`,
-        kind: 'coach',
-        title: step.title,
-        href: step.href,
-        label: 'Kế hoạch AI Coach',
-        reason: step.reason,
-        cta: 'Mở',
-        status: 'Đã thêm',
-      });
-    }
-  }
-  const learning = newestLearningAction(data);
-  const candidates = [
-    ...urgentAssignments,
-    ...coachSteps,
-    ...otherAssignments,
-    ...(learning ? [learning] : []),
-  ];
-  const seen = new Set([primary.href]);
-  return candidates.filter((item) => {
-    if (seen.has(item.href)) return false;
-    seen.add(item.href);
+  perGroup = 3,
+): DashboardPlan {
+  // Assignments of one group share a link (the group's exercise tab), so they are told apart by id.
+  const key = (item: DashboardAction) => (item.kind === 'assignment' ? `assignment:${item.id}` : item.href);
+  const seen = new Set([key(primary)]);
+  const take = (items: DashboardAction[]) => items.filter((item) => {
+    if (seen.has(key(item))) return false;
+    seen.add(key(item));
     return true;
-  }).slice(0, 3);
+  }).slice(0, perGroup);
+  const assignments = Array.from({ length: data.assignments?.length ?? 0 }, (_, index) => assignmentAction(data, index))
+    .filter((item): item is DashboardAction => item !== null);
+  return {
+    assignments: take(assignments),
+    coach: take(coachSteps(coach)),
+    learning: take(learningActions(data)),
+  };
+}
+
+/** Days until (positive) or since (negative) a deadline, counted in calendar days of `timeZone`. */
+export function dueLabel(dueAt: string, now: number, timeZone?: string): { text: string; overdue: boolean; soon: boolean } {
+  const due = Date.parse(dueAt);
+  const day = (value: number) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
+  const diff = Math.round((Date.parse(day(due)) - Date.parse(day(now))) / DAY);
+  const time = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(due));
+  const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', timeZone }).format(new Date(due));
+  if (due < now) return { text: diff === 0 ? `Quá hạn lúc ${time}` : `Quá hạn ${-diff} ngày`, overdue: true, soon: false };
+  if (diff === 0) return { text: `Hạn hôm nay ${time}`, overdue: false, soon: true };
+  if (diff === 1) return { text: `Hạn ngày mai ${time}`, overdue: false, soon: true };
+  return { text: `Hạn ${date}`, overdue: false, soon: diff <= 3 };
 }
