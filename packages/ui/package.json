@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./icons": "./src/icons.tsx",
     "./styles.css": "./src/styles.css",
     "./rich-text.css": "./src/rich-text.css",
     "./theme.css": "./src/theme.css"

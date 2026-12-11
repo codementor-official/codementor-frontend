@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
       // per environment, so allow AWS image hosts without coupling UI code to one bucket.
       { protocol: "https", hostname: "**.amazonaws.com" },
     ],
+    // 90 is for the landing page's product screenshots, where UI text must stay crisp.
+    qualities: [75, 90],
   },
 };
 

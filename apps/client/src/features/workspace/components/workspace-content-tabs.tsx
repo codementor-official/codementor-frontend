@@ -15,11 +15,11 @@ import {
   CircleNotchIcon as Loader2,
   PlusIcon as Plus,
   ArrowCounterClockwiseIcon as RotateCcw,
-  SparkleIcon as Sparkles,
   TrashIcon as Trash2,
   UploadSimpleIcon as Upload,
   UsersIcon as Users,
   XIcon as X,
+  PencilSimpleLineIcon as PencilLine
 } from "@phosphor-icons/react/ssr";
 import { CharCount, FieldError, fieldA11y, ReasonField, Select, useFieldErrors, useToast, useUrlState } from "@codementor/ui";
 import { collectAllPages, csvDateTime, integer, length, reason as reasonRule, search as searchRule, toNumber } from "@codementor/utils";
@@ -1027,7 +1027,7 @@ export function WorkspaceExercisesTab({
                 size="sm"
                 href={`/workspace/${encodeURIComponent(detail.slug)}/exercises/new`}
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Plus aria-hidden="true" />
                 Tạo bài mới
               </Button>
             )}
@@ -1682,7 +1682,7 @@ function ExerciseDetailDialog({
                 variant="outline"
                 onClick={() => onOpenStudio(data)}
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <PencilLine aria-hidden="true" />
                 Mở Studio
               </Button>
             )}

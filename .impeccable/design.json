@@ -1,0 +1,497 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T10:51:32.774194+00:00",
+  "title": "Design System: CodeMentor",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#0A0A0B",
+        "tonalRamp": [
+          "#0A0A0B",
+          "#141416",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#A1A1AA",
+          "#D4D4D8",
+          "#F4F4F5"
+        ]
+      },
+      "ground-raised": {
+        "role": "neutral",
+        "displayName": "Ground Raised",
+        "canonical": "#0F0F11",
+        "tonalRamp": [
+          "#0A0A0B",
+          "#141416",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#A1A1AA",
+          "#D4D4D8",
+          "#F4F4F5"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#141416",
+        "tonalRamp": [
+          "#0A0A0B",
+          "#141416",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#A1A1AA",
+          "#D4D4D8",
+          "#F4F4F5"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgb(255 255 255 / 0.08)"
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "rgb(255 255 255 / 0.14)"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#F4F4F5",
+        "tonalRamp": [
+          "#0A0A0B",
+          "#141416",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#A1A1AA",
+          "#D4D4D8",
+          "#F4F4F5"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#A1A1AA",
+        "tonalRamp": [
+          "#0A0A0B",
+          "#141416",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#A1A1AA",
+          "#D4D4D8",
+          "#F4F4F5"
+        ]
+      },
+      "quiet": {
+        "role": "neutral",
+        "displayName": "Quiet",
+        "canonical": "#8B8B94",
+        "tonalRamp": [
+          "#0A0A0B",
+          "#141416",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#A1A1AA",
+          "#D4D4D8",
+          "#F4F4F5"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint",
+        "canonical": "#71717A",
+        "tonalRamp": [
+          "#0A0A0B",
+          "#141416",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#A1A1AA",
+          "#D4D4D8",
+          "#F4F4F5"
+        ]
+      },
+      "mentor-orange": {
+        "role": "primary",
+        "displayName": "Mentor Orange",
+        "canonical": "#FD6E01",
+        "tonalRamp": [
+          "#3B1A03",
+          "#6B2E04",
+          "#9A3C06",
+          "#C2410C",
+          "#EA580C",
+          "#FD6E01",
+          "#FDAA70",
+          "#FFE8D6"
+        ]
+      },
+      "mentor-orange-hover": {
+        "role": "primary",
+        "displayName": "Mentor Orange Hover",
+        "canonical": "#EA580C",
+        "tonalRamp": [
+          "#3B1A03",
+          "#6B2E04",
+          "#9A3C06",
+          "#C2410C",
+          "#EA580C",
+          "#FD6E01",
+          "#FDAA70",
+          "#FFE8D6"
+        ]
+      },
+      "mentor-orange-deep": {
+        "role": "primary",
+        "displayName": "Mentor Orange Deep",
+        "canonical": "#C2410C",
+        "tonalRamp": [
+          "#3B1A03",
+          "#6B2E04",
+          "#9A3C06",
+          "#C2410C",
+          "#EA580C",
+          "#FD6E01",
+          "#FDAA70",
+          "#FFE8D6"
+        ]
+      },
+      "orange-wash": {
+        "role": "primary",
+        "displayName": "Orange Wash",
+        "canonical": "rgb(253 110 1 / 0.1)"
+      },
+      "fail-tint": {
+        "role": "primary",
+        "displayName": "Fail Tint",
+        "canonical": "#1C120B"
+      },
+      "error": {
+        "role": "status",
+        "displayName": "Error",
+        "canonical": "#F87171"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero and closing headlines; line-height never below 1.1."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings, optionally with a Quiet second clause."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Assistant names, FAQ questions; course names and loop steps at 1rem."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "The paragraph under a display or headline, in Muted."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text on the brand surfaces."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Descriptions, verdict rows, list detail."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Button and arrow-link labels."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Captions, provenance lines, course footers, plan notes."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Certificate code input and codes."
+      },
+      "plan-name": {
+        "displayName": "Plan Name",
+        "purpose": "Plan names in the pricing table head; its recommended label is 0.8125rem orange."
+      },
+      "price": {
+        "displayName": "Price",
+        "purpose": "Plan prices in the pricing table head, tabular figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "showcase",
+        "value": "0 0 0 1px rgb(0 0 0 / 0.6), 0 40px 120px -40px rgb(0 0 0 / 0.9)",
+        "purpose": "The angled hero capture."
+      },
+      {
+        "name": "top-highlight",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.14)",
+        "purpose": "1px light edge on the angled capture (pseudo-element)."
+      },
+      {
+        "name": "flat-capture",
+        "value": "0 30px 80px -40px rgb(0 0 0 / 0.9)",
+        "purpose": "Straight-on captures."
+      },
+      {
+        "name": "menu",
+        "value": "0 24px 48px -12px rgb(0 0 0 / 0.6)",
+        "purpose": "Mobile menu panel."
+      },
+      {
+        "name": "recommended-rule",
+        "value": "inset 0 2px 0 #FD6E01",
+        "purpose": "Recommended plan's top rule on its table head cell."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Every transition and keyframe on the brand surfaces."
+      },
+      {
+        "name": "state",
+        "value": "150ms",
+        "purpose": "Colour, border and background changes on hover."
+      },
+      {
+        "name": "press",
+        "value": "120ms",
+        "purpose": "Button 1px press nudge."
+      },
+      {
+        "name": "disclosure",
+        "value": "200ms",
+        "purpose": "FAQ glyph rotation, tab background."
+      },
+      {
+        "name": "panel-swap",
+        "value": "swap 260ms: opacity 0, translateY(6px) to rest",
+        "purpose": "Assistant capture swap when a tab is chosen."
+      },
+      {
+        "name": "settle",
+        "value": "settle 1400ms: from opacity 0, rotateX(38deg) rotateY(-16deg) rotateZ(-8deg) translate3d(0, 12%, 0)",
+        "purpose": "The one authored moment: the hero showcase settling into its angle."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce -> animations none, transitions 0.01ms",
+        "purpose": "Reduced-motion path."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "header-compact",
+        "value": "359px"
+      },
+      {
+        "name": "hero-small-phone",
+        "value": "360px"
+      },
+      {
+        "name": "hero-actions-stack",
+        "value": "520px"
+      },
+      {
+        "name": "course-row-compact",
+        "value": "560px"
+      },
+      {
+        "name": "verdicts-stack",
+        "value": "600px"
+      },
+      {
+        "name": "showcase-mobile",
+        "value": "760px"
+      },
+      {
+        "name": "collapse",
+        "value": "900px"
+      },
+      {
+        "name": "nav-menu",
+        "value": "1080px"
+      }
+    ],
+    "showcase": {
+      "stage": {
+        "perspective": "2400px",
+        "perspectiveOrigin": "50% 0%",
+        "clipPath": "inset(-50vh -100vw 0 -100vw)",
+        "height": "clamp(20rem, 8rem + 38vw, 42rem)",
+        "overlay": ".stage::after inset auto -100vw -2px, height 48%"
+      },
+      "plane": {
+        "transformOrigin": "0 0",
+        "transform": "rotateX(30deg) rotateY(-12deg) rotateZ(-6deg) translate3d(0, 6%, 0)",
+        "mask": "linear-gradient(to bottom, #000 56%, transparent 92%)",
+        "width": "min(1120px, 100vw)",
+        "capture": "hero-run.webp 2142x1270 (editor, results, Codey)"
+      },
+      "mobile": {
+        "maxWidth": "760px",
+        "perspective": "1400px",
+        "left": "var(--gutter)",
+        "width": "165vw",
+        "transform": "rotateX(14deg) rotateY(-8deg) rotateZ(-3deg) translate3d(0, 2%, 0)"
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action; orange fill with a ground-coloured label.",
+      "html": "<button class=\"ds-btn-primary\">Bắt đầu học miễn phí</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0 1.25rem;border:0;border-radius:8px;background:#FD6E01;color:#0A0A0B;font:600 0.9375rem/1 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1),transform 120ms cubic-bezier(0.16,1,0.3,1)}.ds-btn-primary:hover{background:#EA580C}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid #FD6E01;outline-offset:3px}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary action with a hairline border.",
+      "html": "<button class=\"ds-btn-quiet\">Xem lộ trình</button>",
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.25rem;border-radius:8px;border:1px solid rgb(255 255 255 / 0.14);background:rgb(255 255 255 / 0.02);color:#F4F4F5;font:600 0.9375rem/1 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;transition:background-color 150ms,border-color 150ms}.ds-btn-quiet:hover{border-color:rgb(255 255 255 / 0.28);background:rgb(255 255 255 / 0.05)}.ds-btn-quiet:active{transform:translateY(1px)}.ds-btn-quiet:focus-visible{outline:2px solid #FD6E01;outline-offset:3px}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Sticky translucent bar: six anchors that never wrap, sign-in and a compact primary action; below 1080px a native popover menu.",
+      "html": "<nav class=\"ds-nav\"><b class=\"ds-nav-logo\">Code<span>Mentor</span></b><span class=\"ds-nav-links\"><a href=\"#\">Nền tảng</a><a href=\"#\">Trợ lý AI</a><a href=\"#\">Khóa học</a><a href=\"#\">Gói nhóm</a></span><a class=\"ds-nav-cta\" href=\"#\">Bắt đầu học</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:2rem;height:4rem;padding:0 1.5rem;background:rgb(10 10 11 / 0.82);border-bottom:1px solid rgb(255 255 255 / 0.08);backdrop-filter:saturate(140%) blur(12px);font-family:'Be Vietnam Pro',system-ui,sans-serif;color:#F4F4F5}.ds-nav-logo{font-weight:800;font-size:1.125rem;letter-spacing:-0.02em}.ds-nav-logo span{color:#FD6E01}.ds-nav-links{display:flex;gap:0.25rem;margin-inline:auto}.ds-nav-links a{white-space:nowrap;padding:0.5rem 0.75rem;border-radius:6px;font-size:0.875rem;color:#A1A1AA;text-decoration:none}.ds-nav-links a:hover{color:#F4F4F5}.ds-nav-links a:focus-visible,.ds-nav-cta:focus-visible{outline:2px solid #FD6E01;outline-offset:3px}.ds-nav-cta{display:inline-flex;align-items:center;min-height:2.25rem;padding:0 0.875rem;border-radius:8px;background:#FD6E01;color:#0A0A0B;font-weight:600;font-size:0.875rem;text-decoration:none}.ds-nav-cta:hover{background:#EA580C}"
+    },
+    {
+      "name": "Assistant Tab",
+      "kind": "custom",
+      "refersTo": "assistant-tab",
+      "description": "Vertical tablist row; selected tab is Ink on a 4.5% wash, no side stripe.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\"><b>Codey</b><span>Trong màn hình làm bài</span></button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\"><b>Trợ lý học tập</b><span>Trang AI Tutor</span></button></div>",
+      "css": ".ds-tabs{display:grid;border-top:1px solid rgb(255 255 255 / 0.08);font-family:'Be Vietnam Pro',system-ui,sans-serif}.ds-tab{display:grid;gap:0.375rem;text-align:left;padding:1.125rem 1rem;border:0;border-bottom:1px solid rgb(255 255 255 / 0.08);background:transparent;color:#A1A1AA;cursor:pointer;transition:color 150ms,background-color 200ms cubic-bezier(0.16,1,0.3,1)}.ds-tab b{font-size:1.0625rem;font-weight:600;color:#F4F4F5}.ds-tab span{font-size:0.8125rem;color:#8B8B94}.ds-tab:hover{color:#F4F4F5;background:rgb(255 255 255 / 0.02)}.ds-tab[aria-selected=true]{color:#F4F4F5;background:rgb(255 255 255 / 0.045)}.ds-tab:focus-visible{outline:2px solid #FD6E01;outline-offset:3px}"
+    },
+    {
+      "name": "Course Row",
+      "kind": "list-item",
+      "refersTo": "course-row",
+      "description": "Hairline-ruled row: 16:9 thumbnail, meta line above the title, topics, tabular price on the right.",
+      "html": "<a class=\"ds-course\" href=\"#\"><span class=\"ds-course-thumb\"></span><span class=\"ds-course-main\"><b>Nhập môn lập trình với C (CS50x)</b><span class=\"ds-course-meta\">Chưa có nền · 6 bài học · 14 giờ</span><span class=\"ds-course-topics\">Nhập môn · Sắp xếp · Đệ quy</span></span><strong>Miễn phí</strong></a>",
+      "css": ".ds-course{display:grid;grid-template-columns:8.5rem minmax(0,1fr) auto;gap:1.25rem;align-items:center;max-width:34rem;padding:1.25rem 0;border-bottom:1px solid rgb(255 255 255 / 0.08);color:#F4F4F5;text-decoration:none;font-family:'Be Vietnam Pro',system-ui,sans-serif}.ds-course-thumb{aspect-ratio:16/9;border-radius:6px;background:#141416;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 0.1)}.ds-course-main{display:grid;gap:0.25rem;min-width:0}.ds-course-main b{font-weight:600;line-height:1.35;letter-spacing:-0.01em}.ds-course-meta{order:-1;font-size:0.8125rem;color:#8B8B94}.ds-course-topics{font-size:0.8125rem;color:#8B8B94}.ds-course strong{font-size:0.875rem;font-weight:600;font-variant-numeric:tabular-nums}.ds-course:hover b{text-decoration:underline;text-underline-offset:0.2em}.ds-course:focus-visible{outline:2px solid #FD6E01;outline-offset:3px}"
+    },
+    {
+      "name": "Judge Panel",
+      "kind": "card",
+      "refersTo": "judge-panel",
+      "description": "Judge specification with one orange-marked verdict row.",
+      "html": "<div class=\"ds-judge\"><header>Trình chấm <span>8 ngôn ngữ</span></header><ul><li><span>Accepted</span><span>Đạt</span></li><li data-mark><span>Wrong Answer</span><span>Có test chưa đúng</span></li><li><span>Time Limit Exceeded</span><span>Quá thời gian</span></li></ul></div>",
+      "css": ".ds-judge{max-width:28rem;border-radius:12px;border:1px solid rgb(255 255 255 / 0.08);background:#0F0F11;overflow:hidden;color:#F4F4F5;font-family:'Be Vietnam Pro',system-ui,sans-serif}.ds-judge header{display:flex;justify-content:space-between;padding:0.875rem 1rem;border-bottom:1px solid rgb(255 255 255 / 0.08);font-size:0.875rem;font-weight:600}.ds-judge header span{font-weight:400;color:#8B8B94}.ds-judge ul{list-style:none;margin:0;padding:0}.ds-judge li{display:grid;grid-template-columns:1fr auto;gap:1rem;padding:0.625rem 1rem;border-bottom:1px solid rgb(255 255 255 / 0.08);font-size:0.875rem}.ds-judge li:last-child{border-bottom:0}.ds-judge li span:last-child{color:#8B8B94}.ds-judge li[data-mark]{background:rgb(253 110 1 / 0.1)}.ds-judge li[data-mark] span:last-child{color:#FD6E01}"
+    },
+    {
+      "name": "Showcase Capture",
+      "kind": "custom",
+      "refersTo": "screenshot-frame",
+      "description": "Real screenshot on the angled, masked plane.",
+      "html": "<div class=\"ds-stage\"><div class=\"ds-plane\"><div class=\"ds-shot\"></div></div></div>",
+      "css": ".ds-stage{position:relative;height:20rem;perspective:2400px;perspective-origin:50% 0%;clip-path:inset(-50vh -100vw 0 -100vw);background:#0A0A0B}.ds-plane{position:absolute;left:1rem;top:0;width:640px;transform-origin:0 0;transform:rotateX(30deg) rotateY(-12deg) rotateZ(-6deg) translate3d(0,6%,0);-webkit-mask-image:linear-gradient(to bottom,#000 56%,transparent 92%);mask-image:linear-gradient(to bottom,#000 56%,transparent 92%)}.ds-shot{position:relative;aspect-ratio:3200/1974;border-radius:12px;border:1px solid rgb(255 255 255 / 0.14);background:#141416;box-shadow:0 0 0 1px rgb(0 0 0 / 0.6),0 40px 120px -40px rgb(0 0 0 / 0.9)}.ds-shot::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px 0 rgb(255 255 255 / 0.14)}"
+    },
+    {
+      "name": "Certificate Input",
+      "kind": "input",
+      "refersTo": "code-input",
+      "description": "Mono code field (18 to 22rem, 2.75rem tall) beside a quiet verify button, with a Quiet helper line under it.",
+      "html": "<input class=\"ds-code-input\" placeholder=\"Mã 10 ký tự\" maxlength=\"10\">",
+      "css": ".ds-code-input{width:18rem;min-height:2.75rem;padding:0 0.875rem;border-radius:8px;border:1px solid rgb(255 255 255 / 0.14);background:#0F0F11;color:#F4F4F5;font:0.875rem 'Roboto Mono',ui-monospace,monospace;letter-spacing:0.04em}.ds-code-input::placeholder{color:#8B8B94}.ds-code-input:hover{border-color:rgb(255 255 255 / 0.28)}.ds-code-input:focus-visible{outline:2px solid #FD6E01;outline-offset:3px}"
+    },
+    {
+      "name": "Assistant Cell",
+      "kind": "custom",
+      "refersTo": "assistant-cell",
+      "description": "Fixed-height raised cell holding one real UI fragment at its reading size, centred; a taller fragment starts at the top and fades out.",
+      "html": "<div class=\"ds-cell\"><div class=\"ds-cell-shot\">Thẻ AI Coach</div></div>",
+      "css": ".ds-cell{display:grid;grid-template-rows:minmax(0,1fr);place-items:safe center;height:20rem;padding:2rem;border-radius:12px;border:1px solid rgb(255 255 255 / 0.08);background:#0F0F11;overflow:hidden;font-family:'Be Vietnam Pro',system-ui,sans-serif}.ds-cell-shot{width:min(100%,24rem);padding:1.5rem;border-radius:12px;border:1px solid rgb(255 255 255 / 0.14);background:#141416;color:#F4F4F5;box-shadow:0 30px 80px -40px rgb(0 0 0 / 0.9)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Mentor's Mark",
+    "overview": "The page is ink and grey on a dark neutral ground, and orange marks where to look. A mentor does not highlight everything; it puts one mark on the line that matters. CodeMentor's brand surfaces work the same way: the ground, hairlines and type carry the page in neutrals, and Mentor Orange (#FD6E01) appears only where the learner should act or look next — the primary action, the failing test, Codey's station on the loop, the detail of every CodeMentor glyph, the recommended plan's rule. The direction is Linear-inspired product-led minimalism: the product itself is the imagery, shown as real captures, and the craft sits in spacing, hairlines and type rather than in decoration.\n\nThe page opens on CodeMentor's real `/solve` screen, laid back in perspective and fading into the ground, so the mechanism (code, graded tests, a mentor that points instead of answering) is visible before any paragraph. Every section below it takes a different composition: a drawn loop track with the judge specification under it on a raised band, a vertical assistant tablist beside a fixed cell that holds one real UI fragment at reading size, hairline course rows, a roadmap ladder beside a course-outline fragment, a capture with a capability list, a comparison table, an accordion. The SaaS template is refused: no split hero, stat row, icon-tile grid, bento or testimonial wall.",
+    "keyCharacteristics": [
+      "Dark neutral ground (#0A0A0B) with white hairlines at 8% and 14%; no colour fields, no gradients behind content.",
+      "One accent, used as a mark, never as a fill for regions or as text on a large surface.",
+      "Real product captures, redacted, never mock-ups; the hero capture is angled in CSS perspective.",
+      "Be Vietnam Pro set tight at display sizes, with headroom for stacked Vietnamese diacritics.",
+      "One authored motion moment (the showcase settling into place), everything else instant or near-instant."
+    ],
+    "rules": [
+      {
+        "name": "The Mark, Not the Field Rule",
+        "body": "Orange marks a point (a button, a rule, a dot, a glyph, one tinted row); it never fills a section, a card or a band. If orange covers more than a button's area on screen, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Label Rule",
+        "body": "Mentor Orange (#FD6E01) never carries white text. Labels on orange use the ground colour (#0A0A0B, about 7:1); white text sits only on Mentor Orange Deep (#C2410C), as in the selection.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Loop Rule",
+        "body": "In the drawn loop, orange marks only the failing station (an 18px square with an ×, on Fail Tint) and the return arc from Codey back to the editor. Codey's station is the Codey glyph in Ink, carrying its own orange detail; the other three stations stay in the track colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Diacritic Headroom Rule",
+        "body": "Display line-height never goes below 1.1 and headlines stay at 1.16 or more: Vietnamese stacks marks above and below (ặ, ữ, ệ) and tighter leading clips them.",
+        "section": "typography"
+      },
+      {
+        "name": "The Heading Speaks First Rule",
+        "body": "Nothing sits above a heading: no eyebrow, kicker or small uppercase label. Context goes into the heading's own Quiet second clause.",
+        "section": "typography"
+      },
+      {
+        "name": "The Angled Showcase Rule",
+        "body": "The hero capture sits on a plane rotated `rotateX(30deg) rotateY(-12deg) rotateZ(-6deg) translate3d(0, 6%, 0)` from its top-left corner, inside a stage with `perspective: 2400px` and `perspective-origin: 50% 0%`. The fade is a mask on the plane itself (`linear-gradient(to bottom, #000 56%, transparent 92%)`), and the stage clips only its bottom edge (`clip-path: inset(-50vh -100vw 0 -100vw)`), so the plane may rise above the stage but never spills into the next section. A stage overlay (`.stage::after`, `z-index: 1`, the bottom 48% of the stage and 2px past its edge: clear, then `rgb(10 10 11 / 0.85)` at 55%, then the ground at 82%) finishes the fade inside the stage, so the bottom clip always falls on solid ground and no row of the capture survives between overlay and clip. The plane is `min(1120px, 100vw)` wide and carries `hero-run.webp` (2142×1270: the editor, the judge's results and Codey's reply, cropped from the full `/solve` capture), so at 1440×900 Codey's reply sits inside the viewport and the verdict banner reaches the fold. Below 760px the stage uses `perspective: 1400px`; the plane starts at the gutter, widens to 165vw and eases to `rotateX(14deg) rotateY(-8deg) rotateZ(-3deg) translate3d(0, 2%, 0)`, so the code and verdict rows stay legible and Codey bleeds off the right edge.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Whole Word Rule",
+        "body": "A Vietnamese word is several space-separated syllables, and `text-wrap: balance` will happily break between them (\"khép / kín\", \"vận / hành\"). In display and headline copy, join the syllables of a word that must not split with a no-break space (`khép&nbsp;kín`, `code&nbsp;thật`, `đầu&nbsp;tiên`).",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep the brand surfaces dark (#0A0A0B ground) regardless of the app theme, with all colours scoped to the brand surface.",
+      "Do spend Mentor Orange (#FD6E01) only as a mark: the primary button, the loop's failing station and return arc, the one marked verdict row, the recommended plan's top rule, and small glyph or dot accents.",
+      "Do put the ground colour (#0A0A0B) on orange buttons, never white.",
+      "Do use real product captures, redacted (account renamed, dev badge hidden, admin-only controls removed), with provenance recorded next to the raster files.",
+      "Do keep display line-height at 1.1 or more and headline line-height at 1.16 or more for Vietnamese diacritics.",
+      "Do honour reduced motion: with `prefers-reduced-motion: reduce`, the showcase settle and the assistant panel swap do not animate, and transitions drop to 0.01ms.",
+      "Do keep the logo artwork and its dark mark (`brand-mark-dark.png`) unchanged.",
+      "Do give every touch target at least 2.75rem (44px): buttons, plan actions, the billing-cycle segments, footer links, the certificate input and button, menu items.",
+      "Do keep each Vietnamese word whole in display and headline copy with no-break spaces.",
+      "Do use the `--ease-out` curve (cubic-bezier(0.16, 1, 0.3, 1)) at 120 to 260ms for interface state, reserving the 1400ms settle for the hero showcase alone."
+    ],
+    "donts": [
+      "Don't put an eyebrow, kicker or small uppercase label above a heading.",
+      "Don't use side stripes or vertical accent bars on tabs, cards, rows or callouts.",
+      "Don't show mock-ups, illustrated product frames or fabricated UI; where no capture exists (Lecter), use type.",
+      "Don't fill sections, cards or bands with orange, or use orange gradients.",
+      "Don't use Codey's pixel sprite anywhere except beside Codey itself.",
+      "Don't build a split hero, stat row, icon-tile grid, bento layout or testimonial wall.",
+      "Don't add a second authored motion moment; the showcase settle is the only one.",
+      "Don't put the orange fill on a paid plan's button, or lead the learner path with prices: totals stay on the course and roadmap pages.",
+      "Don't show a capture smaller than it can be read; crop to the one thing it proves and show it at reading size, or use type.",
+      "Don't clip the angled showcase at its top or sides, or put its mask on the stage instead of the plane; the stage only adds the bottom overlay that finishes the fade."
+    ]
+  }
+}

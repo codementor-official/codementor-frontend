@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleNotchIcon as Loader2, SparkleIcon as Sparkles } from "@phosphor-icons/react/ssr";
+import { CircleNotchIcon as Loader2 } from "@phosphor-icons/react/ssr";
+import { Lecter } from "@codementor/ui/icons";
 import {
   ExerciseBriefForm,
   ExerciseCodeForm,
@@ -434,7 +435,7 @@ export function WorkspaceExerciseStudio({
                     )
               }
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Lecter />
               Lecter{!advanced && " · Plus+"}
             </Button>
             <Button

@@ -124,5 +124,5 @@ export function RecommendedArticles({ limit = 5, relatedTo }: { limit?: number; 
 }
 
 function RecommendationFrame({ icon: Icon, title, personalized, children }: { icon: typeof Code2; title: string; personalized: boolean; children: ReactNode }) {
-  return <section><h2 className="mb-3 flex items-center gap-1.5 text-base font-bold text-navy"><Icon className="h-4 w-4 text-primary" />{title}</h2><RecommendationNotice personalized={personalized} />{children}</section>;
+  return <section><h2 className="mb-3 flex items-center gap-1.5 text-base font-bold text-navy"><Icon aria-hidden="true" className="size-4 shrink-0 text-text-muted" />{title}</h2><RecommendationNotice personalized={personalized} />{children}</section>;
 }

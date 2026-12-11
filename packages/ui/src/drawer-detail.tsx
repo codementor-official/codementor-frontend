@@ -111,7 +111,7 @@ export function DetailSection({
   return (
     <section className="mt-5 first:mt-0">
       <div className="mb-2.5 flex items-center gap-2">
-        {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-primary" />}
+        {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
         <h3 className="text-xs font-bold tracking-wide uppercase">{title}</h3>
         <span aria-hidden="true" className="h-px flex-1 bg-border" />
       </div>

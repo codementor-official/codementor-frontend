@@ -1,4 +1,5 @@
-import { FileArrowUpIcon as FileUp, HardDriveIcon as HardDrive, SparkleIcon as Sparkles, UsersThreeIcon as UsersRound, SquaresFourIcon as LayoutGrid } from "@phosphor-icons/react/ssr";
+import { FileArrowUpIcon as FileUp, HardDriveIcon as HardDrive, UsersThreeIcon as UsersRound, SquaresFourIcon as LayoutGrid } from "@phosphor-icons/react/ssr";
+import { Tutor } from "@codementor/ui/icons";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { BillingCycle, Entitlements, FeatureDefinition, SubscriptionState } from "@codementor/types";
 import { formatBytes, formatLimit } from "@codementor/utils";
@@ -55,7 +56,7 @@ export function limitRows(e: Entitlements): LimitRow[] {
     },
     {
       key: "monthlyAiRequests",
-      icon: Sparkles,
+      icon: Tutor,
       label: "Lượt hỏi AI tài liệu",
       value: `${formatLimit(e.monthlyAiRequests)} / tháng`,
       strong: formatLimit(e.monthlyAiRequests),

@@ -1,4 +1,5 @@
-import { ArrowRightIcon as ArrowRight, BookOpenIcon as BookOpen, CheckCircleIcon as CheckCircle2, ClipboardTextIcon as ClipboardText, ClockIcon as Clock3, CodeIcon as Code, MapTrifoldIcon as MapTrifold, SparkleIcon as Sparkle } from '@phosphor-icons/react/ssr';
+import { ArrowRightIcon as ArrowRight, BookOpenIcon as BookOpen, CheckCircleIcon as CheckCircle2, ClipboardTextIcon as ClipboardText, ClockIcon as Clock3, CodeIcon as Code, MapTrifoldIcon as MapTrifold } from '@phosphor-icons/react/ssr';
+import { Coach } from "@codementor/ui/icons";
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,7 +12,7 @@ const KIND_ICON = {
   assignment: ClipboardText,
   course: BookOpen,
   roadmap: MapTrifold,
-  coach: Sparkle,
+  coach: Coach,
   practice: Code,
 } satisfies Record<DashboardAction['kind'], PhosphorIcon>;
 

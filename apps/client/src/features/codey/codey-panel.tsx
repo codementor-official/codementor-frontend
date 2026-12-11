@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
-import { RobotIcon as Bot, CheckIcon as Check, CircleNotchIcon as Loader2, PlusIcon as Plus } from "@phosphor-icons/react/ssr";
+import { CheckIcon as Check, CircleNotchIcon as Loader2, PlusIcon as Plus } from "@phosphor-icons/react/ssr";
+import { Codey as Bot } from "@codementor/ui/icons";
 import { CodeyComposer } from "./codey-composer";
 import { CodeyHistoryMenu } from "./codey-history-menu";
 import { TOOL_LABELS } from "./codey-wiring";

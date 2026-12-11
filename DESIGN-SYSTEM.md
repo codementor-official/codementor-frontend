@@ -230,6 +230,17 @@ Tighter than the mockup's generous whitespace — sections should sit close enou
 - Soft internal divider: `1px solid var(--color-border-soft)`.
 - Active/selected state: `1.5px solid var(--color-primary)` or `var(--color-navy)`.
 
+## Icons
+
+The full standard is in `.interface-design/system.md`. In short:
+
+- **Places and things** use the CodeMentor glyphs in `@codementor/ui/icons`: navigation, page identity, domain objects, and the named assistants Codey, Tutor, Lecter and Coach.
+- **Actions and states** use Phosphor at regular weight, imported from `@phosphor-icons/react/ssr`.
+- Both families share one grammar: a 24-unit grid, a 1.5-unit round stroke, `currentColor` and no fills.
+- Every glyph carries one accent detail in orange at all times (`--icon-accent`: `#EA580C` light, `#FB923C` dark, `#FD6E01` on the landing). The current state is shown by the outline, background and weight, not by the accent. Never colour a whole icon orange.
+- Use the same symbol for a course, roadmap or workspace in navigation and in content.
+- No emoji or Unicode symbols stand in for icons.
+
 ## Icon sizes
 
 | Token | Value | Use |

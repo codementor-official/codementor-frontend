@@ -11,12 +11,13 @@ const variantClasses: Record<Variant, string> = {
 };
 
 const sizeClasses: Record<Size, string> = {
-  sm: "px-3 py-1.5 text-xs",
-  md: "px-4 py-2.5 text-sm",
+  // Icons follow the button, not the call site; an explicit `size-*` on the icon still wins.
+  sm: "px-3 py-1.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+  md: "px-4 py-2.5 text-sm [&_svg:not([class*='size-'])]:size-4",
 };
 
 function buttonClasses(variant: Variant, size: Size, className: string) {
-  return `inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`;
+  return `inline-flex items-center justify-center gap-2 rounded-md font-semibold [&_svg]:shrink-0 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`;
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

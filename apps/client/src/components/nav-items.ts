@@ -1,18 +1,18 @@
 import {
-  BookOpenIcon as BookOpen,
-  CertificateIcon as Certificate,
-  BookmarkSimpleIcon as Bookmark,
-  ReceiptIcon as Receipt,
-  RobotIcon as Bot,
-  CompassIcon as Compass,
-  BarbellIcon as Dumbbell,
-  FilePlusIcon as FilePlus2,
-  SquaresFourIcon as LayoutGrid,
-  MapTrifoldIcon as Map,
-  NewspaperIcon as Newspaper,
-  UsersIcon as Users,
-} from "@phosphor-icons/react/ssr";
-import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+  Article,
+  Author,
+  Certificate,
+  Course,
+  Dashboard,
+  Explore,
+  Group,
+  Practice,
+  Receipt,
+  Roadmap,
+  Saved,
+  Tutor,
+} from "@codementor/ui/icons";
+import type { AppNavItem } from "@codementor/ui";
 
 /**
  * AUTHORING — pending a product decision.
@@ -29,18 +29,18 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
  *   - app/(app)/lessons/[lessonId]/page.tsx  (renders an authored theory lesson)
  *   - data/authored-problems.ts              (that lesson page is its only consumer now)
  */
-export const createAction = { href: "/create-problem", label: "Tạo bài tập", icon: FilePlus2 };
+export const createAction = { href: "/create-problem", label: "Tạo bài tập", icon: Author };
 
-export const navItems: { href: string; label: string; icon: PhosphorIcon }[] = [
-  { href: "/dashboard", label: "Tổng quan", icon: LayoutGrid },
-  { href: "/explore", label: "Khám phá", icon: Compass },
-  { href: "/courses", label: "Khóa học", icon: BookOpen },
-  { href: "/roadmaps", label: "Lộ trình", icon: Map },
-  { href: "/practice", label: "Luyện tập", icon: Dumbbell },
-  { href: "/articles", label: "Bài viết", icon: Newspaper },
-  { href: "/workspace", label: "Nhóm học tập", icon: Users },
-  { href: "/saved", label: "Đã lưu", icon: Bookmark },
+export const navItems: { href: string; label: string; icon: AppNavItem["icon"] }[] = [
+  { href: "/dashboard", label: "Tổng quan", icon: Dashboard },
+  { href: "/explore", label: "Khám phá", icon: Explore },
+  { href: "/courses", label: "Khóa học", icon: Course },
+  { href: "/roadmaps", label: "Lộ trình", icon: Roadmap },
+  { href: "/practice", label: "Luyện tập", icon: Practice },
+  { href: "/articles", label: "Bài viết", icon: Article },
+  { href: "/workspace", label: "Nhóm học tập", icon: Group },
+  { href: "/saved", label: "Đã lưu", icon: Saved },
   { href: "/purchases", label: "Khóa học đã mua", icon: Receipt },
   { href: "/my-certificates", label: "Chứng chỉ", icon: Certificate },
-  { href: "/ai-tutor", label: "Trợ lý AI", icon: Bot },
+  { href: "/ai-tutor", label: "Trợ lý AI", icon: Tutor },
 ];

@@ -10,7 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { BookOpenIcon as BookOpen, CodeIcon as Code2, FileTextIcon as FileText, SparkleIcon as Sparkles } from "@phosphor-icons/react/ssr";
+import { BookOpenIcon as BookOpen, CodeIcon as Code2, FileTextIcon as FileText } from "@phosphor-icons/react/ssr";
+import { Lecter } from "@codementor/ui/icons";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import { useToast } from "@codementor/ui";
@@ -49,7 +50,7 @@ function WelcomeContent() {
   return (
     <div className="w-full max-w-xl">
         <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-muted text-foreground">
-          <Sparkles aria-hidden="true" className="size-7" />
+          <Lecter className="size-7" />
         </div>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Bắt đầu với một ý tưởng bài code
@@ -65,7 +66,7 @@ function WelcomeContent() {
             [FileText, "Cải thiện bài có sẵn", "Tìm bài tương tự rồi chỉnh sửa nhanh hơn."],
           ].map(([Icon, title, description]) => (
             <div className="rounded-xl border border-border bg-card p-3" key={title as string}>
-              <Icon aria-hidden="true" className="mb-3 size-4 text-primary" />
+              <Icon aria-hidden="true" className="mb-3 size-4 text-muted-foreground" />
               <p className="text-sm font-medium text-foreground">{title as string}</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">{description as string}</p>
             </div>

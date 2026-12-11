@@ -1,7 +1,7 @@
 /** Self-check cho dữ liệu landing. Chạy: `pnpm test landing`. */
 import assert from "node:assert/strict";
 import type { CourseSummary, RoadmapSummary } from "@/types/catalogue";
-import { roadmapsByLevel, topicCategories } from "./data";
+import { pickFeatured, roadmapsByLevel, topicCategories } from "./data";
 
 const topic = (id: string, category: string) => ({ id, slug: id, name: id.toUpperCase(), category });
 const course = (id: string, topics: ReturnType<typeof topic>[]) => ({ id, topics }) as unknown as CourseSummary;
@@ -23,5 +23,10 @@ const stages = roadmapsByLevel([
   { id: "3", level: "mystery" },
 ] as RoadmapSummary[]);
 assert.deepEqual(stages.map((s) => s.level), ["none", "intermediate"]);
+
+// Slug đã chọn đi trước theo thứ tự chọn; slug không còn công khai thì API lấp chỗ trống.
+const items = ["a", "b", "c", "d"].map((slug) => ({ slug }));
+assert.deepEqual(pickFeatured(items, ["c", "gone", "a"], 3).map((i) => i.slug), ["c", "a", "b"]);
+assert.deepEqual(pickFeatured(items, [], 2).map((i) => i.slug), ["a", "b"]);
 
 console.log("landing data: ok");

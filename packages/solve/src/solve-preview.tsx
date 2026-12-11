@@ -59,7 +59,7 @@ function judgeModeOf(checker: string | undefined): "exact" | "float" | "unordere
 
 const TAB_META: TabMetaMap = {
   description: { label: "Đề bài", icon: FileText },
-  code: { label: "Code", icon: Code2, iconClassName: "text-primary" },
+  code: { label: "Code", icon: Code2, iconClassName: "text-foreground" },
   testcase: { label: "Testcase", icon: ListChecks },
   result: { label: "Kết quả", icon: SquareTerminal },
 };

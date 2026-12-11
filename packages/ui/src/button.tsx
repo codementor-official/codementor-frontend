@@ -19,8 +19,10 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: "h-8 px-2.5 text-xs",
-  md: "h-9 px-3 text-sm",
+  // Icons follow the button, not the call site: 14px beside text-xs, 16px beside text-sm.
+  // An explicit `size-*` on the icon still wins.
+  sm: "h-8 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+  md: "h-9 px-3 text-sm [&_svg:not([class*='size-'])]:size-4",
 };
 
 /**
@@ -33,7 +35,7 @@ export function buttonClassName(
   size: ButtonSize = "md",
   className = "",
 ): string {
-  return `inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`;
+  return `inline-flex items-center justify-center gap-2 rounded-md font-medium [&_svg]:shrink-0 transition-colors disabled:pointer-events-none disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`;
 }
 
 export function Button({

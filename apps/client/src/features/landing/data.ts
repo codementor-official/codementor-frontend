@@ -1,33 +1,67 @@
-import type { ArticleSummary, CourseSummary, RoadmapSummary } from "@/types/catalogue";
+import type { PlanCatalog } from "@codementor/types";
+import type { CourseSummary, RoadmapSummary } from "@/types/catalogue";
 
-// Landing làm mới mỗi 5 phút từ danh mục công khai — chỉ ba danh sách này là đọc được khi
-// chưa đăng nhập; bài tập, chủ đề và nhóm học đều cần phiên nên không có số liệu ở đây.
+// Landing làm mới mỗi 5 phút từ các endpoint công khai: khóa học, lộ trình và gói nhóm học.
+// Bài tập, chủ đề chi tiết và nhóm học đều cần phiên nên không có số liệu ở đây.
 export const LANDING_REVALIDATE = 300;
 
-async function publicList<T>(path: string): Promise<T[]> {
+/**
+ * Khóa học và lộ trình được đưa lên landing. Chỉ là thứ tự ưu tiên: tên, giá, số bài luôn
+ * đọc từ API, và slug nào không còn công khai thì phần tử kế tiếp của API lấp vào chỗ đó.
+ * API chưa có cờ "nổi bật" nên danh sách nằm ở đây (quyết định 2026-12-11).
+ */
+export const FEATURED_COURSE_SLUGS = [
+  "nhap-mon-lap-trinh-c-cs50",
+  "javascript-cho-nguoi-moi",
+  "cau-truc-du-lieu-giai-thuat-mit-6006",
+  "react-tu-component-toi-ung-dung",
+];
+export const FEATURED_ROADMAP_SLUGS = [
+  "lo-trinh-nhap-mon",
+  "lo-trinh-frontend",
+  "lo-trinh-backend-developer",
+  "lo-trinh-cau-truc-du-lieu-giai-thuat",
+  "lo-trinh-fullstack-javascript",
+  "lo-trinh-frontend-nang-cao",
+];
+
+/** `null` nghĩa là gọi API thất bại (khác với danh sách rỗng): giao diện báo lỗi thay vì "chưa có". */
+async function publicData<T>(path: string): Promise<T | null> {
   const base = (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/+$/, "");
-  if (!base) return [];
+  if (!base) return null;
   try {
     const res = await fetch(`${base}${path}`, { next: { revalidate: LANDING_REVALIDATE } });
-    if (!res.ok) return [];
-    const body = (await res.json()) as { data?: { items?: T[] } };
-    return body.data?.items ?? [];
+    if (!res.ok) return null;
+    const body = (await res.json()) as { data?: T };
+    return body.data ?? null;
   } catch {
-    // Landing không được sập vì gateway chậm: thiếu dữ liệu thì phần đó tự ẩn.
-    return [];
+    // Landing không được sập vì gateway chậm: phần thiếu dữ liệu tự hiện trạng thái lỗi.
+    return null;
   }
 }
 
 export async function loadLanding() {
-  const [courses, roadmaps, articles] = await Promise.all([
-    publicList<CourseSummary>("/courses?limit=100"),
-    publicList<RoadmapSummary>("/roadmaps?limit=100"),
-    publicList<ArticleSummary>("/articles?limit=100"),
+  const [courses, roadmaps, plans] = await Promise.all([
+    publicData<{ items: CourseSummary[] }>("/courses?limit=100"),
+    publicData<{ items: RoadmapSummary[] }>("/roadmaps?limit=100"),
+    publicData<PlanCatalog>("/workspace-billing/plans"),
   ]);
-  return { courses, roadmaps, articles };
+  return {
+    courses: courses ? courses.items : null,
+    roadmaps: roadmaps ? roadmaps.items : null,
+    plans: plans && plans.plans.length > 0 ? plans : null,
+  };
 }
 
 export type LandingData = Awaited<ReturnType<typeof loadLanding>>;
+
+/** Phần tử theo thứ tự `slugs` trước, rồi lấp bằng phần còn lại theo thứ tự API, tối đa `count`. */
+export function pickFeatured<T extends { slug: string }>(items: T[], slugs: string[], count: number): T[] {
+  const bySlug = new Map(items.map((item) => [item.slug, item]));
+  const picked = slugs.flatMap((slug) => bySlug.get(slug) ?? []);
+  const rest = items.filter((item) => !slugs.includes(item.slug));
+  return [...picked, ...rest].slice(0, count);
+}
 
 /** Cùng nhãn và thứ tự với bộ lọc chủ đề ở trang /courses. */
 export const CATEGORY_LABELS: Record<string, string> = {

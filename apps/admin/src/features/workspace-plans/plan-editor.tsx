@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CheckIcon as Check } from "@phosphor-icons/react/ssr";
 import { apiErrorMessage } from "@codementor/api-client";
 import { Button, Field, Modal } from "@codementor/ui";
 import { BYTE_UNITS, formatBytes, formatLimit, formatVnd, fromBytes, toBytes } from "@codementor/utils";
@@ -270,7 +271,7 @@ export function PlanEditor({
             <li>{Number.isFinite(input.maxStorageBytes) ? formatBytes(input.maxStorageBytes) : "—"} dung lượng</li>
             <li>Tệp tới {Number.isFinite(input.maxUploadBytes) ? formatBytes(input.maxUploadBytes) : "—"}</li>
             {input.highlights.map((h) => (
-              <li key={h}>✓ {h}</li>
+              <li key={h} className="flex items-start gap-1.5"><Check aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />{h}</li>
             ))}
           </ul>
         </aside>

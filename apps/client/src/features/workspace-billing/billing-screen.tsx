@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { WarningIcon as AlertTriangle, ArrowUpRightIcon as ArrowUpRight, BellRingingIcon as BellRing, CalendarDotsIcon as CalendarClock, CreditCardIcon as CreditCard, EyeSlashIcon as EyeOff, LockIcon as Lock, ReceiptIcon as Receipt, ShieldCheckIcon as ShieldCheck, SparkleIcon as Sparkles } from "@phosphor-icons/react/ssr";
+import { WarningIcon as AlertTriangle, ArrowUpRightIcon as ArrowUpRight, BellRingingIcon as BellRing, CalendarDotsIcon as CalendarClock, CreditCardIcon as CreditCard, EyeSlashIcon as EyeOff, LockIcon as Lock, ReceiptIcon as Receipt, ShieldCheckIcon as ShieldCheck } from "@phosphor-icons/react/ssr";
+import { Plan } from "@codementor/ui/icons";
 import { apiErrorMessage } from "@codementor/api-client";
 import { InfoHint, ServerPagination, useToast } from "@codementor/ui";
 import { formatBytes, formatLimit, formatVnDate, formatVnd } from "@codementor/utils";
@@ -78,7 +79,7 @@ export function BillingScreen() {
         subtitle="Gói hiện tại, hạn mức đang dùng và lịch sử thanh toán của các nhóm bạn sở hữu."
         actions={
           <Button href="/workspace/pricing" size="sm">
-            <Sparkles className="h-4 w-4" /> Xem bảng giá
+            <Plan className="size-4" /> Xem bảng giá
           </Button>
         }
       />

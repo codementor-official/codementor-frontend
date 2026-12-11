@@ -12,11 +12,11 @@ import {
   GlobeIcon as Globe,
   SquaresFourIcon as LayoutGrid,
   NewspaperIcon as Newspaper,
-  SparkleIcon as Sparkles,
   StarIcon as Star,
   TargetIcon as Target,
   TrophyIcon as Trophy,
   UsersIcon as Users,
+  UserFocusIcon as UserFocus
 } from "@phosphor-icons/react/ssr";
 import { FilterBar, Select, useUrlState } from "@codementor/ui";
 import { CategoryFilterCards, type CategoryFilterOption } from "@/components/ui/category-filter-cards";
@@ -243,7 +243,7 @@ export function ExploreLandingScreen({ initialQuery = "" }: { initialQuery?: str
         <>
           {showCourses && <section className="mb-6">
             <SectionTitle
-              icon={hasPersonalizedContent(suggestedCourses) ? Sparkles : Flame}
+              icon={hasPersonalizedContent(suggestedCourses) ? UserFocus : Flame}
               title={hasPersonalizedContent(suggestedCourses) ? "Khóa học dành cho bạn" : "Khóa học đang nổi"}
               href="/courses"
             />
@@ -254,7 +254,7 @@ export function ExploreLandingScreen({ initialQuery = "" }: { initialQuery?: str
 
           {showArticles && <section className="mb-6">
             <SectionTitle
-              icon={hasPersonalizedContent(suggestedArticles) ? Sparkles : FileText}
+              icon={hasPersonalizedContent(suggestedArticles) ? UserFocus : FileText}
               title={hasPersonalizedContent(suggestedArticles) ? "Bài viết dành cho bạn" : "Bài viết mới nhất"}
               href="/articles"
             />
@@ -266,7 +266,7 @@ export function ExploreLandingScreen({ initialQuery = "" }: { initialQuery?: str
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="flex min-w-0 flex-col gap-5">
-              {showProblems && <><section><SectionTitle icon={hasPersonalizedContent(suggestedExercises) ? Sparkles : Star} title={hasPersonalizedContent(suggestedExercises) ? "Bài luyện tập dành cho bạn" : "Bài luyện tập phổ biến"} href="/practice" fillIcon={!hasPersonalizedContent(suggestedExercises)} />{exerciseList.length === 0 ? <EmptySearch label="bài luyện tập" query={search} /> : <Card className="overflow-hidden">{exerciseList.map(({ item: exercise, reason }) => <ProblemRow key={exercise.id} tile="</>" title={exercise.title} meta={reason ?? `Tác giả: ${exercise.authorName ?? "CodeMentor"}`} difficulty={exerciseDifficulty(exercise.difficulty)} href={`/solve/${exercise.id}`} />)}</Card>}</section><section><div className="mb-1 flex items-center gap-1.5 text-base font-bold text-navy"><Target className="h-4 w-4 text-text-muted" /> Chủ đề đề xuất cho bạn</div><p className="mb-3 text-xs text-text-faint">{preferences?.adaptiveRecommendations && preferences.completedAt && (preferences.interestedFields.length || preferences.interestedTechnologies.length) ? "Từ sở thích học tập đã lưu của bạn" : "Chủ đề đang có nội dung mới trên hệ thống"}</p><div className="flex flex-wrap gap-2">{topics.length ? topics.map((topic) => <button key={topic} type="button" onClick={() => { setSearch(topic); setCategory("all"); }} className="rounded-md border border-border bg-surface px-3.5 py-2 text-sm font-medium text-navy transition-colors hover:border-primary hover:text-primary">{topic}</button>) : <span className="text-sm text-text-faint">Chưa có chủ đề phù hợp.</span>}</div></section></>}
+              {showProblems && <><section><SectionTitle icon={hasPersonalizedContent(suggestedExercises) ? UserFocus : Star} title={hasPersonalizedContent(suggestedExercises) ? "Bài luyện tập dành cho bạn" : "Bài luyện tập phổ biến"} href="/practice" fillIcon={!hasPersonalizedContent(suggestedExercises)} />{exerciseList.length === 0 ? <EmptySearch label="bài luyện tập" query={search} /> : <Card className="overflow-hidden">{exerciseList.map(({ item: exercise, reason }) => <ProblemRow key={exercise.id} tile="</>" title={exercise.title} meta={reason ?? `Tác giả: ${exercise.authorName ?? "CodeMentor"}`} difficulty={exerciseDifficulty(exercise.difficulty)} href={`/solve/${exercise.id}`} />)}</Card>}</section><section><div className="mb-1 flex items-center gap-1.5 text-base font-bold text-navy"><Target className="h-4 w-4 text-text-muted" /> Chủ đề đề xuất cho bạn</div><p className="mb-3 text-xs text-text-faint">{preferences?.adaptiveRecommendations && preferences.completedAt && (preferences.interestedFields.length || preferences.interestedTechnologies.length) ? "Từ sở thích học tập đã lưu của bạn" : "Chủ đề đang có nội dung mới trên hệ thống"}</p><div className="flex flex-wrap gap-2">{topics.length ? topics.map((topic) => <button key={topic} type="button" onClick={() => { setSearch(topic); setCategory("all"); }} className="rounded-md border border-border bg-surface px-3.5 py-2 text-sm font-medium text-navy transition-colors hover:border-primary hover:text-primary">{topic}</button>) : <span className="text-sm text-text-faint">Chưa có chủ đề phù hợp.</span>}</div></section></>}
 
             </div>
 

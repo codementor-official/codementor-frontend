@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BellIcon as Bell, BrainIcon as BrainCircuit, CalendarBlankIcon as CalendarDays, ArrowCounterClockwiseIcon as RotateCcw, SparkleIcon as Sparkles, TargetIcon as Target } from "@phosphor-icons/react/ssr";
+import { BellIcon as Bell, BrainIcon as BrainCircuit, CalendarBlankIcon as CalendarDays, ArrowCounterClockwiseIcon as RotateCcw, UserFocusIcon as UserFocus, TargetIcon as Target } from "@phosphor-icons/react/ssr";
 import { api } from "@/lib/api";
 import { onboardingSteps } from "@/data/onboarding-steps";
 import type { UserLearningPreferences } from "@/features/account/types";
@@ -98,7 +98,7 @@ export function PersonalizationPanel() {
         <div className="grid divide-y divide-border-soft sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <div className="p-4"><Target className="mb-2 h-4 w-4 text-text-muted" /><p className="text-sm font-semibold text-navy">Đề xuất phù hợp hơn</p><p className="mt-1 text-xs leading-relaxed text-text-muted">Xếp hạng khóa học, lộ trình và bài tập theo mục tiêu của bạn.</p></div>
           <div className="p-4"><CalendarDays className="mb-2 h-4 w-4 text-text-muted" /><p className="text-sm font-semibold text-navy">Giữ lịch học đều</p><p className="mt-1 text-xs leading-relaxed text-text-muted">Các ngày và khung giờ đã lưu được dùng cho nhắc học.</p></div>
-          <div className="p-4"><Sparkles className="mb-2 h-4 w-4 text-text-muted" /><p className="text-sm font-semibold text-navy">AI theo quyền của bạn</p><p className="mt-1 text-xs leading-relaxed text-text-muted">Chỉ phân tích khi bạn bật cá nhân hóa và chủ động yêu cầu.</p></div>
+          <div className="p-4"><UserFocus aria-hidden="true" className="mb-2 h-4 w-4 text-text-muted" /><p className="text-sm font-semibold text-navy">AI theo quyền của bạn</p><p className="mt-1 text-xs leading-relaxed text-text-muted">Chỉ phân tích khi bạn bật cá nhân hóa và chủ động yêu cầu.</p></div>
         </div>
       </Card>
       {error && <div role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">{error}</div>}

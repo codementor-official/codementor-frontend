@@ -24,7 +24,7 @@ export function CardHeading({
   return (
     <div className={`mb-4 flex flex-wrap items-center justify-between gap-2 ${className}`}>
       <h2 className="flex items-center gap-2 text-sm font-semibold">
-        <Icon aria-hidden="true" className="size-4 shrink-0 text-primary" />
+        <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         {title}
         {hint && <InfoHint text={hint} />}
       </h2>

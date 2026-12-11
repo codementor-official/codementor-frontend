@@ -16,6 +16,7 @@ import {
   WifiHighIcon as Wifi,
   WifiSlashIcon as WifiOff,
   XIcon as X,
+  ImageIcon as ImageGlyph
 } from "@phosphor-icons/react/ssr";
 import { FieldError, fieldA11y, Modal } from "@codementor/ui";
 import { length } from "@codementor/utils";
@@ -483,6 +484,15 @@ function Composer({
 }
 
 function RichMessage({ content }: { content: string }) {
+  const attachment = attachmentOf(content);
+  if (attachment) {
+    return (
+      <div className="space-y-1 break-words">
+        <AttachmentLabel {...attachment} />
+        {linkify(attachment.url)}
+      </div>
+    );
+  }
   const sections = content.split(/```/g);
   return (
     <div className="space-y-2 whitespace-pre-wrap break-words">
@@ -594,6 +604,26 @@ export function isAttachmentMessage(content: string) {
 }
 
 function messagePreview(content: string) {
-  if (isAttachmentMessage(content)) return content.split(/\r?\n/, 1)[0];
-  return content;
+  const attachment = attachmentOf(content);
+  return attachment ? <AttachmentLabel {...attachment} /> : content;
+}
+
+/**
+ * An attachment travels as "<marker> name\nurl". The emoji marker is part of the stored message
+ * format (old messages carry it too), so it stays in the data; on screen it becomes an icon.
+ */
+function attachmentOf(content: string) {
+  if (!isAttachmentMessage(content)) return null;
+  const [first, url] = content.trim().split(/\r?\n/);
+  return { image: first.startsWith("🖼️"), name: first.replace(/^(?:🖼️|📎)\s+/u, ""), url };
+}
+
+function AttachmentLabel({ image, name }: { image: boolean; name: string }) {
+  const Glyph = image ? ImageGlyph : Paperclip;
+  return (
+    <span className="inline-flex max-w-full items-center gap-1.5 align-middle">
+      <Glyph aria-hidden="true" className="size-3.5 shrink-0" />
+      <span className="truncate">{name}</span>
+    </span>
+  );
 }
