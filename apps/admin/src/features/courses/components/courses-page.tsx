@@ -342,7 +342,7 @@ function ArchiveCourseNotice({ courseId, request }: { courseId: string; request:
       </span>
       {roadmaps && roadmaps.length > 0 && (
         <span className="text-destructive">
-          Khoá học đang nằm trong {roadmaps.length} lộ trình: {roadmaps.map((r) => `“${r.title}”`).join(", ")}. Người mới theo các lộ trình này sẽ không mở được khoá này, hãy báo giảng viên gỡ khoá khỏi lộ trình.
+          Khoá học đang nằm trong {roadmaps.length} lộ trình: {roadmaps.map((r) => `“${r.title}”`).join(", ")}. Khoá sẽ tự ẩn khỏi các lộ trình này với người chưa học và không còn tính vào tiến độ của họ; người đang học khoá vẫn thấy nó.
         </span>
       )}
     </span>
