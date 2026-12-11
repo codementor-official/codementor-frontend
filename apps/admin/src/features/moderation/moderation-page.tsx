@@ -31,6 +31,13 @@ const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeSt
  */
 const STALE_DAYS = 3;
 
+/** Hệ quả của việc gỡ với người học — khoá học/lộ trình có người đang học, hai loại kia thì không. */
+function takedownEffect(kind: ContentKind): string {
+  return kind === "courses" || kind === "roadmaps"
+    ? "Người học mới sẽ không tìm thấy và không ghi danh được; học viên đã ghi danh vẫn học tiếp."
+    : "Nội dung sẽ không còn hiển thị công khai.";
+}
+
 export function ModerationPage() {
   const request = useAdminApi();
   const { pendingTotal, refreshPending } = useModerationQueue();
@@ -357,31 +364,52 @@ export function ModerationPage() {
               </Button>
             </>
           ) : (
-            /**
-             * Đường lùi cho một quyết định đã ra. Xác nhận trước khi chạy vì nó có hệ quả
-             * thật: hoàn tác một lần duyệt sẽ GỠ nội dung khỏi danh mục công khai, và học
-             * viên đang xem sẽ mất quyền truy cập ngay lập tức.
-             */
-            <ConfirmButton
-              confirmLabel="Đưa về hàng chờ"
-              description={
-                row.revisionReturned
-                  ? `Bản sửa bị trả về của “${row.title}” sẽ quay lại hàng chờ để bạn xem lại. Bản đã duyệt vẫn công khai, lý do trả về cũ sẽ được xoá, và thao tác này được ghi vào nhật ký.`
-                  : tray === "approved"
-                    ? `“${row.title}” sẽ bị gỡ khỏi danh mục công khai và quay lại hàng chờ để bạn xem lại. Nội dung không bị xoá, và thao tác này được ghi vào nhật ký.`
-                    : `“${row.title}” sẽ quay lại hàng chờ để bạn xem lại. Lý do từ chối cũ sẽ được xoá, và thao tác này được ghi vào nhật ký.`
-              }
-              disabled={busy}
-              onConfirm={() => void decide(row, "revert")}
-              title="Hoàn tác quyết định này?"
-              type="button"
-              // Đỏ chỉ khi thật sự có gì để mất: lùi một lần DUYỆT sẽ gỡ nội dung đang
-              // công khai xuống. Lùi một lần từ chối thì không ảnh hưởng học viên nào.
-              variant={tray === "approved" && !row.revisionReturned ? "danger" : "outline"}
-            >
-              <Undo2 aria-hidden="true" className="size-4" />
-              Hoàn tác về hàng chờ
-            </ConfirmButton>
+            <>
+              {/*
+               * Đường lùi cho một quyết định đã ra. Xác nhận trước khi chạy vì nó có hệ quả thật:
+               * hoàn tác một lần duyệt gỡ nội dung khỏi danh mục — người mới không tìm thấy, còn
+               * người đã ghi danh vẫn học tiếp (backend giữ quyền của họ).
+               */}
+              <ConfirmButton
+                confirmLabel="Đưa về hàng chờ"
+                description={
+                  row.revisionReturned
+                    ? `Bản sửa bị trả về của “${row.title}” sẽ quay lại hàng chờ để bạn xem lại. Bản đã duyệt vẫn công khai, lý do trả về cũ sẽ được xoá, và thao tác này được ghi vào nhật ký.`
+                    : tray === "approved"
+                      ? `“${row.title}” sẽ bị gỡ khỏi danh mục và quay lại hàng chờ để bạn xem lại. ${takedownEffect(row.kind)} Nội dung không bị xoá, và thao tác này được ghi vào nhật ký.`
+                      : `“${row.title}” sẽ quay lại hàng chờ để bạn xem lại. Lý do từ chối cũ sẽ được xoá, và thao tác này được ghi vào nhật ký.`
+                }
+                disabled={busy}
+                onConfirm={() => void decide(row, "revert")}
+                title="Hoàn tác quyết định này?"
+                type="button"
+                // Đỏ chỉ khi thật sự có gì để mất: lùi một lần DUYỆT sẽ gỡ nội dung đang
+                // công khai xuống. Lùi một lần từ chối thì không ảnh hưởng học viên nào.
+                variant={tray === "approved" && !row.revisionReturned ? "danger" : "outline"}
+              >
+                <Undo2 aria-hidden="true" className="size-4" />
+                Hoàn tác về hàng chờ
+              </ConfirmButton>
+              {/*
+               * Nội dung đang công khai thì luôn có đường gỡ ngay tại hàng chờ — kể cả khi nó nằm
+               * ở khay "Cần sửa" vì bản SỬA bị trả về trong khi bản đã duyệt vẫn đang công khai.
+               * Trước đây admin phải sang trang quản lý từng loại để tìm nút "Thu hồi".
+               */}
+              {row.kind !== "pricing" && (tray === "approved" || row.revisionReturned) && (
+                <RejectDialogButton
+                  decisions={[{ value: "archive", label: "Gỡ khỏi danh mục" }]}
+                  description={`“${row.title}” đang công khai. ${takedownEffect(row.kind)}`}
+                  disabled={busy}
+                  onConfirm={(decision, reason) => decide(row, decision as ModerationDecision, reason)}
+                  placeholder="Bắt buộc. Tác giả sẽ đọc đúng câu này trong thông báo."
+                  title="Gỡ nội dung đang công khai"
+                  variant="danger"
+                >
+                  <Archive aria-hidden="true" className="size-4" />
+                  Gỡ khỏi danh mục
+                </RejectDialogButton>
+              )}
+            </>
           ),
       }}
       emptyMessage={

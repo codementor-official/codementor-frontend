@@ -256,7 +256,12 @@ export function RoadmapDetailView({ roadmapId }: { roadmapId: string }) {
                           title: course.title,
                           durationHours: course.durationHours,
                         }}
-                        tags={course.isOptional ? ["Tự chọn"] : []}
+                        // Backend chỉ trả khoá đã rời `published` cho người còn quyền học nó
+                        // (đã ghi danh/đã mua) — họ vẫn mở được, nhưng nên biết khoá đã ngừng phát hành.
+                        tags={[
+                          ...(course.isOptional ? ["Tự chọn"] : []),
+                          ...(course.status !== "published" ? ["Đã ngừng phát hành"] : []),
+                        ]}
                         state={courseProgress?.enrollmentStatus === "completed" ? "completed" : undefined}
                         note={
                           blockers.length > 0
