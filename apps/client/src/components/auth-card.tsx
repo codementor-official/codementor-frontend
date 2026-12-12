@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EyeIcon as Eye, EyeSlashIcon as EyeOff, CircleNotchIcon as Loader2, LockIcon as Lock, EnvelopeIcon as Mail, UserCircleIcon as UserRound } from "@phosphor-icons/react/ssr";
 import { ACCOUNT_SUSPENDED, AccountSuspendedNotice, FieldError, fieldA11y, Input, useFieldErrors } from "@codementor/ui";
-import { email, length, required } from "@codementor/utils";
+import { email, length } from "@codementor/utils";
 import { BrandLogo } from "@/components/brand-logo";
 import { FacebookIcon, GoogleIcon } from "@/components/provider-icons";
 import { Button } from "@/components/ui/button";
@@ -33,12 +33,15 @@ export function AuthCard({
   suspended: suspendedOnLoad = false,
   suspension: suspensionOnLoad = {},
   handoffFailed = false,
+  authError,
 }: {
   mode: "login" | "signup";
   suspended?: boolean;
   /** Hạn và lý do khoá; trường nào thiếu là chưa biết. */
   suspension?: Suspension;
   handoffFailed?: boolean;
+  /** A Keycloak error that came back through /login?authError=. */
+  authError?: string;
 }) {
   const { status, user, error, signInWithPassword, signUpWithPassword, signInWithPopup, cancelPopupSignIn } = useAuth();
   const router = useRouter();
@@ -60,7 +63,7 @@ export function AuthCard({
     { displayName, username, password, confirmPassword },
     {
       displayName: isSignup ? length(displayName, "Họ và tên", { min: 1, max: 120 }) : undefined,
-      username: isSignup ? email(username) : required(username, "Email hoặc tên đăng nhập"),
+      username: email(username),
       password: !password
         ? "Mật khẩu không được để trống"
         : isSignup && password.length < 8
@@ -135,7 +138,8 @@ export function AuthCard({
   const message =
     formError ??
     error ??
-    (handoffFailed ? "Không tự đăng nhập được từ trang quản trị. Đăng nhập bằng tài khoản quản trị để mở nội dung." : null);
+    (handoffFailed ? "Không tự đăng nhập được từ trang quản trị. Đăng nhập bằng tài khoản quản trị để mở nội dung." : null) ??
+    (authError ? `Không đăng nhập được: ${authError}` : null);
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center bg-bg px-5 py-10">
@@ -186,17 +190,18 @@ export function AuthCard({
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-text-muted" htmlFor="username">
-              {isSignup ? "Email" : "Email / Tên đăng nhập"}
+              Email
             </label>
             <Input
               {...fieldA11y("username", form.errors.username)}
               autoComplete={isSignup ? "email" : "username"}
+              inputMode="email"
               autoFocus={!isSignup}
               icon={<Mail />}
               name="username"
               onChange={(event) => setUsername(event.target.value)}
               placeholder="codementor@gmail.com"
-              type={isSignup ? "email" : "text"}
+              type="email"
               value={username}
             />
             <FieldError className="mt-1.5" error={form.errors.username} htmlFor="username" />

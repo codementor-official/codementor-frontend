@@ -28,7 +28,7 @@ interface AuthContextValue {
   user: User | null;
   error: string | null;
   /**
-   * Email/tên đăng nhập + mật khẩu, gửi tới BFF cùng origin — KHÔNG tới Keycloak.
+   * Email + mật khẩu, gửi tới BFF cùng origin — KHÔNG tới Keycloak.
    * Chỉ ném lỗi kèm thông điệp hiển thị được; form ở /login bắt và hiện tại chỗ.
    */
   signInWithPassword: (username: string, password: string) => Promise<void>;
@@ -90,6 +90,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   // khác với gia hạn nền, đây là hành động người dùng vừa chọn.
   const explicitPopupSignInRef = useRef(false);
   const popupAbortRef = useRef<AbortController | null>(null);
+  const popupProviderRef = useRef<SocialProvider | null>(null);
   const popupWindowRef = useRef<Window | null>(null);
 
   const manager = () => {
@@ -264,9 +265,23 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     const keycloakOrigin = new URL(keycloakConfig.url).origin;
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== keycloakOrigin) return;
-      if ((event.data as { type?: unknown } | null)?.type !== "codementor:account-suspended") return;
-      popupAbortRef.current?.abort();
-      window.location.assign("/login?reason=suspended");
+      const data = event.data as { type?: unknown; message?: unknown } | null;
+      if (data?.type === "codementor:account-suspended") {
+        popupAbortRef.current?.abort();
+        window.location.assign("/login?reason=suspended");
+        return;
+      }
+      // Any other page Keycloak would have drawn in the popup (see the codementor-web login
+      // theme): show its message here, in CodeMentor's own UI, and stop waiting.
+      if (data?.type !== "codementor:auth-error") return;
+      const provider = popupProviderRef.current;
+      const name = provider === "facebook" ? "Facebook" : provider === "google" ? "Google" : "mạng xã hội";
+      const detail = typeof data.message === "string" && data.message ? ` ${data.message.slice(0, 300)}` : "";
+      // A Facebook account registered with a phone number has no email, and CodeMentor
+      // accounts are keyed by email, so Keycloak cannot create or find one.
+      const hint = provider === "facebook" ? " Nếu tài khoản Facebook của bạn chưa có email, hãy thêm email trong Facebook hoặc dùng cách đăng nhập khác." : "";
+      setError(`Không đăng nhập được bằng ${name}.${detail}${hint}`);
+      popupAbortRef.current?.abort("Popup aborted");
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
@@ -299,6 +314,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
         }
         const controller = new AbortController();
         popupAbortRef.current = controller;
+        popupProviderRef.current = provider;
         popupWindowRef.current = popupWindow;
         try {
           // signinPopup resolves once the popup's callback (this same /auth/callback,

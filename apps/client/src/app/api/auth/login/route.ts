@@ -9,7 +9,8 @@ import {
   signInWithPassword,
   suspensionDetails,
 } from "@/features/auth/server/auth-session";
-import { findUserIdByLogin } from "@/features/auth/server/keycloak-admin";
+import { findUserIdByLogin, lockoutOf } from "@/features/auth/server/keycloak-admin";
+import { lockoutMessage } from "@codementor/auth/lockout";
 
 /**
  * Điểm chạm duy nhất của trình duyệt với việc đăng nhập bằng mật khẩu.
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
   const password = typeof credentials?.password === "string" ? credentials.password : "";
   if (!username || !password) {
     return NextResponse.json(
-      { message: "Vui lòng nhập email/tên đăng nhập và mật khẩu." },
+      { message: "Vui lòng nhập email và mật khẩu." },
       { status: 400 },
     );
   }
@@ -78,8 +79,15 @@ export async function POST(request: NextRequest) {
       );
     }
     if (cause instanceof InvalidCredentialsError) {
+      // Keycloak answers a brute-force lockout exactly like a wrong password.
+      const until = await lockoutOf(username);
+      if (until !== null) {
+        return NextResponse.json({ message: lockoutMessage(until), code: "LOGIN_LOCKED" }, { status: 429 });
+      }
       return NextResponse.json(
-        { message: "Email/tên đăng nhập hoặc mật khẩu không đúng." },
+        // Accounts created with Google/Facebook have no password until they set one; the hint
+        // covers them without saying whether this email has an account.
+        { message: "Email hoặc mật khẩu không đúng. Nếu bạn từng đăng nhập bằng Google hoặc Facebook, hãy dùng nút tương ứng hoặc đặt mật khẩu qua “Quên mật khẩu”." },
         { status: 401 },
       );
     }
