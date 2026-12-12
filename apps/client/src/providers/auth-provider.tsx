@@ -28,7 +28,7 @@ interface AuthContextValue {
   user: User | null;
   error: string | null;
   /**
-   * Email/tên đăng nhập + mật khẩu, gửi tới BFF cùng origin — KHÔNG tới Keycloak.
+   * Email + mật khẩu, gửi tới BFF cùng origin — KHÔNG tới Keycloak.
    * Chỉ ném lỗi kèm thông điệp hiển thị được; form ở /login bắt và hiện tại chỗ.
    */
   signInWithPassword: (username: string, password: string) => Promise<void>;

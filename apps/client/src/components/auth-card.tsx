@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EyeIcon as Eye, EyeSlashIcon as EyeOff, CircleNotchIcon as Loader2, LockIcon as Lock, EnvelopeIcon as Mail, UserCircleIcon as UserRound } from "@phosphor-icons/react/ssr";
 import { ACCOUNT_SUSPENDED, AccountSuspendedNotice, FieldError, fieldA11y, Input, useFieldErrors } from "@codementor/ui";
-import { email, length, required } from "@codementor/utils";
+import { email, length } from "@codementor/utils";
 import { BrandLogo } from "@/components/brand-logo";
 import { FacebookIcon, GoogleIcon } from "@/components/provider-icons";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,7 @@ export function AuthCard({
     { displayName, username, password, confirmPassword },
     {
       displayName: isSignup ? length(displayName, "Họ và tên", { min: 1, max: 120 }) : undefined,
-      username: isSignup ? email(username) : required(username, "Email hoặc tên đăng nhập"),
+      username: email(username),
       password: !password
         ? "Mật khẩu không được để trống"
         : isSignup && password.length < 8
@@ -186,17 +186,18 @@ export function AuthCard({
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-text-muted" htmlFor="username">
-              {isSignup ? "Email" : "Email / Tên đăng nhập"}
+              Email
             </label>
             <Input
               {...fieldA11y("username", form.errors.username)}
               autoComplete={isSignup ? "email" : "username"}
+              inputMode="email"
               autoFocus={!isSignup}
               icon={<Mail />}
               name="username"
               onChange={(event) => setUsername(event.target.value)}
               placeholder="codementor@gmail.com"
-              type={isSignup ? "email" : "text"}
+              type="email"
               value={username}
             />
             <FieldError className="mt-1.5" error={form.errors.username} htmlFor="username" />

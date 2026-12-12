@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   const password = typeof credentials?.password === "string" ? credentials.password : "";
   if (!username || !password) {
     return NextResponse.json(
-      { message: "Vui lòng nhập email/tên đăng nhập và mật khẩu." },
+      { message: "Vui lòng nhập email và mật khẩu." },
       { status: 400 },
     );
   }
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     }
     if (cause instanceof InvalidCredentialsError) {
       return NextResponse.json(
-        { message: "Email/tên đăng nhập hoặc mật khẩu không đúng." },
+        { message: "Email hoặc mật khẩu không đúng." },
         { status: 401 },
       );
     }
