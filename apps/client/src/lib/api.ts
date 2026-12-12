@@ -613,7 +613,7 @@ export const api = {
     list: (
       params: {
         ids?: string;
-        scope?: "all" | "mine" | "owned" | "joined" | "public" | "discover";
+        scope?: "all" | "mine" | "owned" | "joined" | "public" | "discover" | "archived";
         q?: string;
         topic?: string;
         page?: number;
@@ -939,6 +939,15 @@ export const api = {
         `/workspaces/${encodeURIComponent(slug)}/archive`,
         { method: "POST" },
       ),
+    restore: (slug: string) =>
+      unwrap<{ restored: boolean }>(
+        `/workspaces/${encodeURIComponent(slug)}/restore`,
+        { method: "POST" },
+      ),
+    remove: (slug: string) =>
+      unwrap<{ deleted: boolean }>(`/workspaces/${encodeURIComponent(slug)}`, {
+        method: "DELETE",
+      }),
     rotateInviteCode: (slug: string) =>
       unwrap<{ inviteCode: string }>(
         `/workspaces/${encodeURIComponent(slug)}/invite-code/rotate`,

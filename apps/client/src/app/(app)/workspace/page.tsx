@@ -22,7 +22,7 @@ export default async function WorkspaceListPage({
           </Button>
         }
       />
-      <StudyGroupBoard initialScope={tab === "public" ? "public" : "mine"} />
+      <StudyGroupBoard initialScope={tab === "public" || tab === "archived" ? tab : "mine"} />
       {/* Gợi ý đứng SAU nhóm của chính người dùng: người vào trang này phần lớn để mở lại
           nhóm đang học, và trên mobile hai thẻ gợi ý từng đẩy nhóm của họ xuống hơn một màn.
           Tab Nhóm công khai phía trên vẫn là catalogue đầy đủ. */}

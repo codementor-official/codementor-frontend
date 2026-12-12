@@ -1,4 +1,8 @@
-import { CrownIcon as Crown, UsersThreeIcon as UsersRound } from "@phosphor-icons/react/ssr";
+import {
+  ArchiveIcon as Archive,
+  CrownIcon as Crown,
+  UsersThreeIcon as UsersRound,
+} from "@phosphor-icons/react/ssr";
 import { EntityCard } from "@/components/entity-card";
 import { AvatarGroup } from "@/components/ui/avatar-group";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +19,7 @@ const GROUP_TYPE = {
   owned: { icon: Crown, label: "Nhóm bạn quản lý" },
   joined: { icon: UsersRound, label: "Nhóm đã tham gia" },
   guest: { icon: UsersRound, label: "Nhóm công khai" },
+  archived: { icon: Archive, label: "Nhóm đã lưu trữ" },
 } as const;
 
 /**
@@ -27,9 +32,12 @@ const GROUP_TYPE = {
 export function StudyGroupCard({
   group,
   onRequestJoin,
+  archived,
 }: {
   group: StudyGroup;
   onRequestJoin?: (group: StudyGroup) => void;
+  /** Archived groups cannot be opened; the owner can only restore or delete them. */
+  archived?: { onRestore: () => void; onDelete: () => void };
 }) {
   const owned = isOwned(group);
   const guest = group.role === "guest";
@@ -48,7 +56,7 @@ export function StudyGroupCard({
       coverImage={group.coverUrl ?? undefined}
       coverFit={group.coverFit}
       coverPosition={group.coverPosition}
-      kind={GROUP_TYPE[guest ? "guest" : owned ? "owned" : "joined"]}
+      kind={GROUP_TYPE[archived ? "archived" : guest ? "guest" : owned ? "owned" : "joined"]}
       title={group.name}
       description={group.description}
       badge={
@@ -82,7 +90,24 @@ export function StudyGroupCard({
         </div>
       }
       action={
-        guest ? (
+        archived ? (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="flex-1 rounded-md bg-navy px-3 py-2 text-xs font-semibold text-on-ink hover:bg-navy/90"
+              onClick={archived.onRestore}
+            >
+              Khôi phục
+            </button>
+            <button
+              type="button"
+              className="flex-1 rounded-md border border-border px-3 py-2 text-xs font-semibold text-primary hover:bg-bg"
+              onClick={archived.onDelete}
+            >
+              Xoá vĩnh viễn
+            </button>
+          </div>
+        ) : guest ? (
           <button
             type="button"
             className="w-full rounded-md bg-navy px-3 py-2 text-xs font-semibold text-on-ink hover:bg-navy/90"
@@ -92,7 +117,7 @@ export function StudyGroupCard({
           </button>
         ) : undefined
       }
-      href={`/workspace/${group.id}`}
+      href={archived ? undefined : `/workspace/${group.id}`}
     />
   );
 }

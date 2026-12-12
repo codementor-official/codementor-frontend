@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  ArchiveIcon as Archive,
   CompassIcon as Compass,
   CrownIcon as Crown,
   StackSimpleIcon as Layers3,
@@ -19,8 +20,9 @@ import type { StudyGroup } from "@/types/study-group";
 import { StudyGroupActions } from "./study-group-actions";
 import { StudyGroupCard } from "./study-group-card";
 import { useQuotaDialog } from "@/features/workspace-billing/quota-dialog";
+import { DeleteGroupDialog } from "@/features/workspace/components/delete-group-dialog";
 
-type Scope = "all" | "mine" | "owned" | "joined" | "public";
+type Scope = "all" | "mine" | "owned" | "joined" | "public" | "archived";
 
 const SCOPE_META: Record<
   Scope,
@@ -56,6 +58,12 @@ const SCOPE_META: Record<
     hint: "Chỉ gồm nhóm đã được Chủ nhóm công khai, ưu tiên nhóm đông và hoạt động gần đây",
     icon: Compass,
   },
+  archived: {
+    label: "Đã lưu trữ",
+    title: "Nhóm đã lưu trữ",
+    hint: "Chỉ Chủ nhóm thấy. Khôi phục để dùng lại hoặc xoá vĩnh viễn",
+    icon: Archive,
+  },
 };
 
 function GroupSection({
@@ -65,6 +73,7 @@ function GroupSection({
   groups,
   emptyMessage,
   onRequestJoin,
+  archivedActions,
 }: {
   icon: PhosphorIcon;
   title: string;
@@ -72,6 +81,7 @@ function GroupSection({
   groups: StudyGroup[];
   emptyMessage: string;
   onRequestJoin?: (group: StudyGroup) => void;
+  archivedActions?: (group: StudyGroup) => { onRestore: () => void; onDelete: () => void };
 }) {
   return (
     <section className="mb-7">
@@ -96,7 +106,11 @@ function GroupSection({
         >
           {groups.map((group) => (
             <li key={group.id}>
-              <StudyGroupCard group={group} onRequestJoin={onRequestJoin} />
+              <StudyGroupCard
+                group={group}
+                onRequestJoin={onRequestJoin}
+                archived={archivedActions?.(group)}
+              />
             </li>
           ))}
         </ul>
@@ -117,7 +131,9 @@ export function StudyGroupBoard({ initialScope = "mine" }: { initialScope?: Scop
     owned: 1,
     joined: 1,
     public: 1,
+    archived: 1,
   });
+  const [deleting, setDeleting] = useState<StudyGroup | null>(null);
   const [totalPages, setTotalPages] = useState(0);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -142,7 +158,8 @@ export function StudyGroupBoard({ initialScope = "mine" }: { initialScope?: Scop
       ]);
       const itemsWithSignedCovers = await Promise.all(
         page.items.map(async (item) => {
-          if (!item.coverUrl || !item.role) return item;
+          // Archived groups serve no signed cover; skip the request that would fail.
+          if (!item.coverUrl || !item.role || nextScope === "archived") return item;
           try {
             const preview = await api.workspaces.coverPreview(item.slug);
             return { ...item, coverUrl: preview.url ?? item.coverUrl };
@@ -187,7 +204,7 @@ export function StudyGroupBoard({ initialScope = "mine" }: { initialScope?: Scop
   const changeScope = (nextScope: Scope) => {
     setScope(nextScope);
     const url = new URL(window.location.href);
-    if (nextScope === "public") url.searchParams.set("tab", "public");
+    if (nextScope === "public" || nextScope === "archived") url.searchParams.set("tab", nextScope);
     else url.searchParams.delete("tab");
     window.history.replaceState(window.history.state, "", url);
   };
@@ -250,12 +267,28 @@ export function StudyGroupBoard({ initialScope = "mine" }: { initialScope?: Scop
     }
   };
 
+  const restore = async (group: StudyGroup) => {
+    try {
+      await api.workspaces.restore(group.id);
+      toast.success(`Đã khôi phục nhóm “${group.name}”`);
+      await load(scope, search, pageByScope[scope]);
+    } catch (cause) {
+      // Restoring takes a plan slot again; the quota dialog explains a full plan.
+      if (!quota.handle(cause, true)) toast.error(messageOf(cause, "Không thể khôi phục nhóm."));
+    }
+  };
+
   const retry = () => void load(scope, search, pageByScope[scope]);
   const noResults = !loading && !error && groups.length === 0;
 
   return (
     <div>
       {quota.dialog}
+      <DeleteGroupDialog
+        group={deleting ? { slug: deleting.id, name: deleting.name } : null}
+        onClose={() => setDeleting(null)}
+        onDeleted={() => void load(scope, search, pageByScope[scope])}
+      />
       <StatStrip
         className="mb-5"
         stats={[
@@ -278,6 +311,7 @@ export function StudyGroupBoard({ initialScope = "mine" }: { initialScope?: Scop
               { value: "owned", label: "Tôi quản lý" },
               { value: "joined", label: "Đã tham gia" },
               { value: "public", label: "Nhóm công khai" },
+              { value: "archived", label: "Đã lưu trữ" },
             ]}
           />
         }
@@ -323,7 +357,9 @@ export function StudyGroupBoard({ initialScope = "mine" }: { initialScope?: Scop
           <p className="mt-1 text-xs text-text-faint">
             {scope === "public"
               ? "Chưa có nhóm công khai nào phù hợp."
-              : "Thử từ khóa khác hoặc tham gia nhóm bằng mã mời."}
+              : scope === "archived"
+                ? "Bạn chưa lưu trữ nhóm nào."
+                : "Thử từ khóa khác hoặc tham gia nhóm bằng mã mời."}
           </p>
         </Card>
       ) : (
@@ -334,6 +370,14 @@ export function StudyGroupBoard({ initialScope = "mine" }: { initialScope?: Scop
           groups={groups}
           emptyMessage="Không có nhóm nào khớp điều kiện."
           onRequestJoin={(group) => void requestAccess(group)}
+          archivedActions={
+            scope === "archived"
+              ? (group) => ({
+                  onRestore: () => void restore(group),
+                  onDelete: () => setDeleting(group),
+                })
+              : undefined
+          }
         />
       )}
 
