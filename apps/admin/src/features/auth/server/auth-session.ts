@@ -158,6 +158,10 @@ export async function signInWithPassword(username: string, password: string): Pr
       scope: "openid profile email",
     });
   } catch (error) {
+    // A suspended account answers 400 too; saying "wrong password" sent admins retyping it.
+    if (error instanceof TokenRequestError && error.description === "Account disabled") {
+      throw new LoginError(403, "Tài khoản này đang bị tạm khoá.");
+    }
     if (error instanceof TokenRequestError && error.status === 400) {
       throw new LoginError(401, "Email hoặc mật khẩu không đúng.");
     }
@@ -229,12 +233,15 @@ async function requestTokens(parameters: Record<string, string>): Promise<TokenR
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     method: "POST",
   });
-  if (!response.ok) throw new TokenRequestError(response.status);
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error_description?: string } | null;
+    throw new TokenRequestError(response.status, body?.error_description);
+  }
   return (await response.json()) as TokenResponse;
 }
 
 class TokenRequestError extends Error {
-  constructor(readonly status: number) {
+  constructor(readonly status: number, readonly description?: string) {
     super(`Keycloak token request failed with status ${status}`);
   }
 }

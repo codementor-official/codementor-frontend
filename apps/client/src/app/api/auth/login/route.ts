@@ -79,7 +79,9 @@ export async function POST(request: NextRequest) {
     }
     if (cause instanceof InvalidCredentialsError) {
       return NextResponse.json(
-        { message: "Email hoặc mật khẩu không đúng." },
+        // Accounts created with Google/Facebook have no password until they set one; the hint
+        // covers them without saying whether this email has an account.
+        { message: "Email hoặc mật khẩu không đúng. Nếu bạn từng đăng nhập bằng Google hoặc Facebook, hãy dùng nút tương ứng hoặc đặt mật khẩu qua “Quên mật khẩu”." },
         { status: 401 },
       );
     }
