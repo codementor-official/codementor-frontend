@@ -27,6 +27,7 @@ import {
   GearIcon as Settings,
   ShieldCheckIcon as ShieldCheck,
   TargetIcon as Target,
+  TrashIcon as Trash,
   TrendUpIcon as TrendingUp,
   UsersIcon as Users,
   XIcon as X,
@@ -62,6 +63,7 @@ import { useWorkspaceChat } from "../chat/use-workspace-chat";
 import { WorkspaceChatTab } from "../chat/workspace-chat";
 import { ReportButton } from "@/features/reports/report-button";
 import { useQuotaDialog } from "@/features/workspace-billing/quota-dialog";
+import { DeleteGroupDialog } from "./delete-group-dialog";
 import { GroupPlanBanner } from "@/features/workspace-billing/group-plan-banner";
 import { FeatureLockedCard } from "@/features/workspace-billing/feature-locked";
 import { quotaRefusal } from "@/features/workspace-billing/api";
@@ -214,6 +216,7 @@ export function WorkspaceDetailScreen({ slug }: { slug: string }) {
   const [pending, setPending] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [deletingGroup, setDeletingGroup] = useState(false);
   const [removing, setRemoving] = useState<WorkspaceMember | null>(null);
   const [removalReason, setRemovalReason] = useState("");
   const [removalAttempted, setRemovalAttempted] = useState(false);
@@ -364,8 +367,8 @@ export function WorkspaceDetailScreen({ slug }: { slug: string }) {
     setPending(true);
     try {
       await api.workspaces.archive(slug);
-      toast.success("Đã lưu trữ nhóm học tập");
-      router.replace("/workspace");
+      toast.success("Đã lưu trữ nhóm. Bạn có thể khôi phục trong tab Đã lưu trữ.");
+      router.replace("/workspace?tab=archived");
     } catch (cause) {
       toast.error(
         messageOf(cause, "Không thể lưu trữ nhóm. Vui lòng thử lại."),
@@ -619,10 +622,16 @@ export function WorkspaceDetailScreen({ slug }: { slug: string }) {
           members={memberChoices}
           onSaved={setDetail}
           onArchive={() => setArchiving(true)}
+          onDelete={() => setDeletingGroup(true)}
         />
       )}
       </div>
 
+      <DeleteGroupDialog
+        group={deletingGroup ? { slug: detail.slug, name: detail.name } : null}
+        onClose={() => setDeletingGroup(false)}
+        onDeleted={() => router.replace("/workspace")}
+      />
       <ConfirmDialog
         open={leaving}
         onClose={() => setLeaving(false)}
@@ -638,7 +647,7 @@ export function WorkspaceDetailScreen({ slug }: { slug: string }) {
         onConfirm={() => void archive()}
         title="Lưu trữ nhóm học tập?"
         confirmLabel="Lưu trữ nhóm"
-        message="Nhóm sẽ không còn hoạt động, thành viên và cả bạn sẽ không truy cập được nữa. Dữ liệu được giữ lại; chỉ quản trị viên khôi phục được nhóm. Nhóm đã lưu trữ không tính vào số nhóm của gói, nhưng tài liệu trong nhóm vẫn tính vào dung lượng."
+        message="Nhóm sẽ không còn hoạt động và thành viên không truy cập được nữa. Dữ liệu được giữ lại; bạn có thể khôi phục hoặc xoá vĩnh viễn nhóm trong tab Đã lưu trữ ở trang Nhóm học tập. Nhóm đã lưu trữ không tính vào số nhóm của gói, nhưng tài liệu trong nhóm vẫn tính vào dung lượng."
       />
       <ConfirmDialog
         open={removing !== null}
@@ -2568,11 +2577,13 @@ function SettingsPanel({
   members,
   onSaved,
   onArchive,
+  onDelete,
 }: {
   detail: WorkspaceDetail;
   members: WorkspaceMember[];
   onSaved: (detail: WorkspaceDetail) => void;
   onArchive: () => void;
+  onDelete: () => void;
 }) {
   const toast = useToast();
   const [name, setName] = useState(detail.name);
@@ -2881,7 +2892,8 @@ function SettingsPanel({
           </div>
           <p className="mt-2 text-xs leading-relaxed text-text-faint">
             Lưu trữ giữ nguyên dữ liệu và không xoá bài nộp. Đây là lựa chọn an
-            toàn thay cho xoá vĩnh viễn.
+            toàn thay cho xoá vĩnh viễn; bạn khôi phục được bất cứ lúc nào trong
+            tab Đã lưu trữ.
           </p>
           <Button
             size="sm"
@@ -2890,6 +2902,24 @@ function SettingsPanel({
             onClick={onArchive}
           >
             Lưu trữ nhóm
+          </Button>
+        </Card>
+        <Card className="border-border p-5">
+          <div className="flex items-center gap-2">
+            <Trash className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-bold text-navy">Xoá nhóm vĩnh viễn</h2>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-text-faint">
+            Xoá toàn bộ thành viên, tài liệu, bài tập nhóm, tin nhắn và lịch sử
+            hoạt động. Không thể hoàn tác.
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-3 text-primary"
+            onClick={onDelete}
+          >
+            Xoá nhóm
           </Button>
         </Card>
       </div>
