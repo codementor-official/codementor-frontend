@@ -33,12 +33,15 @@ export function AuthCard({
   suspended: suspendedOnLoad = false,
   suspension: suspensionOnLoad = {},
   handoffFailed = false,
+  authError,
 }: {
   mode: "login" | "signup";
   suspended?: boolean;
   /** Hạn và lý do khoá; trường nào thiếu là chưa biết. */
   suspension?: Suspension;
   handoffFailed?: boolean;
+  /** A Keycloak error that came back through /login?authError=. */
+  authError?: string;
 }) {
   const { status, user, error, signInWithPassword, signUpWithPassword, signInWithPopup, cancelPopupSignIn } = useAuth();
   const router = useRouter();
@@ -135,7 +138,8 @@ export function AuthCard({
   const message =
     formError ??
     error ??
-    (handoffFailed ? "Không tự đăng nhập được từ trang quản trị. Đăng nhập bằng tài khoản quản trị để mở nội dung." : null);
+    (handoffFailed ? "Không tự đăng nhập được từ trang quản trị. Đăng nhập bằng tài khoản quản trị để mở nội dung." : null) ??
+    (authError ? `Không đăng nhập được: ${authError}` : null);
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center bg-bg px-5 py-10">

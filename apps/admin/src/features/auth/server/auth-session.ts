@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { lockedUntil, lockoutMessage } from "@codementor/auth/lockout";
 import type { User } from "@codementor/types";
 import { hasRole, platformRoleOf } from "@codementor/auth";
 import {
@@ -163,6 +164,9 @@ export async function signInWithPassword(username: string, password: string): Pr
       throw new LoginError(403, "Tài khoản này đang bị tạm khoá.");
     }
     if (error instanceof TokenRequestError && error.status === 400) {
+      // Keycloak answers a brute-force lockout exactly like a wrong password.
+      const until = await adminLockoutOf(username);
+      if (until !== null) throw new LoginError(429, lockoutMessage(until));
       throw new LoginError(401, "Email hoặc mật khẩu không đúng.");
     }
     throw new LoginError(502, "Không thể kết nối dịch vụ đăng nhập. Vui lòng thử lại.");
@@ -238,6 +242,16 @@ async function requestTokens(parameters: Record<string, string>): Promise<TokenR
     throw new TokenRequestError(response.status, body?.error_description);
   }
   return (await response.json()) as TokenResponse;
+}
+
+async function adminLockoutOf(login: string): Promise<number | null> {
+  try {
+    const config = getAdminAuthConfig();
+    const { access_token: token } = await requestTokens({ grant_type: "client_credentials", client_id: config.bffClientId, client_secret: config.bffClientSecret });
+    return await lockedUntil(`${config.internalKeycloakUrl}/admin/realms/${encodeURIComponent(config.realm)}`, token, login);
+  } catch {
+    return null;
+  }
 }
 
 class TokenRequestError extends Error {

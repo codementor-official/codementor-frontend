@@ -1,4 +1,5 @@
 import { getWebAuthConfig, keycloakRealmUrl } from "./auth-config";
+import { lockedUntil } from "@codementor/auth/lockout";
 
 /**
  * Tạo tài khoản trong Keycloak qua Admin REST API.
@@ -87,6 +88,16 @@ export async function findUserIdByLogin(login: string): Promise<string | null> {
       if (user) return user.id;
     }
     return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Epoch ms until which brute-force protection blocks this login (0 = until unlocked), or null. */
+export async function lockoutOf(login: string): Promise<number | null> {
+  try {
+    const config = getWebAuthConfig();
+    return await lockedUntil(`${config.internalKeycloakUrl}/admin/realms/${encodeURIComponent(config.realm)}`, await serviceAccountToken(), login);
   } catch {
     return null;
   }

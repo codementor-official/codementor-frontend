@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { lockedUntil, lockoutMessage } from "@codementor/auth/lockout";
 import { hasAnyRole, platformRoleOf } from "@codementor/auth";
 import type { User } from "@codementor/types";
 import { createRemoteJWKSet, EncryptJWT, jwtDecrypt, jwtVerify, type JWTPayload } from "jose";
@@ -152,14 +153,30 @@ async function sessionFromTokens(tokens: Tokens): Promise<LecturerSession> {
 export async function signInWithPassword(username: string, password: string): Promise<LecturerSession> {
   const settings = config();
   if (!settings.clientSecret) throw new LoginError(503, "Đăng nhập chưa được cấu hình trên máy chủ.");
-  const tokens = await requestTokens({ grant_type: "password", client_id: settings.clientId,
-    client_secret: settings.clientSecret, username, password, scope: "openid profile email" });
+  let tokens: Tokens;
+  try {
+    tokens = await requestTokens({ grant_type: "password", client_id: settings.clientId,
+      client_secret: settings.clientSecret, username, password, scope: "openid profile email" });
+  } catch (error) {
+    // Keycloak answers a brute-force lockout exactly like a wrong password.
+    if (error instanceof LoginError && error.status === 401) {
+      const until = await lecturerLockoutOf(username).catch(() => null);
+      if (until !== null) throw new LoginError(429, lockoutMessage(until));
+    }
+    throw error;
+  }
   const session = await sessionFromTokens(tokens);
   if (!hasAnyRole(session.user, ["lecturer", "admin"])) {
     await revokeSession(session).catch(() => undefined);
     throw new LoginError(403, "Tài khoản chưa có quyền giảng viên.");
   }
   return session;
+}
+
+async function lecturerLockoutOf(login: string): Promise<number | null> {
+  const settings = config();
+  const { access_token: token } = await requestTokens({ grant_type: "client_credentials", client_id: settings.clientId, client_secret: settings.clientSecret });
+  return lockedUntil(settings.realmUrl.replace("/realms/", "/admin/realms/"), token, login);
 }
 
 export async function refreshSession(session: LecturerSession): Promise<LecturerSession> {
