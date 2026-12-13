@@ -260,6 +260,7 @@ export function SolveWorkspace({
                 ...(assignmentId ? { assignmentId } : {}),
                 language: languageId,
                 sourceCode,
+                idempotencyKey: crypto.randomUUID(),
                 ...(context
                   ? { courseId: context.courseId, lessonId: context.lessonId }
                   : {}),

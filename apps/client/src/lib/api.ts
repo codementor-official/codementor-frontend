@@ -1224,6 +1224,8 @@ export const api = {
       sourceCode: string;
       courseId?: string;
       lessonId?: string;
+      /** Một khoá cho mỗi lượt bấm Nộp: gửi lại cùng khoá thì backend trả bài đã có, không tính lượt mới. */
+      idempotencyKey?: string;
     }) =>
       unwrap<
         JudgeRunResult & {
