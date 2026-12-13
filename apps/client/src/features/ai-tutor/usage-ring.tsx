@@ -7,7 +7,7 @@ import { usageTone } from "./usage-tone";
 /** Phát khi một lượt hỏi kết thúc, để vòng tròn đọc lại số lượt (nó nằm ngoài TutorProvider). */
 export const TUTOR_USAGE_CHANGED = "tutor:usage-changed";
 
-const SIZE = 28;
+const SIZE = 24;
 const STROKE = 3;
 const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -78,7 +78,7 @@ export function TutorUsageRing() {
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={`Lượt hỏi Trợ lý Tutor hôm nay: đã dùng ${used} trên ${limit}`}
-        className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface hover:bg-border-soft"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-border-soft"
       >
         <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90" aria-hidden>
           <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" strokeWidth={STROKE} className="stroke-border" />
@@ -100,7 +100,7 @@ export function TutorUsageRing() {
           id={panelId}
           role="dialog"
           aria-label="Lượt hỏi Trợ lý Tutor"
-          className="absolute right-0 z-30 mt-2 w-64 rounded-xl border border-border bg-surface p-4 shadow-lg"
+          className="absolute right-0 bottom-full z-30 mb-2 w-64 rounded-xl border border-border bg-surface p-4 shadow-lg"
         >
           <p className="text-sm font-semibold text-navy">Lượt hỏi hôm nay</p>
           <p className="mt-2 text-2xl font-bold text-navy">

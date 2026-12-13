@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { AgentMarkdown } from "@/features/agent-chat/agent-markdown";
 import { EXPLAIN, QUOTES, splitAnswer } from "./answer-format";
 import { useTutor, type TutorItem } from "./tutor-store";
+import { TutorUsageRing } from "./usage-ring";
 import type { AiCitation, TutorTurn } from "./types";
 
 export type TutorCard = { icon: React.ComponentType<{ className?: string }>; title: string; description: string; prompt: string };
@@ -179,6 +180,7 @@ export function TutorChat({
                   }}
                 />
               </div>
+              <TutorUsageRing />
               {tutor.running ? (
                 <Button type="button" variant="outline" size="sm" onClick={tutor.stop}>
                   <Square className="size-4" />

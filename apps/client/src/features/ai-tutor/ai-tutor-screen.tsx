@@ -27,7 +27,6 @@ import type { AiDocument, AiPage } from "./types";
 import { TutorChat } from "./tutor-chat";
 import { MAX_DOCUMENTS, TutorProvider, useTutor } from "./tutor-store";
 import { aiError, useAiResource } from "./use-ai-resource";
-import { TutorUsageRing } from "./usage-ring";
 
 const field =
   "h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-navy placeholder:text-text-faint";
@@ -88,7 +87,6 @@ export function AiTutorScreen() {
       <PageHeader
         icon={Tutor}
         title="Trợ lý Tutor"
-        actions={user ? <TutorUsageRing /> : undefined}
         subtitle="Một không gian để hỏi bài, hiểu tài liệu và ôn tập cùng trợ lý của bạn."
       />
       <TutorGroups key={user?.id ?? "anonymous"} />
