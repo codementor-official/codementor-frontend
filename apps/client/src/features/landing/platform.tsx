@@ -37,18 +37,18 @@ function LoopArt() {
     <svg className={s.loopArt} viewBox="0 0 1200 100" fill="none" aria-hidden>
       <path data-draw="track" pathLength={1} d="M4 76H1196" stroke="currentColor" strokeWidth={1.5} />
       {XS.slice(0, 3).map((x, index) => (
-        <rect key={x} data-draw="station" style={at(index)} x={x - 4.5} y={71.5} width={9} height={9} rx={2} fill="#0a0a0b" stroke="currentColor" strokeWidth={1.5} />
+        <rect key={x} data-draw="station" style={{ ...at(index), fill: "var(--bg)" }} x={x - 4.5} y={71.5} width={9} height={9} rx={2} stroke="currentColor" strokeWidth={1.5} />
       ))}
       <g data-draw="station" style={at(3)}>
-        <rect x={XS[3] - 9} y={67} width={18} height={18} rx={4} fill="#1c120b" stroke="#fd6e01" strokeWidth={1.5} />
-        <path d={`M${XS[3] - 3.5} 72.5l7 7m0-7-7 7`} stroke="#fd6e01" strokeWidth={1.75} strokeLinecap="round" />
+        <rect x={XS[3] - 9} y={67} width={18} height={18} rx={4} style={{ fill: "var(--orange-fill)", stroke: "var(--orange)" }} strokeWidth={1.5} />
+        <path d={`M${XS[3] - 3.5} 72.5l7 7m0-7-7 7`} style={{ stroke: "var(--orange)" }} strokeWidth={1.75} strokeLinecap="round" />
       </g>
       <g data-draw="station" style={at(4)}>
-        <Codey size={26} x={XS[4] - 13} y={63} style={{ color: "#f4f4f5" }} />
+        <Codey size={26} x={XS[4] - 13} y={63} style={{ color: "var(--ink)" }} />
       </g>
-      <path data-draw="arc" pathLength={1} d="M983.2 58C983.2 16 493.6 16 493.6 64" stroke="#fd6e01" strokeWidth={1.5} strokeLinecap="round" />
-      <path data-draw="label" d="M487.6 57.5 493.6 65l6-7.5" stroke="#fd6e01" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
-      <text data-draw="label" x={738.4} y={16} textAnchor="middle" fill="#a1a1aa" fontSize={14} fontFamily="inherit">
+      <path data-draw="arc" pathLength={1} d="M983.2 58C983.2 16 493.6 16 493.6 64" style={{ stroke: "var(--orange)" }} strokeWidth={1.5} strokeLinecap="round" />
+      <path data-draw="label" d="M487.6 57.5 493.6 65l6-7.5" style={{ stroke: "var(--orange)" }} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      <text data-draw="label" x={738.4} y={16} textAnchor="middle" style={{ fill: "var(--muted)" }} fontSize={14} fontFamily="inherit">
         viết lại tới khi đạt
       </text>
     </svg>

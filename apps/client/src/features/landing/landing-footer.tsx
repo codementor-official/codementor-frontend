@@ -7,7 +7,7 @@ import s from "./landing.module.css";
 export function LandingFooter() {
   const groups = [
     { title: "Học tập", links: [["Khóa học", "/courses"], ["Lộ trình", "/roadmaps"], ["Luyện tập", "/practice"], ["Bài viết", "/articles"]] },
-    { title: "Cộng đồng", links: [["Nhóm học", "/workspace"], ["Gói nhóm học", "/workspace/pricing"], ["Trợ lý AI", "/ai-tutor"]] },
+    { title: "Cộng đồng", links: [["Nhóm học", "/workspace"], ["Gói nhóm học", "/workspace/pricing"], ["Trợ lý Tutor", "/ai-tutor"]] },
     { title: "Tài khoản", links: [["Đăng nhập", "/login"], ["Đăng ký", "/signup"], ["Khóa học đã mua", "/purchases"]] },
     ...(roleHomes.lecturerAppUrl ? [{ title: "Giảng dạy", links: [["Kênh giảng viên", roleHomes.lecturerAppUrl]] }] : []),
   ];

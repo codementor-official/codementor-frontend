@@ -23,7 +23,7 @@ const ROUTES: Record<string, RouteMeta> = {
   "/workspace/billing/checkout/result": { label: "Kết quả", parent: "/workspace/billing" },
   "/saved": { label: "Đã lưu", parent: HOME },
   "/purchases": { label: "Khóa học đã mua", parent: HOME },
-  "/ai-tutor": { label: "Trợ lý AI", parent: HOME },
+  "/ai-tutor": { label: "Trợ lý Tutor", parent: HOME },
   "/settings": { label: "Cài đặt", parent: "/profile" },
   "/profile": { label: "Hồ sơ", parent: HOME },
   "/articles": { label: "Bài viết", parent: HOME },

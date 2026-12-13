@@ -139,6 +139,12 @@ function request<T>(
     : viaBff<T>(path, options);
 }
 
+export interface TutorUsage {
+  used: number;
+  limit: number;
+  resetsAt: string;
+}
+
 /** Every backend response is wrapped by the response interceptor in libs/platform. */
 export async function unwrap<T>(
   path: string,
@@ -1125,6 +1131,8 @@ export const api = {
    * chat là SSE qua `/api/copilotkit/t/<slug>`, còn lịch sử là REST thường.
    */
   tutor: {
+    /** Lượt hỏi hôm nay của chính người dùng (hạn mức ngày, làm mới 00:00 UTC). */
+    usage: () => unwrap<TutorUsage>("/ai/tutor/usage", { cache: "no-store" }),
     sessions: (slug: string) =>
       unwrap<{ items: TutorSessionSummary[] }>(
         `/ai/tutor/workspace/${encodeURIComponent(slug)}/sessions`,

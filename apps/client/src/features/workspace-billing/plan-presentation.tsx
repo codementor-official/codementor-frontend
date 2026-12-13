@@ -61,7 +61,7 @@ export function limitRows(e: Entitlements): LimitRow[] {
       value: `${formatLimit(e.monthlyAiRequests)} / tháng`,
       strong: formatLimit(e.monthlyAiRequests),
       rest: "lượt hỏi AI mỗi tháng",
-      hint: "Số câu hỏi Trợ lý AI tài liệu trong mọi nhóm bạn sở hữu, tính theo tháng (giờ Việt Nam).",
+      hint: "Số câu hỏi Trợ lý Tutor trong mọi nhóm bạn sở hữu, tính theo tháng (giờ Việt Nam).",
     },
   ];
 }

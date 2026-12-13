@@ -162,7 +162,7 @@ The page is ink and grey on a dark neutral ground, and orange marks where to loo
 
 The page opens on CodeMentor's real `/solve` screen, laid back in perspective and fading into the ground, so the mechanism (code, graded tests, a mentor that points instead of answering) is visible before any paragraph. Every section below it takes a different composition: a drawn loop track with the judge specification under it on a raised band, a vertical assistant tablist beside a fixed cell that holds one real UI fragment at reading size, hairline course rows, a roadmap ladder beside a course-outline fragment, a capture with a capability list, a comparison table, an accordion. The SaaS template is refused: no split hero, stat row, icon-tile grid, bento or testimonial wall.
 
-Scope: this file owns the brand and marketing surfaces (the landing page, public pricing, the public certificate page, the auth brand panel). These surfaces are dark whatever the app theme is, and their tokens are local to the `.landing` scope. The application shell follows `DESIGN-SYSTEM.md` (its own light/dark token flip, `--color-primary` #EA580C). Icons follow `.interface-design/system.md` (CodeMentor glyphs plus Phosphor regular); this file does not restate those rules.
+Scope: this file owns the brand and marketing surfaces (the landing page, public pricing, the public certificate page, the auth brand panel). The landing page follows the app theme (system by default, or the user's choice): light uses the client's light tokens, dark keeps the near-black ground described below. Its tokens stay local to the `.landing` scope and flip under `.dark`. The application shell follows `DESIGN-SYSTEM.md` (its own light/dark token flip, `--color-primary` #EA580C). Icons follow `.interface-design/system.md` (CodeMentor glyphs plus Phosphor regular); this file does not restate those rules.
 
 **Key Characteristics:**
 - Dark neutral ground (#0A0A0B) with white hairlines at 8% and 14%; no colour fields, no gradients behind content.
@@ -233,7 +233,7 @@ is scroll-driven CSS. Where it is unsupported, the bar keeps its scrolled look.
 
 ## Colors
 
-A zinc-neutral dark ground with a single warm accent that is spent sparingly.
+A zinc-neutral ground with a single warm accent that is spent sparingly. The values below are the dark theme; light mirrors the client's light tokens (white ground, ink #18181B, orange #EA580C).
 
 ### Primary
 - **Mentor Orange** (#FD6E01): the logo's orange. The primary button fill (with a ground-coloured label), the loop's failing station and return arc, the top rules of the two marked loop steps, the text of the marked verdict row, the recommended plan's top rule and its "recommended" label, the provenance dot under a capture, the "never" glyph in an assistant's description, the arrow of an arrow link, the open FAQ glyph, the focus ring, and the accent detail of every CodeMentor glyph (the landing pins `--icon-accent` to Mentor Orange, so glyphs carry it at rest, not only when selected).
