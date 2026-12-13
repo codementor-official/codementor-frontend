@@ -21,8 +21,8 @@ const FAQ = [
     a: "C, C++, Java, Python, JavaScript, TypeScript, Go và PHP. Mỗi lần chạy diễn ra trong một sandbox riêng, không có kết nối mạng.",
   },
   {
-    q: "Trợ lý AI lấy câu trả lời từ đâu?",
-    a: "Từ những tài liệu đã được duyệt trong nhóm học mà bạn chọn, và mỗi câu trả lời kèm trích dẫn để đối chiếu. Tài liệu được gửi tới OpenAI để xử lý; giao diện Trợ lý AI ghi rõ điều này.",
+    q: "Trợ lý Tutor lấy câu trả lời từ đâu?",
+    a: "Từ những tài liệu đã được duyệt trong nhóm học mà bạn chọn, và mỗi câu trả lời kèm trích dẫn để đối chiếu. Tài liệu được gửi tới OpenAI để xử lý; giao diện Trợ lý Tutor ghi rõ điều này.",
   },
   {
     q: "Thanh toán gói nhóm thế nào?",

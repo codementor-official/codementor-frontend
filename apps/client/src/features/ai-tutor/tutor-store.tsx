@@ -16,6 +16,7 @@ import { AgentHeaderSync, useAgentHeaders } from "@/features/agent-chat/agent-he
 import { agentErrorMessage } from "@/features/agent-chat/run-error";
 import { api } from "@/lib/api";
 import type { AiCitation, TutorDocument, TutorSessionSummary, TutorState, TutorTurn } from "./types";
+import { TUTOR_USAGE_CHANGED } from "./usage-ring";
 
 /**
  * Trạng thái Trợ lý AI của một nhóm học — chỗ DUY NHẤT biết tới CopilotKit, như
@@ -218,7 +219,10 @@ function TutorStore({ slug, children }: { slug: string; children: ReactNode }) {
   // Server ghi hội thoại SAU khi stream đóng, nên lúc lượt vừa xong là lúc tiêu đề mới xuất hiện.
   const wasRunning = useRef(false);
   useEffect(() => {
-    if (wasRunning.current && !running) loadSessions();
+    if (wasRunning.current && !running) {
+      loadSessions();
+      window.dispatchEvent(new Event(TUTOR_USAGE_CHANGED));
+    }
     wasRunning.current = running;
   }, [running, loadSessions]);
 

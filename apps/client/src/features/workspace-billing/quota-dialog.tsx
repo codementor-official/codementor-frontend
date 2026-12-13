@@ -115,8 +115,8 @@ function describe({ code, message, details: d }: QuotaRefusal, owner: boolean) {
       return {
         title: "Đã hết lượt hỏi AI tháng này",
         body: owner
-          ? `Các nhóm bạn sở hữu đã dùng hết ${d.limit ?? ""} lượt hỏi Trợ lý AI tài liệu của ${plan} trong tháng này.`
-          : "Nhóm này đã dùng hết lượt hỏi Trợ lý AI của tháng. Lượt mới được cấp vào đầu tháng sau.",
+          ? `Các nhóm bạn sở hữu đã dùng hết ${d.limit ?? ""} lượt hỏi Trợ lý Tutor của ${plan} trong tháng này.`
+          : "Nhóm này đã dùng hết lượt hỏi Trợ lý Tutor của tháng. Lượt mới được cấp vào đầu tháng sau.",
         figures: owner && d.used !== undefined ? `Đã dùng ${d.used} / ${d.limit} lượt` : null,
         hint: owner ? "Lượt mới được cấp vào ngày 1 hằng tháng, hoặc nâng cấp để có thêm lượt." : "Bạn có thể báo Chủ nhóm.",
       };

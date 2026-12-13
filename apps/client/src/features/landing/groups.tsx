@@ -10,7 +10,7 @@ const CAPABILITIES = [
   { Icon: Practice, title: "Giao bài có hạn nộp", text: "Lấy bài từ ngân hàng công khai hoặc soạn riêng cho nhóm, và thấy ngay bao nhiêu người đã hoàn thành." },
   { Icon: Document, title: "Tài liệu được duyệt trước khi dùng", text: "Thành viên gửi tài liệu; người có quyền duyệt, yêu cầu sửa hoặc ẩn." },
   { Icon: Report, title: "Theo dõi tiến độ", text: "Tiến độ của từng thành viên. Gói trả phí có xu hướng 14 ngày và xuất CSV." },
-  { Icon: Tutor, title: "Trợ lý AI trên tài liệu nhóm", text: "Câu trả lời trích dẫn đúng đoạn trong tài liệu đã duyệt." },
+  { Icon: Tutor, title: "Trợ lý Tutor trên tài liệu nhóm", text: "Câu trả lời trích dẫn đúng đoạn trong tài liệu đã duyệt." },
   { Icon: Group, title: "Vào nhóm bằng mã mời", text: "Nhóm công khai hoặc riêng tư, quyền chi tiết cho từng vai trò, và chat ngay trong nhóm." },
 ];
 

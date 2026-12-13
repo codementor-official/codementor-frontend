@@ -92,6 +92,11 @@
   --color-danger-tint: var(--color-primary-tint);
   --color-ai: var(--color-ink);
   --color-ai-tint: var(--color-border-soft);
+  /* The one traffic-light exception to the two-hue rule: the AI usage meter must read as
+   * plenty / running low / nearly out at a glance (usage-ring.tsx). */
+  --color-meter-ok: #16a34a;
+  --color-meter-warn: #d97706;
+  --color-meter-danger: #dc2626;
 
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
   /* A raised surface without a hard grey border: a hairline ring plus a soft drop. The
@@ -237,6 +242,9 @@
  *   2. Orange lightens. #ea580c on near-black is ~3.5:1 — under AA for text. The dark steps
  *      move up the same hue ramp rather than introducing a second hue. */
 .dark {
+  --color-meter-ok: #4ade80;
+  --color-meter-warn: #fbbf24;
+  --color-meter-danger: #f87171;
   --color-bg: #0f0f11;
   --color-surface: #18181b;
   --color-border: #2e2e33;

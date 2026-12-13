@@ -12,11 +12,12 @@ export const LANDING_NAV = [
   { label: "Gói nhóm", href: "#bang-gia" },
 ];
 
-/** The brand on a dark ground: the logo's own dark artwork and the two-tone wordmark. */
+/** The brand mark that matches the theme, and the two-tone wordmark. */
 export function LandingLogo() {
   return (
     <Link href="/" aria-label="CodeMentor — trang chủ" className={s.logo}>
-      <Image src="/brand-mark-dark.png" alt="" width={30} height={30} priority />
+      <Image src="/brand-mark.png" alt="" width={30} height={30} priority className={s.markLight} />
+      <Image src="/brand-mark-dark.png" alt="" width={30} height={30} priority className={s.markDark} />
       <b aria-hidden>
         Code<span>Mentor</span>
       </b>

@@ -20,13 +20,13 @@ const ASSISTANTS = [
   },
   {
     id: "tutor",
-    name: "Trợ lý AI",
+    name: "Trợ lý Tutor",
     Icon: Tutor,
     where: "Trong nhóm học tập",
     job: "Trả lời từ tài liệu đã được duyệt trong nhóm, kèm trích dẫn để đối chiếu. Tóm tắt, gỡ rối khái niệm, lập kế hoạch ôn tập.",
     never: "Không trả lời ngoài tài liệu đã chọn; bài luyện tập nó soạn không kèm đáp án.",
-    shot: { src: "/landing/tutor-start.webp", width: 1710, height: 770, alt: "Màn hình bắt đầu của Trợ lý AI: chọn tài liệu rồi hỏi, câu trả lời luôn kèm nguồn; lối tắt Tóm tắt tài liệu, Gỡ rối khái niệm, Lập kế hoạch ôn tập." },
-    caption: "Màn hình bắt đầu của Trợ lý AI, trước khi chọn tài liệu.",
+    shot: { src: "/landing/tutor-start.webp", width: 1710, height: 770, alt: "Màn hình bắt đầu của Trợ lý Tutor: chọn tài liệu rồi hỏi, câu trả lời luôn kèm nguồn; lối tắt Tóm tắt tài liệu, Gỡ rối khái niệm, Lập kế hoạch ôn tập." },
+    caption: "Màn hình bắt đầu của Trợ lý Tutor, trước khi chọn tài liệu.",
   },
   {
     id: "lecter",

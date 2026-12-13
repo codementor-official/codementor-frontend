@@ -42,5 +42,5 @@ export const navItems: { href: string; label: string; icon: AppNavItem["icon"] }
   { href: "/saved", label: "Đã lưu", icon: Saved },
   { href: "/purchases", label: "Khóa học đã mua", icon: Receipt },
   { href: "/my-certificates", label: "Chứng chỉ", icon: Certificate },
-  { href: "/ai-tutor", label: "Trợ lý AI", icon: Tutor },
+  { href: "/ai-tutor", label: "Trợ lý Tutor", icon: Tutor },
 ];
