@@ -3,6 +3,7 @@
 import { useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { mergeExerciseContent, type ExerciseContent } from "@codementor/solve";
+import { metaChangeLines, nextTagIds } from "./tag-changes";
 import { api } from "@/lib/api";
 import { ProposalCard, SettledProposal, readOutcome, savedWithErrors } from "./proposal-card";
 
@@ -169,7 +170,7 @@ export function LecterHumanInTheLoop() {
       name: "update_exercise_meta",
       description:
         "Sửa thông tin chung của một bài code đã có (tiêu đề, tóm tắt, độ khó, XP thưởng, thời gian, " +
-        "bộ nhớ, chủ đề). Trường nào không gửi thì giữ nguyên. tagIds phải là id có thật lấy từ " +
+        "bộ nhớ, chủ đề). Trường nào không gửi thì giữ nguyên. Chủ đề là THÊM: tagIds gắn thêm, removeTagIds gỡ đúng id; id có thật lấy từ " +
         "list_topics. xpReward: số nguyên 0–10000, học viên chỉ nhận ở lần giải đúng đầu tiên.",
       parameters: z.object({
         id: z.string(),
@@ -180,7 +181,14 @@ export function LecterHumanInTheLoop() {
         estimatedMinutes: z.number().int().optional(),
         timeLimitMs: z.number().int().optional(),
         memoryLimitKb: z.number().int().optional(),
-        tagIds: z.array(z.string()).optional(),
+        tagIds: z
+          .array(z.string())
+          .optional()
+          .describe("Chủ đề GẮN THÊM (chủ đề đang có được giữ). Id có thật lấy từ list_topics; tổng tối đa 8."),
+        removeTagIds: z
+          .array(z.string())
+          .optional()
+          .describe("Chủ đề cần GỠ, theo id. Chỉ gửi khi người soạn muốn bỏ chủ đề."),
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress") return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề xuất…</p>;
@@ -197,12 +205,19 @@ export function LecterHumanInTheLoop() {
           <ProposalCard
             title="Sửa thông tin bài"
             target={{ kind: "exercise", id }}
-            lines={Object.entries(changes)
-              .filter(([, value]) => value !== undefined)
-              .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`)}
+            lines={metaChangeLines(changes)}
             confirmLabel="Lưu thay đổi"
             onConfirm={async () => {
-              await api.exercises.update(id, changes as Record<string, unknown>);
+              const { tagIds, removeTagIds, ...rest } = changes;
+              // Chủ đề là THÊM/GỠ trên tập đang có, đọc ngay lúc lưu — xem `nextTagIds`.
+              const merged =
+                tagIds?.length || removeTagIds?.length
+                  ? nextTagIds((await api.exercises.get(id)).tagIds ?? [], tagIds, removeTagIds)
+                  : undefined;
+              await api.exercises.update(id, {
+                ...rest,
+                ...(merged ? { tagIds: merged } : {}),
+              } as Record<string, unknown>);
               await respond?.(
                 JSON.stringify({ outcome: "applied", id, note: "Đã lưu thông tin chung." }),
               );

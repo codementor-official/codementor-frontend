@@ -2,7 +2,7 @@
 
 import { useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { nextTagIds } from "./tag-changes";
+import { metaChangeLines, nextTagIds } from "./tag-changes";
 import { api } from "@/lib/api";
 import {
   MAX_ROADMAP_COURSES,
@@ -159,15 +159,7 @@ export function LecterRoadmapHumanInTheLoop() {
           <ProposalCard
             title="Sửa thông tin lộ trình"
             target={{ kind: "roadmap", id }}
-            lines={Object.entries(changes)
-              .filter(([, value]) => value !== undefined)
-              .map(([key, value]) =>
-                key === "tagIds"
-                  ? `Gắn thêm chủ đề: ${(value as string[]).join(", ")} (chủ đề đang có được giữ)`
-                  : key === "removeTagIds"
-                    ? `Gỡ chủ đề: ${(value as string[]).join(", ")}`
-                    : `${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`,
-              )}
+            lines={metaChangeLines(changes)}
             confirmLabel="Lưu thay đổi"
             onConfirm={async () => {
               const { tagIds, removeTagIds, ...rest } = changes;
