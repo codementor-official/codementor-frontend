@@ -15,6 +15,7 @@ import {
 import { ApiClientError } from "@codementor/api-client";
 import { resolveVideo } from "@codementor/utils";
 import {
+  DIFFICULTY_LABELS,
   ExerciseStatement,
   RevisionChangesTable,
   exerciseRevisionChanges,
@@ -712,7 +713,11 @@ export function ExerciseSummary({
       <Facts
         items={[
           ["Dạng bài", exercise.kind],
-          ["Độ khó", exercise.difficulty],
+          [
+            "Độ khó",
+            DIFFICULTY_LABELS[exercise.difficulty as keyof typeof DIFFICULTY_LABELS] ??
+              exercise.difficulty,
+          ],
           ["XP thưởng", `${exercise.xpReward} XP`],
           ["Thời lượng", exercise.estimatedMinutes ? `${exercise.estimatedMinutes} phút` : "—"],
           [
