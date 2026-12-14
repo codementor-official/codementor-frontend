@@ -17,7 +17,7 @@ const fs = require('node:fs');
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('http://localhost:3000/login', { timeout: 60000 });
-    await page.locator('#username').fill('workspace.owner.e2e@codementor.test');
+    await page.locator('#username').fill('learner@codementor.cloud');
     await page.locator('#password').fill(process.env.WORKSPACE_DEMO_PASSWORD);
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await page.waitForURL(/\/(practice|dashboard|explore)/, { timeout: 60000 });

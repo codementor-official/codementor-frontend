@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArchiveIcon as Archive,
   CompassIcon as Compass,
@@ -21,6 +21,8 @@ import { StudyGroupActions } from "./study-group-actions";
 import { StudyGroupCard } from "./study-group-card";
 import { useQuotaDialog } from "@/features/workspace-billing/quota-dialog";
 import { DeleteGroupDialog } from "@/features/workspace/components/delete-group-dialog";
+
+const COVER_REUSE_MS = 10 * 60_000;
 
 type Scope = "all" | "mine" | "owned" | "joined" | "public" | "archived";
 
@@ -138,14 +140,21 @@ export function StudyGroupBoard({ initialScope = "mine" }: { initialScope?: Scop
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Signed cover URLs by stored cover path: re-signing on every refresh changes the URL, and the
+  // card image reloads. They live 15 minutes (AWS_S3_PRESIGNED_EXPIRES), so reuse for 10.
+  const signedCovers = useRef(new Map<string, { url: string; at: number }>());
 
+  /** `background`: the focus / 30 s / unread refresh — no skeleton, and a failure keeps what is shown. */
   const load = async (
     nextScope: Scope,
     nextSearch: string,
     nextPage: number,
+    background = false,
   ) => {
-    setLoading(true);
-    setError(null);
+    if (!background) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const [page, nextSummary] = await Promise.all([
         api.workspaces.list({
@@ -160,8 +169,11 @@ export function StudyGroupBoard({ initialScope = "mine" }: { initialScope?: Scop
         page.items.map(async (item) => {
           // Archived groups serve no signed cover; skip the request that would fail.
           if (!item.coverUrl || !item.role || nextScope === "archived") return item;
+          const cached = signedCovers.current.get(item.coverUrl);
+          if (cached && Date.now() - cached.at < COVER_REUSE_MS) return { ...item, coverUrl: cached.url };
           try {
             const preview = await api.workspaces.coverPreview(item.slug);
+            if (preview.url) signedCovers.current.set(item.coverUrl, { url: preview.url, at: Date.now() });
             return { ...item, coverUrl: preview.url ?? item.coverUrl };
           } catch {
             return item;
@@ -173,11 +185,10 @@ export function StudyGroupBoard({ initialScope = "mine" }: { initialScope?: Scop
       setTotal(page.total);
       setSummary(nextSummary);
     } catch (cause) {
-      setError(
-        messageOf(cause, "Không tải được danh sách nhóm. Vui lòng thử lại."),
-      );
+      if (!background)
+        setError(messageOf(cause, "Không tải được danh sách nhóm. Vui lòng thử lại."));
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
 
@@ -190,7 +201,7 @@ export function StudyGroupBoard({ initialScope = "mine" }: { initialScope?: Scop
   }, [scope, search, pageByScope]);
 
   useEffect(() => {
-    const refresh = () => void load(scope, search, pageByScope[scope]);
+    const refresh = () => void load(scope, search, pageByScope[scope], true);
     const interval = window.setInterval(refresh, 30_000);
     window.addEventListener("workspace-unread-changed", refresh);
     window.addEventListener("focus", refresh);
