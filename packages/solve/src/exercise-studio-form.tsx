@@ -69,6 +69,10 @@ export function exerciseBriefErrors(
     slug: slugLocked ? undefined : slugRule(draft.slug),
     summary: draft.summary.trim().length > 500 ? "Tóm tắt tối đa 500 ký tự" : undefined,
     estimatedMinutes: integer(draft.estimatedMinutes, "Thời lượng", { min: 1, max: 100000 }),
+    xpReward:
+      draft.xpReward === undefined
+        ? undefined
+        : integer(draft.xpReward, "XP thưởng", { min: 0, max: 10_000, optional: false }),
     timeLimitMs: integer(draft.timeLimitMs, "Giới hạn thời gian chạy", {
       min: 100,
       max: 60_000,
@@ -103,6 +107,8 @@ export interface ExerciseDraft {
   /** Id chủ đề đã chọn. Vắng mặt ở nơi soạn bài không có chủ đề (bài tập nhóm). */
   tagIds?: string[];
   estimatedMinutes: string;
+  /** Vắng mặt ở nơi không cho đặt XP (bài tập nhóm) — ô nhập ẩn theo. */
+  xpReward?: string;
   timeLimitMs: string;
   memoryLimitKb: string;
   content: ExerciseContent;
@@ -292,6 +298,23 @@ export function ExerciseBriefForm({
                 value={value.estimatedMinutes}
               />
             </Field>
+
+            {value.xpReward !== undefined && (
+              <Field
+                error={errors.xpReward}
+                htmlFor="xpReward"
+                hint="0–10000. Học viên nhận một lần khi giải đúng lần đầu."
+                label="XP thưởng"
+              >
+                <input
+                  className={inputClassName}
+                  id="xpReward"
+                  inputMode="numeric"
+                  onChange={(event) => patch({ xpReward: event.target.value })}
+                  value={value.xpReward}
+                />
+              </Field>
+            )}
 
             <Field
               error={errors.timeLimitMs}

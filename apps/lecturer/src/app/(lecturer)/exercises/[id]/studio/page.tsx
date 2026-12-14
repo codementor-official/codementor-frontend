@@ -53,6 +53,7 @@ function toDraft(exercise: Exercise): ExerciseDraft {
     difficulty: exercise.difficulty,
     // Form làm việc bằng chuỗi để ô nhập rỗng được; đổi sang số lúc gửi đi.
     estimatedMinutes: exercise.estimatedMinutes?.toString() ?? "",
+    xpReward: exercise.xpReward.toString(),
     timeLimitMs: exercise.timeLimitMs.toString(),
     memoryLimitKb: exercise.memoryLimitKb.toString(),
     tagIds: exercise.tagIds ?? [],
@@ -162,6 +163,7 @@ export default function ExerciseStudioPage() {
         summary: draft.summary || null,
         difficulty: draft.difficulty,
         estimatedMinutes: numberOrNull(draft.estimatedMinutes),
+        xpReward: numberOrNull(draft.xpReward ?? "") ?? 0,
         timeLimitMs: numberOrNull(draft.timeLimitMs) ?? 1000,
         memoryLimitKb: numberOrNull(draft.memoryLimitKb) ?? 262144,
         tagIds: draft.tagIds ?? [],
@@ -235,7 +237,8 @@ export default function ExerciseStudioPage() {
             <Button
               onClick={() => {
                 if (!pendingDraft) return;
-                setDraft(pendingDraft.value);
+                // Nháp lưu từ bản cũ có thể thiếu ô mới thêm (vd. `xpReward`) — giữ giá trị hiện tại.
+                setDraft({ ...draft, ...pendingDraft.value });
                 setPendingDraft(null);
               }}
               type="button"
