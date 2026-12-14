@@ -16,7 +16,32 @@ import type { LecterDraftPatch } from "./types";
  * `slug` không bao giờ đổi ở đây: studio tự sinh nó từ tiêu đề, và khoá hẳn khi bài đã đăng
  * trong nhóm — đổi slug của một bài đang có là đổi đường dẫn dưới chân người đang làm bài.
  */
-export function applyPatch(draft: ExerciseDraft, patch: LecterDraftPatch): ExerciseDraft {
+/**
+ * Bỏ chuỗi rỗng và mảng rỗng: model hay điền `""`/`[]` cho mọi tham số tuỳ chọn nó không dùng, và
+ * áp nguyên văn là xoá trắng tiêu đề, đề bài đang có. Muốn xoá một ô thì người soạn tự xoá.
+ */
+function sent<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      ([, item]) =>
+        item !== undefined &&
+        item !== null &&
+        !(typeof item === "string" && item.trim() === "") &&
+        !(Array.isArray(item) && item.length === 0),
+    ),
+  ) as Partial<T>;
+}
+
+/** Patch chỉ còn những gì Lecter thực sự muốn đổi — áp, xem trước và cảnh báo đều đọc bản này. */
+export function cleanPatch(rawPatch: LecterDraftPatch): LecterDraftPatch {
+  return {
+    ...sent(rawPatch),
+    ...(rawPatch.content ? { content: sent(rawPatch.content) } : {}),
+  };
+}
+
+export function applyPatch(draft: ExerciseDraft, rawPatch: LecterDraftPatch): ExerciseDraft {
+  const patch = cleanPatch(rawPatch);
   return {
     ...draft,
     title: patch.title ?? draft.title,
@@ -133,7 +158,8 @@ const KEYED: Partial<Record<string, (item: Record<string, unknown>) => unknown>>
  * Một danh sách tên trường ("Đề bài, Test case, Ngôn ngữ") nói cái gì sắp đổi mà không nói đổi
  * thành gì. Người soạn còn hai lựa chọn: bấm liều, hoặc bấm rồi mở form ra dò từng ô.
  */
-export function patchEntries(draft: ExerciseDraft, patch: LecterDraftPatch): PatchEntry[] {
+export function patchEntries(draft: ExerciseDraft, rawPatch: LecterDraftPatch): PatchEntry[] {
+  const patch = cleanPatch(rawPatch);
   const current: Record<string, unknown> = {
     title: draft.title,
     summary: draft.summary,
@@ -186,7 +212,8 @@ export function patchEntries(draft: ExerciseDraft, patch: LecterDraftPatch): Pat
 }
 
 /** Nhãn của những phần patch đụng tới — dòng tóm tắt trên thẻ xác nhận. */
-export function changedFields(patch: LecterDraftPatch): string[] {
+export function changedFields(rawPatch: LecterDraftPatch): string[] {
+  const patch = cleanPatch(rawPatch);
   const top = Object.keys(patch).filter(
     (key) => key !== "content" && patch[key as keyof LecterDraftPatch] !== undefined,
   );

@@ -11,16 +11,28 @@ export function nextTagIds(current: string[], add?: string[], remove?: string[])
 }
 
 /**
- * Các dòng của thẻ "Sửa thông tin …". Bỏ trường không gửi và mảng rỗng (Lecter hay gửi
- * `removeTagIds: []`); chuỗi rỗng thì nói thẳng là XOÁ TRỐNG — `prerequisiteNote: ""` lưu xong là
- * mất ghi chú cũ, một dòng "prerequisiteNote:" để trống không cho ai thấy điều đó.
+ * Trường Lecter THỰC SỰ muốn đổi. Model hay điền `""` hoặc `[]` cho mọi tham số tuỳ chọn nó không
+ * dùng — đã thấy trên prod: nhờ gắn một chủ đề, đề xuất kèm `title: ""` và `description: ""`, bấm
+ * lưu là xoá trắng tên khoá học. Chuỗi rỗng và mảng rỗng vì thế coi như KHÔNG GỬI; muốn xoá
+ * một ô thì người soạn tự xoá trong studio.
  */
+export function sentChanges<T extends Record<string, unknown>>(changes: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(changes).filter(
+      ([, value]) =>
+        value !== undefined &&
+        value !== null &&
+        !(typeof value === "string" && value.trim() === "") &&
+        !(Array.isArray(value) && value.length === 0),
+    ),
+  ) as Partial<T>;
+}
+
+/** Các dòng của thẻ "Sửa thông tin …" — chỉ những trường `sentChanges` giữ lại. */
 export function metaChangeLines(changes: Record<string, unknown>): string[] {
-  return Object.entries(changes).flatMap(([key, value]) => {
-    if (value === undefined || (Array.isArray(value) && value.length === 0)) return [];
-    if (key === "tagIds") return [`Gắn thêm chủ đề: ${(value as string[]).join(", ")} (chủ đề đang có được giữ)`];
-    if (key === "removeTagIds") return [`Gỡ chủ đề: ${(value as string[]).join(", ")}`];
-    if (value === "" || value === null) return [`${key}: (xoá trống)`];
-    return [`${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`];
+  return Object.entries(sentChanges(changes)).map(([key, value]) => {
+    if (key === "tagIds") return `Gắn thêm chủ đề: ${(value as string[]).join(", ")} (chủ đề đang có được giữ)`;
+    if (key === "removeTagIds") return `Gỡ chủ đề: ${(value as string[]).join(", ")}`;
+    return `${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`;
   });
 }

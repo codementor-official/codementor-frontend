@@ -3,7 +3,7 @@
 import { useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { mergeExerciseContent, type ExerciseContent } from "@codementor/solve";
-import { metaChangeLines, nextTagIds } from "./tag-changes";
+import { metaChangeLines, nextTagIds, sentChanges } from "./tag-changes";
 import { api } from "@/lib/api";
 import { ProposalCard, SettledProposal, readOutcome, savedWithErrors } from "./proposal-card";
 
@@ -200,7 +200,9 @@ export function LecterHumanInTheLoop() {
               title="Sửa thông tin bài"
             />
           );
-        const { id, ...changes } = args;
+        const { id, ...raw } = args;
+        // Chuỗi/mảng rỗng là "không gửi" — xem `sentChanges`.
+        const changes = sentChanges(raw);
         return (
           <ProposalCard
             title="Sửa thông tin bài"

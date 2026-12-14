@@ -2,7 +2,7 @@
 
 import { useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { metaChangeLines, nextTagIds } from "./tag-changes";
+import { metaChangeLines, nextTagIds, sentChanges } from "./tag-changes";
 import { api } from "@/lib/api";
 import {
   MAX_ROADMAP_COURSES,
@@ -154,7 +154,9 @@ export function LecterRoadmapHumanInTheLoop() {
               title="Sửa thông tin lộ trình"
             />
           );
-        const { id, ...changes } = args;
+        const { id, ...raw } = args;
+        // Chuỗi/mảng rỗng là "không gửi" — xem `sentChanges`.
+        const changes = sentChanges(raw);
         return (
           <ProposalCard
             title="Sửa thông tin lộ trình"

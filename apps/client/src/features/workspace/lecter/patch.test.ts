@@ -60,16 +60,21 @@ assert.deepEqual(
   "sửa lời giải của ngôn ngữ đang có thì cảnh báo ghi đè",
 );
 
+// 2b. Chuỗi/mảng rỗng của model là "không gửi", không phải "xoá trắng".
+const blanked = applyPatch(draft, { title: "", summary: " ", content: { statement: "", testCases: [] } });
+assert.equal(blanked.title, "Two Sum", "tiêu đề không bị xoá trắng");
+assert.equal(blanked.content.statement, "Đề cũ", "đề bài không bị xoá trắng");
+assert.equal(blanked.content.testCases?.length, 1);
+assert.deepEqual(changedFields({ title: "", content: { statement: "" } }), [], "ô rỗng không hiện là thay đổi");
+
 // 3. Số đi vào form dưới dạng chuỗi — <input> không nhận number.
 const retimed = applyPatch(draft, { timeLimitMs: 2000 });
 assert.equal(retimed.timeLimitMs, "2000");
 assert.equal(retimed.estimatedMinutes, "30");
 
 // 4. Nhãn cho thẻ xác nhận.
-assert.deepEqual(changedFields({ title: "x", content: { testCases: [] } }), [
-  "Tiêu đề",
-  "Test case",
-]);
+// Mảng rỗng là "không gửi" (luật gộp: không xoá được test case qua Lecter), nên chỉ còn tiêu đề.
+assert.deepEqual(changedFields({ title: "x", content: { testCases: [] } }), ["Tiêu đề"]);
 
 // 5. Chỉ cảnh báo ghi đè khi form ĐANG có nội dung khác.
 assert.deepEqual(overwrites(draft, { content: { statement: "Đề mới" } }), ["Đề bài"]);
