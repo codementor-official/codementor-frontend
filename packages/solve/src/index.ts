@@ -21,3 +21,5 @@ export {
 } from "./studio-draft";
 export { StudioShell, StudioScroll, returnedReason } from "./studio-shell";
 export { mergeExerciseContent } from "./merge-content";
+export { exerciseRevisionChanges, type ExerciseVersion, type RevisionChange } from "./revision-changes";
+export { RevisionChangesTable } from "./revision-changes-table";

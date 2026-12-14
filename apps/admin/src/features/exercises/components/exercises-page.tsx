@@ -121,6 +121,11 @@ export function ExercisesPage() {
         header: "Độ khó",
         cell: ({ row }) => DIFFICULTY_LABELS[row.original.difficulty as keyof typeof DIFFICULTY_LABELS] ?? row.original.difficulty,
       },
+      {
+        accessorKey: "xpReward",
+        header: "XP",
+        cell: ({ row }) => <span className="tabular-nums">{row.original.xpReward ?? 0}</span>,
+      },
       { accessorKey: "authorName", header: "Tác giả", cell: ({ row }) => row.original.authorName ?? "—" },
       {
         accessorKey: "kind",

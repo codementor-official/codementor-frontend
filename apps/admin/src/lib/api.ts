@@ -562,6 +562,8 @@ export interface AdminExerciseListItem {
   visibility: string;
   authorId: string | null;
   authorName: string | null;
+  /** XP thưởng — của bản sửa nếu đang có bản sửa chờ duyệt. */
+  xpReward: number;
   /** Tác giả đang xin gỡ nội dung này và chờ admin quyết — xem `QueueItem.removalRequested`. */
   removalRequested: boolean;
   forkedFromId: string | null;
@@ -593,6 +595,8 @@ export const exercisesApi = {
   ) => unwrap<unknown>(request, `/exercises/${id}`, { method: "PATCH", body }),
   remove: (request: Request, id: string) =>
     unwrap<void>(request, `/exercises/${id}`, { method: "DELETE" }),
+  /** Bản học viên đang làm — không kèm `?revision=1`, để so với bản sửa chờ duyệt. */
+  live: <T>(request: Request, id: string) => unwrap<T>(request, `/exercises/${id}`),
 };
 
 /* ---------------------------------------------------------------- Articles */

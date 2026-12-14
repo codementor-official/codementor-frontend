@@ -223,10 +223,17 @@ export interface RoadmapPreview {
 }
 
 export interface ExercisePreview {
+  id: string;
   title: string;
   summary: string | null;
   kind: string;
   difficulty: string;
+  xpReward: number;
+  estimatedMinutes: number | null;
+  timeLimitMs: number;
+  memoryLimitKb: number;
+  /** Có bản sửa chờ duyệt: chi tiết `?revision=1` là bản sửa, học viên vẫn làm bản cũ. */
+  hasPendingRevision?: boolean;
   visibility: string;
   rejectionReason: string | null;
   removalRequested: boolean;

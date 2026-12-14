@@ -44,6 +44,7 @@ import {
 import { api, type Tag } from "@/lib/api";
 import { checkDeletable } from "@/features/delete/guarded-delete";
 import { describeApiError } from "@/features/lecter/proposal-card";
+import { RevisionBanner } from "@/features/exercises/revision-banner";
 
 function toDraft(exercise: Exercise): ExerciseDraft {
   return {
@@ -377,6 +378,7 @@ export default function ExerciseStudioPage() {
               minSize: "25%",
               content: (
                 <div className="h-full overflow-y-auto p-3">
+                  {exercise.hasPendingRevision && <RevisionBanner revision={exercise} />}
                   <ExerciseBriefForm
                     onChange={setDraft}
                     readOnly={locked}

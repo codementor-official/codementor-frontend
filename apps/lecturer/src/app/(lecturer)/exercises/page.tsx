@@ -333,6 +333,7 @@ function ExerciseDrawerBody({ row }: { row: ExerciseListItem }) {
             <DetailMeta>
               <DetailRow label="Slug" value={exercise.slug} />
               <DetailRow label="Độ khó" value={DIFFICULTY_LABELS[exercise.difficulty]} />
+              <DetailRow label="XP thưởng" value={`${exercise.xpReward} XP`} />
               <DetailRow label="Trạng thái" value={STATUS_LABELS[exercise.status]} />
               <DetailRow label="Tác giả" value={row.authorName ?? "—"} />
               <DetailRow

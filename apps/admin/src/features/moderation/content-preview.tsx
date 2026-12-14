@@ -14,10 +14,15 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { ApiClientError } from "@codementor/api-client";
 import { resolveVideo } from "@codementor/utils";
-import { ExerciseStatement } from "@codementor/solve";
+import {
+  ExerciseStatement,
+  RevisionChangesTable,
+  exerciseRevisionChanges,
+  type ExerciseVersion,
+} from "@codementor/solve";
 import { CourseCover, StatusBadge } from "@codementor/ui";
 import { useAdminApi } from "@/features/auth/admin-api";
-import { moderationApi } from "@/lib/api";
+import { exercisesApi, moderationApi } from "@/lib/api";
 import {
   type ArticlePreview,
   type ContentKind,
@@ -708,6 +713,12 @@ export function ExerciseSummary({
         items={[
           ["Dạng bài", exercise.kind],
           ["Độ khó", exercise.difficulty],
+          ["XP thưởng", `${exercise.xpReward} XP`],
+          ["Thời lượng", exercise.estimatedMinutes ? `${exercise.estimatedMinutes} phút` : "—"],
+          [
+            "Giới hạn",
+            `${exercise.timeLimitMs} ms · ${Math.round(exercise.memoryLimitKb / 1024)} MB`,
+          ],
           [
             "Phạm vi",
             exercise.visibility === "public" ? "công khai" : "trong nhóm",
@@ -722,6 +733,7 @@ export function ExerciseSummary({
       {!compact && (
         <ReasonNote hidden={hideReason} reason={exercise.rejectionReason} />
       )}
+      {!compact && exercise.hasPendingRevision && <RevisionDiff revision={exercise} />}
       {exercise.summary && <Quote label="Tóm tắt">{exercise.summary}</Quote>}
 
       {content.statement ? (
@@ -833,6 +845,41 @@ function formatCaseValue(value: unknown): string {
 }
 
 /* ------------------------------------------------------------- Mảnh dùng chung */
+
+/**
+ * Bản sửa khác bản học viên đang làm ở đâu. Thiếu khối này thì admin duyệt "XP 0 → 10000" mà chỉ
+ * thấy con số mới, không biết nó vừa đổi.
+ */
+function RevisionDiff({ revision }: { revision: ExercisePreview }) {
+  const request = useAdminApi();
+  const [live, setLive] = useState<ExerciseVersion | null | undefined>(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    exercisesApi
+      .live<ExerciseVersion>(request, revision.id)
+      .then((result) => !cancelled && setLive(result))
+      .catch(() => !cancelled && setLive(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [request, revision.id]);
+
+  if (live === undefined) return null;
+  const changes = live ? exerciseRevisionChanges(live, revision as ExerciseVersion) : [];
+  return (
+    <div className="mt-3 rounded-lg border border-border p-3">
+      <p className="mb-2 text-sm font-medium">Thay đổi so với bản đang công khai</p>
+      {live === null ? (
+        <p className="text-xs text-muted-foreground">Không tải được bản đang công khai để so.</p>
+      ) : changes.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Không có thay đổi ở thông tin chung, ngôn ngữ hay số test case.</p>
+      ) : (
+        <RevisionChangesTable changes={changes} />
+      )}
+    </div>
+  );
+}
 
 function Facts({ items }: { items: [string, string][] }) {
   return (

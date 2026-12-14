@@ -175,8 +175,8 @@ export function SolvePreview({ exercise, theme, run, back, actions }: SolvePrevi
                 {STATUS_LABELS[exercise.status as ExerciseStatus]}
               </StatusBadge>
               <span className="text-xs text-muted-foreground">
-                {DIFFICULTY_LABELS[exercise.difficulty]} · {exercise.timeLimitMs} ms ·{" "}
-                {Math.round(exercise.memoryLimitKb / 1024)} MB
+                {DIFFICULTY_LABELS[exercise.difficulty]} · {exercise.xpReward} XP ·{" "}
+                {exercise.timeLimitMs} ms · {Math.round(exercise.memoryLimitKb / 1024)} MB
               </span>
             </div>
             <h1 className="mb-3 text-lg font-semibold">{exercise.title}</h1>

@@ -165,6 +165,8 @@ export const api = {
     mine: (params: ListExercisesParams = {}) =>
       unwrap<Page<ExerciseListItem>>(`/exercises/mine${query({ ...params })}`),
     get: (id: string) => unwrap<Exercise>(`/exercises/${id}?revision=1`),
+    /** Bản học viên đang làm — để so với bản sửa chờ duyệt. */
+    getLive: (id: string) => unwrap<Exercise>(`/exercises/${id}`),
     references: (id: string) => unwrap<{ courses: ReferencedItem[]; blockers: UsageBlocker[] }>(`/exercises/${id}/references`),
     create: (body: { title: string; kind: string; difficulty: string; summary?: string | null }) =>
       unwrap<Exercise>("/exercises", { method: "POST", body }),
