@@ -5,7 +5,7 @@ import Link from "next/link";
 import { WarningIcon as AlertTriangle, ArrowUpRightIcon as ArrowUpRight, BellRingingIcon as BellRing, CalendarDotsIcon as CalendarClock, CreditCardIcon as CreditCard, EyeSlashIcon as EyeOff, LockIcon as Lock, ReceiptIcon as Receipt, ShieldCheckIcon as ShieldCheck } from "@phosphor-icons/react/ssr";
 import { Plan } from "@codementor/ui/icons";
 import { apiErrorMessage } from "@codementor/api-client";
-import { InfoHint, ServerPagination, useToast } from "@codementor/ui";
+import { InfoHint, Modal, ServerPagination, useToast } from "@codementor/ui";
 import { formatBytes, formatLimit, formatVnDate, formatVnd } from "@codementor/utils";
 import type { BillingPage, SubscriptionOverview, WorkspaceOrder, WorkspacePlanUsage } from "@codementor/types";
 import { PageHeader } from "@/components/page-header";
@@ -17,7 +17,6 @@ import { billingApi } from "./api";
 import { CYCLE_LABEL, STATE_LABEL, limitRows } from "./plan-presentation";
 import { UsageMeter } from "./usage-meter";
 
-const GROUPS_PER_PAGE = 5;
 
 export function BillingScreen() {
   const toast = useToast();
@@ -26,7 +25,7 @@ export function BillingScreen() {
   const [orders, setOrders] = useState<BillingPage<WorkspaceOrder> | null>(null);
   const [page, setPage] = useState(1);
   // An owner can hold dozens of groups; the meters page instead of pushing history off-screen.
-  const [groupPage, setGroupPage] = useState(1);
+  const [groupsOpen, setGroupsOpen] = useState(false);
   const [error, setError] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
 
@@ -211,41 +210,19 @@ export function BillingScreen() {
                     Bạn chưa sở hữu nhóm nào. <Link href="/workspace" className="font-semibold text-primary">Tạo nhóm đầu tiên</Link>
                   </p>
                 ) : (
-                  <>
-                  <ul className="mt-3 space-y-3">
-                    {usage.groups.slice((groupPage - 1) * GROUPS_PER_PAGE, groupPage * GROUPS_PER_PAGE).map((g) => (
-                      <li key={g.id}>
-                        <UsageMeter
-                          label={g.status === "archived" ? `${g.name} (đã lưu trữ)` : g.name}
-                          used={g.memberCount}
-                          limit={usage.entitlements.maxMembersPerGroup}
-                          level={g.memberLevel}
-                          display={`${g.memberCount} / ${formatLimit(usage.entitlements.maxMembersPerGroup)} · ${formatBytes(g.storedBytes)}`}
-                        />
-                        {g.overLimitReasons.length > 0 && (
-                          <p className="mt-1 text-xs text-danger">
-                            Vượt hạn mức:{" "}
-                            {g.overLimitReasons
-                              .map((r) => ({ groups: "ngoài số nhóm được giữ", members: "quá số thành viên", storage: "dung lượng chung" })[r])
-                              .join(", ")}
-                            {usage.overage && ` · ${{ notice: "sắp chỉ đọc", read_only: "đang chỉ đọc", hidden: "đang tạm ẩn" }[usage.overage.stage]}`}
-                          </p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                  {usage.groups.length > GROUPS_PER_PAGE && (
-                    <div className="mt-3">
-                      <ServerPagination page={groupPage} total={usage.groups.length} pageSize={GROUPS_PER_PAGE} onPageChange={setGroupPage} />
-                    </div>
-                  )}
-                  </>
+                  <GroupsSummary usage={usage} onOpen={() => setGroupsOpen(true)} />
                 )}
               </div>
             </div>
           )}
         </Card>
       </div>
+
+      {usage && (
+        <Modal open={groupsOpen} onClose={() => setGroupsOpen(false)} title="Hạn mức theo từng nhóm" width="lg">
+          <GroupsDetail usage={usage} />
+        </Modal>
+      )}
 
       {overview && <LapsePolicy policy={overview.policy} />}
 
@@ -454,6 +431,75 @@ function RefundToday({ refund }: { refund: NonNullable<SubscriptionOverview["sub
         <a href="mailto:codementor.official@gmail.com" className="font-semibold text-navy underline">codementor.official@gmail.com</a>
       </span>
     </p>
+  );
+}
+
+const REASON_LABEL = { groups: "ngoài số nhóm được giữ", members: "quá số thành viên", storage: "dung lượng chung" } as const;
+const STAGE_LABEL = { notice: "sắp chỉ đọc", read_only: "đang chỉ đọc", hidden: "đang tạm ẩn" } as const;
+const isOver = (g: WorkspacePlanUsage["groups"][number]) => g.overLimitReasons.length > 0;
+
+/** The card only counts groups; the per-group list lives in a dialog so many groups cannot break the layout. */
+function GroupsSummary({ usage, onOpen }: { usage: WorkspacePlanUsage; onOpen: () => void }) {
+  const over = usage.groups.filter(isOver).length;
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-soft p-3">
+      <p className="text-sm text-text">
+        <span className="font-semibold text-navy">{usage.groups.length} nhóm</span>
+        {over > 0 && (
+          <>
+            {" · "}
+            <span className="font-semibold text-danger">{over} vượt hạn mức</span>
+          </>
+        )}
+        {" · "}
+        {usage.groups.length - over} hợp lệ
+      </p>
+      <Button variant="outline" size="sm" onClick={onOpen}>
+        Xem từng nhóm
+      </Button>
+    </div>
+  );
+}
+
+function GroupsDetail({ usage }: { usage: WorkspacePlanUsage }) {
+  const over = usage.groups.filter(isOver);
+  const fine = usage.groups.filter((g) => !isOver(g));
+  const limit = usage.entitlements.maxMembersPerGroup;
+  const row = (g: WorkspacePlanUsage["groups"][number]) => (
+    <li key={g.id}>
+      <UsageMeter
+        label={g.status === "archived" ? `${g.name} (đã lưu trữ)` : g.name}
+        used={g.memberCount}
+        limit={limit}
+        level={g.memberLevel}
+        display={`${g.memberCount} / ${formatLimit(limit)} · ${formatBytes(g.storedBytes)}`}
+      />
+      {isOver(g) && (
+        <p className="mt-1 text-xs text-danger">
+          Vượt hạn mức: {g.overLimitReasons.map((r) => REASON_LABEL[r]).join(", ")}
+          {usage.overage && ` · ${STAGE_LABEL[usage.overage.stage]}`}
+        </p>
+      )}
+    </li>
+  );
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-text-muted">
+        Tối đa {limit === null ? "không giới hạn" : `${limit} thành viên`} mỗi nhóm theo gói hiện tại.
+      </p>
+      {over.length > 0 && (
+        <section>
+          <h3 className="text-sm font-semibold text-danger">Đang vượt hạn mức ({over.length})</h3>
+          <ul className="mt-3 space-y-4">{over.map(row)}</ul>
+        </section>
+      )}
+      {fine.length > 0 && (
+        <section>
+          <h3 className="text-sm font-semibold text-navy">Hợp lệ ({fine.length})</h3>
+          <ul className="mt-3 space-y-4">{fine.map(row)}</ul>
+        </section>
+      )}
+    </div>
   );
 }
 
