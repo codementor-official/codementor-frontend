@@ -3,7 +3,7 @@
  * `languages` gửi lên thay cả mảng cũ. Đề xuất của Lecter phải là THÊM.
  */
 import assert from "node:assert/strict";
-import type { ExerciseContent } from "@codementor/solve/types";
+import type { ExerciseContent } from "./types";
 import { mergeExerciseContent } from "./merge-content";
 
 const current: ExerciseContent = {

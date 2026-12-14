@@ -192,8 +192,9 @@ export function LecterApplyTool() {
       description:
         "Đưa nội dung bạn vừa soạn vào BIỂU MẪU soạn bài đang mở. KHÔNG lưu vào hệ thống — " +
         "người soạn tự bấm Lưu. Sửa TỪNG PHẦN: chỉ gửi những trường muốn đổi, trường không gửi " +
-        "thì giữ nguyên. Mảng (testCases, languages, constraints) thì thay cả mảng, nên khi sửa " +
-        "test case phải gửi lại đủ cả case cũ.",
+        "thì giữ nguyên. languages gộp theo id và testCases gộp theo order: chỉ gửi ngôn ngữ / case " +
+        "cần thêm hoặc sửa, cái đang có được giữ. Không xoá được ngôn ngữ hay test case — người soạn " +
+        "tự bỏ trong form. constraints thì thay cả mảng.",
       parameters: z.object({
         title: z.string().max(200).optional(),
         summary: z.string().max(500).optional(),

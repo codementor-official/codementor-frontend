@@ -1,4 +1,5 @@
 import type { ExerciseDraft } from "@codementor/solve";
+import { mergeExerciseContent } from "@codementor/solve/merge-content";
 import type { LecterDraftPatch } from "./types";
 
 /**
@@ -7,10 +8,10 @@ import type { LecterDraftPatch } from "./types";
  * Hai luật, và chỉ hai:
  *   1. Trường KHÔNG có trong patch thì giữ nguyên. Đây là điều kiện để "sửa dần" hoạt động —
  *      người soạn nhờ viết lại đề bài thì bộ test case họ vừa gõ tay phải còn nguyên.
- *   2. Mảng (`testCases`, `languages`, `constraints`, `tagIds`) thì thay CẢ MẢNG. Trộn từng
- *      phần tử nghe hay nhưng không có khoá nào để ghép đúng — `order` trùng nhau giữa hai bản
- *      là chuyện thường — và một lần ghép sai thì người soạn phải dò từng case để tìm ra.
- *      Prompt nói rõ với Lecter điều này: sửa test case thì gửi lại đủ cả case cũ.
+ *   2. `languages` gộp theo `id`, `testCases` gộp theo `order` — đề nghị là THÊM vào bài, không
+ *      thay bài (`mergeExerciseContent`, cùng luật với Lecter của giảng viên). Nhờ "thêm Go" mà
+ *      mất Python cùng lời giải mẫu là lỗi đã xảy ra. Mảng không có khoá (`constraints`,
+ *      `tagIds`…) vẫn thay cả mảng. Bỏ ngôn ngữ hay test case thì người soạn tự bỏ trong form.
  *
  * `slug` không bao giờ đổi ở đây: studio tự sinh nó từ tiêu đề, và khoá hẳn khi bài đã đăng
  * trong nhóm — đổi slug của một bài đang có là đổi đường dẫn dưới chân người đang làm bài.
@@ -31,7 +32,7 @@ export function applyPatch(draft: ExerciseDraft, patch: LecterDraftPatch): Exerc
       patch.timeLimitMs === undefined ? draft.timeLimitMs : String(patch.timeLimitMs),
     memoryLimitKb:
       patch.memoryLimitKb === undefined ? draft.memoryLimitKb : String(patch.memoryLimitKb),
-    content: { ...draft.content, ...(patch.content ?? {}) },
+    content: mergeExerciseContent(draft.content, patch.content ?? {}),
   };
 }
 
@@ -120,6 +121,12 @@ export function previewOf(key: string, value: unknown): string {
   return String(value);
 }
 
+/** Mảng gộp theo khoá thay vì thay cả mảng — xem `mergeExerciseContent`. */
+const KEYED: Partial<Record<string, (item: Record<string, unknown>) => unknown>> = {
+  languages: (item) => item.id,
+  testCases: (item) => item.order,
+};
+
 /**
  * Từng phần patch này đụng tới, kèm nội dung để người soạn đọc TRƯỚC khi bấm.
  *
@@ -144,7 +151,21 @@ export function patchEntries(draft: ExerciseDraft, patch: LecterDraftPatch): Pat
   return Object.entries(proposed)
     .filter(([, value]) => value !== undefined)
     .map(([key, value]) => {
-      const existing = current[key];
+      // Mảng có khoá được GỘP, nên chỉ phần tử trùng khoá mới có thể bị ghi đè.
+      const keyOf = KEYED[key];
+      const existing =
+        keyOf && Array.isArray(current[key]) && Array.isArray(value)
+          ? (current[key] as Record<string, unknown>[]).filter((item) =>
+              (value as Record<string, unknown>[]).some((next) => keyOf(next) === keyOf(item)),
+            )
+          : current[key];
+      const compared =
+        keyOf && Array.isArray(existing) && Array.isArray(value)
+          ? (existing as Record<string, unknown>[]).map((item) => ({
+              ...item,
+              ...(value as Record<string, unknown>[]).find((next) => keyOf(next) === keyOf(item)),
+            }))
+          : value;
       // "Ghi đè" chỉ tính khi ô ĐANG có nội dung và nội dung đó KHÁC. Điền vào ô trống thì không
       // có gì để mất, và cảnh báo ở đó chỉ tập cho người ta thói quen bấm qua cảnh báo.
       const filled = Array.isArray(existing)
@@ -154,7 +175,7 @@ export function patchEntries(draft: ExerciseDraft, patch: LecterDraftPatch): Pat
           : existing !== undefined && existing !== null;
       // So sánh giá trị thô, không so bản xem trước: hai giá trị khác nhau có thể rút gọn ra
       // cùng một dòng tóm tắt.
-      const changed = JSON.stringify(existing) !== JSON.stringify(value);
+      const changed = JSON.stringify(existing) !== JSON.stringify(compared);
       return {
         key,
         label: label(key),

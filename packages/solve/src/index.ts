@@ -20,3 +20,4 @@ export {
   type StoredDraft,
 } from "./studio-draft";
 export { StudioShell, StudioScroll, returnedReason } from "./studio-shell";
+export { mergeExerciseContent } from "./merge-content";

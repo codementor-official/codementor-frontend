@@ -1,4 +1,4 @@
-import type { ExerciseContent } from "@codementor/solve/types";
+import type { ExerciseContent } from "./types";
 
 /**
  * Nội dung Lecter đề xuất được THÊM vào bài, không thay bài.

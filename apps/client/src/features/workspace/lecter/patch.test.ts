@@ -35,12 +35,30 @@ assert.equal(rewritten.content.testCases?.length, 1, "test case không được 
 assert.equal(rewritten.title, "Two Sum");
 assert.equal(rewritten.slug, "two-sum", "slug không đổi theo patch");
 
-// 2. Mảng thì thay cả mảng, không trộn từng phần tử.
+// 2. Test case gộp theo order, ngôn ngữ gộp theo id: đề nghị là THÊM, không thay cả bài.
 const recased = applyPatch(draft, {
   content: { testCases: [{ order: 1, input: "2", expected: "2", visibility: "hidden" }] },
 });
-assert.equal(recased.content.testCases?.length, 1);
+assert.equal(recased.content.testCases?.length, 1, "cùng order thì sửa case đó");
 assert.equal(recased.content.testCases?.[0].visibility, "hidden");
+const withGo = applyPatch(draft, {
+  content: { languages: [{ id: "go", label: "Go", referenceSolution: "package main" }] },
+});
+assert.deepEqual(
+  withGo.content.languages?.map((language) => language.id),
+  ["python", "go"],
+  "thêm Go không được xoá Python",
+);
+assert.deepEqual(
+  overwrites(draft, { content: { languages: [{ id: "go", label: "Go", referenceSolution: "x" }] } }),
+  [],
+  "thêm ngôn ngữ mới không phải ghi đè",
+);
+assert.deepEqual(
+  overwrites(draft, { content: { languages: [{ id: "python", label: "Python", referenceSolution: "print(2)" }] } }),
+  ["Ngôn ngữ và lời giải mẫu"],
+  "sửa lời giải của ngôn ngữ đang có thì cảnh báo ghi đè",
+);
 
 // 3. Số đi vào form dưới dạng chuỗi — <input> không nhận number.
 const retimed = applyPatch(draft, { timeLimitMs: 2000 });
