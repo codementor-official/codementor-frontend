@@ -416,7 +416,10 @@ export function ProposalCard({
       {info?.status === "published" && (
         <p className="mt-2 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-2.5 py-2 text-xs">
           <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-warning" />
-          Nội dung này đang công khai. Học viên sẽ thấy thay đổi ngay khi bạn xác nhận.
+          {kind === "certificate"
+            ? "Nội dung này đang công khai. Học viên sẽ thấy thay đổi ngay khi bạn xác nhận."
+            : // Bài code, khoá học, lộ trình: sửa bản công khai là tạo bản sửa chờ duyệt (pending_revision).
+              "Nội dung này đang công khai. Thay đổi vào bản sửa: học viên vẫn thấy bản đã duyệt cho tới khi bạn gửi duyệt lại và admin duyệt."}
         </p>
       )}
 

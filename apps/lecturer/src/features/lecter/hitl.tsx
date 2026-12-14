@@ -248,9 +248,13 @@ export function LecterHumanInTheLoop() {
         if (status === "inProgress") return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề bài…</p>;
         const content = args.content as ExerciseContent;
         const cases = content.testCases ?? [];
+        // Chỉ liệt kê thứ Lecter GỬI: lưu là gộp, phần không gửi giữ nguyên trong bài.
         const lines = [
-          `Chế độ: ${content.ioMode ?? "stdin_stdout"}`,
-          `Thêm/sửa ${cases.length} test case (${cases.filter((c) => c.visibility === "public").length} công khai)`,
+          ...(content.statement !== undefined ? ["Đề bài: viết lại"] : []),
+          ...(content.ioMode ? [`Chế độ: ${content.ioMode}`] : []),
+          content.testCases
+            ? `Thêm/sửa ${cases.length} test case (${cases.filter((c) => c.visibility === "public").length} công khai)`
+            : "Test case: giữ nguyên",
           content.languages?.length
             ? `Thêm/cập nhật ngôn ngữ: ${content.languages.map((l) => l.id).join(", ")} (ngôn ngữ đang có được giữ)`
             : "Ngôn ngữ: giữ nguyên",
@@ -272,7 +276,10 @@ export function LecterHumanInTheLoop() {
                riêng với đoạn code agent tự chọn — đã có lần bộ chấm nhận `print('placeholder')`
                còn thứ lưu xuống là một chương trình khác hẳn. */
             check={async () => api.lecter.checkExerciseContent(await contentAfterProposal(args.id, content))}
-            lines={[...lines, `Chấm: ${content.evaluation?.checker ?? "exact"}`]}
+            lines={[
+              ...lines,
+              ...(content.evaluation?.checker ? [`Chấm: ${content.evaluation.checker}`] : []),
+            ]}
             confirmLabel="Lưu nội dung"
             onConfirm={async (check) => {
               // Đọc lại ngay lúc lưu, không dùng bản lúc kiểm: giữa hai lần người soạn có thể vừa sửa studio.
