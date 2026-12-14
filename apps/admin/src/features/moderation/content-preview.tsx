@@ -712,7 +712,7 @@ export function ExerciseSummary({
     <div>
       <Facts
         items={[
-          ["Dạng bài", exercise.kind],
+          ["Dạng bài", EXERCISE_KIND_LABELS[exercise.kind] ?? exercise.kind],
           [
             "Độ khó",
             DIFFICULTY_LABELS[exercise.difficulty as keyof typeof DIFFICULTY_LABELS] ??
@@ -885,6 +885,12 @@ function RevisionDiff({ revision }: { revision: ExercisePreview }) {
     </div>
   );
 }
+
+const EXERCISE_KIND_LABELS: Record<string, string> = {
+  code: "Bài code",
+  theory: "Lý thuyết",
+  quiz: "Trắc nghiệm",
+};
 
 function Facts({ items }: { items: [string, string][] }) {
   return (

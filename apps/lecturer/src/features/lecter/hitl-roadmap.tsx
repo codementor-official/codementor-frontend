@@ -2,6 +2,7 @@
 
 import { useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
+import { nextTagIds } from "./tag-changes";
 import { api } from "@/lib/api";
 import {
   MAX_ROADMAP_COURSES,
@@ -117,7 +118,8 @@ export function LecterRoadmapHumanInTheLoop() {
       name: "update_roadmap_meta",
       description:
         "Sửa thông tin chung của một lộ trình (tên, mô tả, lĩnh vực, trình độ, ghi chú điều kiện, " +
-        "chủ đề). Trường nào không gửi thì giữ nguyên, TRỪ tagIds — gửi tagIds là thay cả tập chủ đề.",
+        "chủ đề). Trường nào không gửi thì giữ nguyên. Chủ đề là THÊM: tagIds gắn thêm, removeTagIds " +
+        "gỡ đúng các id được nêu, chủ đề còn lại giữ nguyên.",
       parameters: z.object({
         id: z.string(),
         title: z.string().max(200).optional(),
@@ -134,7 +136,12 @@ export function LecterRoadmapHumanInTheLoop() {
           .array(z.string())
           .max(8)
           .optional()
-          .describe("THAY CẢ TẬP, tối đa 8. Id có thật lấy từ list_topics; gửi thiếu là mất chủ đề cũ."),
+          .describe("Chủ đề GẮN THÊM (chủ đề đang có được giữ). Id có thật lấy từ list_topics; tổng tối đa 8."),
+        removeTagIds: z
+          .array(z.string())
+          .max(8)
+          .optional()
+          .describe("Chủ đề cần GỠ, theo id. Chỉ gửi khi người soạn muốn bỏ chủ đề."),
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress")
@@ -154,10 +161,25 @@ export function LecterRoadmapHumanInTheLoop() {
             target={{ kind: "roadmap", id }}
             lines={Object.entries(changes)
               .filter(([, value]) => value !== undefined)
-              .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`)}
+              .map(([key, value]) =>
+                key === "tagIds"
+                  ? `Gắn thêm chủ đề: ${(value as string[]).join(", ")} (chủ đề đang có được giữ)`
+                  : key === "removeTagIds"
+                    ? `Gỡ chủ đề: ${(value as string[]).join(", ")}`
+                    : `${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`,
+              )}
             confirmLabel="Lưu thay đổi"
             onConfirm={async () => {
-              await api.roadmaps.update(id, changes as Record<string, unknown>);
+              const { tagIds, removeTagIds, ...rest } = changes;
+              // Đọc chủ đề hiện có ngay lúc lưu rồi THÊM/GỠ — xem `nextTagIds`.
+              const merged =
+                tagIds?.length || removeTagIds?.length
+                  ? nextTagIds((await api.roadmaps.get(id)).tagIds ?? [], tagIds, removeTagIds)
+                  : undefined;
+              await api.roadmaps.update(id, {
+                ...rest,
+                ...(merged ? { tagIds: merged } : {}),
+              } as Record<string, unknown>);
               await respond?.(
                 JSON.stringify({ outcome: "applied", id, note: "Đã lưu thông tin lộ trình." }),
               );
