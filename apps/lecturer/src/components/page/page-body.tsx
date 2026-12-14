@@ -8,5 +8,6 @@ import type { ReactNode } from "react";
  * other screen wraps itself in this instead.
  */
 export function PageBody({ children }: { children: ReactNode }) {
-  return <div className="h-full overflow-y-auto px-4 py-4 sm:px-5">{children}</div>;
+  // `relative`: không có nó thì con `absolute` (vd. `sr-only`) thoát khỏi vùng cuộn và kéo dài cả document.
+  return <div className="relative h-full overflow-y-auto px-4 py-4 sm:px-5">{children}</div>;
 }
