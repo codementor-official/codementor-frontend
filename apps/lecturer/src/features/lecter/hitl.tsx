@@ -4,7 +4,14 @@ import { useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import type { ExerciseContent } from "@codementor/solve";
 import { api } from "@/lib/api";
+import { mergeExerciseContent } from "./merge-content";
 import { ProposalCard, SettledProposal, readOutcome, savedWithErrors } from "./proposal-card";
+
+/** Nội dung bài sau khi THÊM đề xuất của Lecter vào bản đang soạn — xem `mergeExerciseContent`. */
+async function contentAfterProposal(id: string, proposal: ExerciseContent): Promise<ExerciseContent> {
+  const current = await api.exercises.get(id);
+  return mergeExerciseContent(current.content ?? null, proposal);
+}
 
 /**
  * Ba tool GHI, và chỉ ba. Chúng được khai báo ở TRÌNH DUYỆT, không ở ai-service: agent phát ra
@@ -229,8 +236,12 @@ export function LecterHumanInTheLoop() {
       name: "save_exercise_content",
       description:
         "Lưu đề bài, test case, lời giải mẫu và cấu hình chấm của một bài code. Chỉ gọi SAU KHI đã " +
-        "chạy run_solution và validate_exercise_content trả về HỢP LỆ. Mọi language phải có " +
-        "referenceSolution; cần ít nhất 3 test case và ít nhất một case visibility='public'.",
+        "chạy run_solution và validate_exercise_content trả về HỢP LỆ. Mọi language GỬI LÊN phải có " +
+        "referenceSolution; cần ít nhất 3 test case và ít nhất một case visibility='public'. " +
+        "Lưu là THÊM vào bài, không thay bài: trường không gửi giữ nguyên; languages gộp theo id " +
+        "(chỉ gửi ngôn ngữ cần thêm hoặc sửa, ngôn ngữ đang có được giữ cùng lời giải mẫu); " +
+        "testCases gộp theo order. Tool này KHÔNG xoá được ngôn ngữ hay test case — người soạn " +
+        "tự bỏ trong studio.",
       parameters: z.object({ id: z.string(), content: contentSchema }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress") return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề bài…</p>;
@@ -238,8 +249,10 @@ export function LecterHumanInTheLoop() {
         const cases = content.testCases ?? [];
         const lines = [
           `Chế độ: ${content.ioMode ?? "stdin_stdout"}`,
-          `${cases.length} test case (${cases.filter((c) => c.visibility === "public").length} công khai)`,
-          `Ngôn ngữ: ${(content.languages ?? []).map((l) => l.id).join(", ") || "chưa có"}`,
+          `Thêm/sửa ${cases.length} test case (${cases.filter((c) => c.visibility === "public").length} công khai)`,
+          content.languages?.length
+            ? `Thêm/cập nhật ngôn ngữ: ${content.languages.map((l) => l.id).join(", ")} (ngôn ngữ đang có được giữ)`
+            : "Ngôn ngữ: giữ nguyên",
         ];
         if (status === "complete")
           return (
@@ -257,11 +270,15 @@ export function LecterHumanInTheLoop() {
             /* Chạy chính lời giải trong `content` này qua bộ chấm. `run_solution` là một tool
                riêng với đoạn code agent tự chọn — đã có lần bộ chấm nhận `print('placeholder')`
                còn thứ lưu xuống là một chương trình khác hẳn. */
-            check={() => api.lecter.checkExerciseContent(content)}
+            check={async () => api.lecter.checkExerciseContent(await contentAfterProposal(args.id, content))}
             lines={[...lines, `Chấm: ${content.evaluation?.checker ?? "exact"}`]}
             confirmLabel="Lưu nội dung"
             onConfirm={async (check) => {
-              const saved = await api.exercises.saveContent(args.id, content);
+              // Đọc lại ngay lúc lưu, không dùng bản lúc kiểm: giữa hai lần người soạn có thể vừa sửa studio.
+              const saved = await api.exercises.saveContent(
+                args.id,
+                await contentAfterProposal(args.id, content),
+              );
               await respond?.(
                 JSON.stringify({
                   outcome: "applied",

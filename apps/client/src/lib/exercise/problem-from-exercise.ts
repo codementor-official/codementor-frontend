@@ -1,5 +1,9 @@
 import type { Problem, TestCase } from "@/data/sample-problem";
 import type { ExerciseDetail } from "@/types/catalogue";
+import { LANGUAGES } from "@codementor/solve/types";
+
+/** Tên chuẩn của trang giải bài theo id ngôn ngữ ("python" → "Python"). */
+const CANONICAL_LABEL = new Map(LANGUAGES.map((entry) => [entry.id, entry.label]));
 
 const DIFFICULTY_LABEL = {
   easy: "Cơ bản",
@@ -25,8 +29,15 @@ export function problemFromExercise(exercise: ExerciseDetail): Problem {
   const cases = content?.testCases ?? [];
   const byOrder = (a: { order: number }, b: { order: number }) => a.order - b.order;
 
+  // Khoá theo id, không theo label tác giả ghi: Lecter lưu label đẹp ("Python 3.11"), còn trang
+  // giải bài tra mọi thứ (Monaco, đuôi file, id gửi judge) theo tên chuẩn. Khớp theo label thì
+  // không ngôn ngữ nào khớp, trang rơi về cả 8 ngôn ngữ với template rỗng. Id lạ thì bỏ qua.
+  const offered = (content?.languages ?? []).flatMap((language) => {
+    const label = CANONICAL_LABEL.get(language.id);
+    return label ? [{ ...language, label }] : [];
+  });
   const starter: Record<string, string> = {};
-  for (const language of content?.languages ?? []) {
+  for (const language of offered) {
     if (language.starterCode) starter[language.label] = language.starterCode;
   }
 
@@ -53,8 +64,9 @@ export function problemFromExercise(exercise: ExerciseDetail): Problem {
             returnType: content.signature.returnType,
           }
         : undefined,
-    languages: content?.languages?.map(({ id, label }) => ({ id, label })),
+    languages: offered.map(({ id, label }) => ({ id, label })),
     xpReward: exercise.xpReward,
+    solved: exercise.viewerProgress === "solved",
     timeLimitMs: exercise.timeLimitMs,
     memoryLimitKb: exercise.memoryLimitKb,
   };

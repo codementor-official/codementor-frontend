@@ -29,6 +29,8 @@ export interface Problem {
   /** Language labels the author published, so the picker offers only what will compile. */
   languages?: { id: string; label: string }[];
   xpReward?: number;
+  /** Người đang xem đã giải bài này — XP không được cộng lại. */
+  solved?: boolean;
   timeLimitMs?: number;
   memoryLimitKb?: number;
 }

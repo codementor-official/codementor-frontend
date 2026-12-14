@@ -176,6 +176,10 @@ export function SolveWorkspace({
     : languages;
   const available = offered.length > 0 ? offered : languages;
   const xpReward = problem.xpReward ?? xpByDifficulty[problem.difficulty];
+  // XP chỉ cộng ở lần giải đúng ĐẦU TIÊN (submission-service). Đã giải rồi thì không hứa "+X XP".
+  const [solved, setSolved] = useState(Boolean(problem.solved));
+  /** XP thật sự được cộng ở lượt nộp vừa rồi — backend trả kèm kết quả. */
+  const [xpAwarded, setXpAwarded] = useState(0);
   const timeLimitMs = problem.timeLimitMs ?? 1000;
   const memoryLimitKb = problem.memoryLimitKb ?? 128 * 1024;
   const [language, setLanguage] = useState(available[0]);
@@ -280,8 +284,18 @@ export function SolveWorkspace({
       });
       if (mode === "submit") setHistoryVersion((version) => version + 1);
       setMascotState(result.verdict === "accepted" ? "success" : "error");
-      if (mode === "submit" && result.verdict === "accepted")
+      if (mode === "submit" && result.verdict === "accepted") {
+        // Bản backend cũ chưa trả `xpAwarded`: suy từ việc đã giải trước đó hay chưa.
+        setXpAwarded(
+          "xpAwarded" in result && typeof result.xpAwarded === "number"
+            ? result.xpAwarded
+            : solved
+              ? 0
+              : xpReward,
+        );
+        setSolved(true);
         setCelebrating(true);
+      }
     } catch (cause) {
       setJudgeError(cause instanceof Error ? cause.message : "Không chấm được");
       // Lượt nộp lỗi hệ thống vẫn được ghi (system_error) nên làm mới lịch sử để học viên thấy.
@@ -326,7 +340,7 @@ export function SolveWorkspace({
                     />
                   )}
                   <span className="rounded-full bg-border-soft px-2.5 py-1 text-xs font-bold text-navy">
-                    +{xpReward} XP
+                    {solved ? "Đã giải" : `+${xpReward} XP`}
                   </span>
                 </div>
               </div>
@@ -621,11 +635,12 @@ export function SolveWorkspace({
             execute={execute}
             running={running}
             renderTabContent={renderTabContent}
+            submitLabel={solved ? "Nộp bài" : `Nộp bài · +${xpReward} XP`}
           />
           {celebrating && judgeResult && (
             <SolvedDialog
               result={judgeResult}
-              xp={xpReward}
+              xp={xpAwarded}
               exerciseId={exerciseId}
               backHref={backHref}
               tracked={Boolean(context || assignmentId)}
@@ -754,12 +769,14 @@ function WorkspaceBody({
   execute,
   running,
   renderTabContent,
+  submitLabel,
 }: {
   problem: Problem;
   backHref: string;
   execute: (mode: "run" | "submit") => void;
   running: boolean;
   renderTabContent: (kind: TabKind) => ReactNode;
+  submitLabel: string;
 }) {
   const { panes, setActive, openTab, closeTab, maximized } = useWorkspace();
   const { mascotVisible } = useCodey();
@@ -857,8 +874,7 @@ function WorkspaceBody({
             disabled={running}
             className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-semibold text-on-ink hover:bg-primary-hover disabled:opacity-50"
           >
-            Nộp bài · +{problem.xpReward ?? xpByDifficulty[problem.difficulty]}{" "}
-            XP
+            {submitLabel}
           </button>
           {/* MỘT nút cho Codey. Công tắc bong bóng mascot nằm trong header của chính sidebar —
               nó là tuỳ chọn con của Codey, không phải một chức năng ngang hàng với Chạy/Nộp. */}
@@ -1051,7 +1067,8 @@ function SolvedDialog({
         </h2>
         <p className="mt-1 text-xs text-text-muted">
           {result.passedTests}/{result.totalTests} test case đạt ·{" "}
-          {result.runtimeMs} ms · +{xp} XP
+          {result.runtimeMs} ms ·{" "}
+          {xp > 0 ? `+${xp} XP` : "XP của bài đã được nhận ở lần giải đầu"}
         </p>
 
         <p className="mt-3 text-2xs leading-relaxed text-text-faint">

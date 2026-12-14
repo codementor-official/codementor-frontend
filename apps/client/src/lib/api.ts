@@ -1242,6 +1242,8 @@ export const api = {
           assignmentId: string | null;
           attemptNumber: number;
           submittedAt: string;
+          /** XP cộng ở lượt này: chỉ lần đạt đầu tiên mới > 0. Vắng ở lượt gửi lại cùng khoá. */
+          xpAwarded?: number;
         }
       >("/submissions", { method: "POST", body }),
     mine: (

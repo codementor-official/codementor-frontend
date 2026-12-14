@@ -302,6 +302,8 @@ export interface CourseDetail extends CourseSummary {
  */
 export interface ExerciseDetail extends ExerciseSummary {
   xpReward: number;
+  /** Tiến độ của người đang xem; `solved` thì đã nhận XP của bài (XP chỉ cộng lần đầu). */
+  viewerProgress?: "todo" | "attempted" | "solved";
   estimatedMinutes: number | null;
   timeLimitMs: number;
   memoryLimitKb: number;
