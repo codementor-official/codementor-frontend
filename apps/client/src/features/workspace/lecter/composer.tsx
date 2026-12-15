@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import { CopilotChatInput } from "@copilotkit/react-core/v2";
-import { AiComposer, AttachmentChip, serializeAttachments, useToast } from "@codementor/ui";
+import { AiComposer, AttachmentChip, serializeAttachments, useAiRunGate, useToast } from "@codementor/ui";
 import { useWorkspaceDocumentPreview } from "@/features/agent-chat/document-preview";
 import { MAX_ATTACHMENTS, prepareDocument } from "./attach";
 import { useLecterContext } from "./context";
@@ -60,15 +60,20 @@ function Composer(props: ComponentProps<typeof CopilotChatInput>) {
       const controller = new AbortController();
       aborts.current.push(controller);
       try {
-        const state = await prepareDocument(slug, document.id, controller.signal);
+        const result = await prepareDocument(slug, document.id, controller.signal);
         setItems((previous) =>
-          previous.map((item) => (item.id === document.id ? { ...item, state } : item)),
+          previous.map((item) => (item.id === document.id ? { ...item, ...result } : item)),
         );
-        if (state === "failed") toast.error(`Không đọc được "${document.title}".`);
+        if (result.state === "failed")
+          toast.error(`Không đọc được "${document.title}"${result.error ? `: ${result.error}` : "."}`);
       } catch (error) {
         if (controller.signal.aborted) return;
         setItems((previous) =>
-          previous.map((item) => (item.id === document.id ? { ...item, state: "failed" } : item)),
+          previous.map((item) =>
+            item.id === document.id
+              ? { ...item, state: "failed", error: error instanceof Error ? error.message : undefined }
+              : item,
+          ),
         );
         toast.error(error instanceof Error ? error.message : "Không xử lý được tài liệu.");
       }
@@ -83,11 +88,13 @@ function Composer(props: ComponentProps<typeof CopilotChatInput>) {
   const text = value ?? local;
   const setText = onChange ?? setLocal;
   const preview = useWorkspaceDocumentPreview(slug);
+  const { markSent } = useAiRunGate();
 
   const submit = () => {
     if (!onSubmitMessage || waiting || !text.trim()) return;
     // Tệp hỏng bị loại: id của nó vẫn tồn tại nhưng Lecter đọc ra rỗng.
     const ready = items.filter((item) => item.state === "ready");
+    markSent();
     onSubmitMessage(
       text.trim() + serializeAttachments(ready.map(({ id, title }) => ({ kind: "document", id, title }))),
     );
@@ -122,6 +129,7 @@ function Composer(props: ComponentProps<typeof CopilotChatInput>) {
                     key={item.id}
                     title={item.title}
                     state={item.state}
+                    error={item.error}
                     onOpen={item.state === "failed" ? undefined : () => preview.open(item)}
                     onRemove={() => remove(item.id)}
                   />

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ClockCounterClockwiseIcon as History, PlusIcon as Plus, TrashIcon as Trash2, XIcon as X } from "@phosphor-icons/react/ssr";
 import { Lecter } from "@codementor/ui/icons";
-import { SideDrawer, useToast } from "@codementor/ui";
+import { AiRunGate, SideDrawer, useToast } from "@codementor/ui";
 import type { ExerciseDraft } from "@codementor/solve";
 import { CopilotChat, CopilotKitProvider, useAgent } from "@copilotkit/react-core/v2";
 import "@copilotkit/react-core/v2/styles.css";
@@ -151,6 +151,7 @@ function ChatPanel({ threadId, onRunEnd }: { threadId: string; onRunEnd: () => v
 
   return (
     <div className="relative min-h-0 flex-1">
+      <AiRunGate running={running}>
       <CopilotChat
         agentId={AGENT_ID}
         /* Bỏ prop này là hội thoại bị tách: CopilotKit tự sinh một threadId ngẫu nhiên rồi GHI
@@ -171,6 +172,7 @@ function ChatPanel({ threadId, onRunEnd }: { threadId: string; onRunEnd: () => v
         }}
         welcomeScreen={false}
       />
+      </AiRunGate>
       {/* Chỉ xét số tin nhắn, KHÔNG xét `isRunning`: lúc mount, CopilotChat gọi `connect` và cờ
           đó bật lên vài trăm mili giây — đủ để màn hình rỗng nuốt mất phần giới thiệu và thay
           bằng một cái spinner không giải thích gì. Lượt thật thì tin nhắn của người soạn vào

@@ -138,3 +138,4 @@ export { statusFromMessages, toolPhase } from "./ai-chat/status";
 export type { PhaseMessage } from "./ai-chat/status";
 export { DocumentPreviewModal, previewKind } from "./ai-chat/document-preview";
 export type { DocumentPreviewSource, PreviewKind } from "./ai-chat/document-preview";
+export { AiRunGate, useAiRunGate } from "./ai-chat/run-gate";

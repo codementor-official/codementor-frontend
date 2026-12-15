@@ -19,15 +19,16 @@ export async function prepareDocument(
   slug: string,
   id: string,
   signal: AbortSignal,
-): Promise<LecterAttachment["state"]> {
+): Promise<Pick<LecterAttachment, "state" | "error">> {
   const deadline = Date.now() + DEADLINE_MS;
   const [first] = await api.ai.prepare(slug, [id]);
   let state = first?.state ?? "pending";
+  let error = first?.error;
   for (;;) {
-    if (state === "ready") return "ready";
+    if (state === "ready") return { state: "ready" };
     // `unsupported` cũng là hỏng: tệp không đọc được thì chờ thêm cũng vậy.
-    if (state === "failed" || state === "unsupported") return "failed";
-    if (Date.now() >= deadline) return "failed";
+    if (state === "failed" || state === "unsupported") return { state: "failed", error };
+    if (Date.now() >= deadline) return { state: "failed", error: "Xử lý tài liệu quá lâu. Thử lại sau." };
     await new Promise<void>((resolve, reject) => {
       const cancel = () => {
         clearTimeout(timer);
@@ -43,5 +44,6 @@ export async function prepareDocument(
     // Chỉ ĐỌC trạng thái, không xếp hàng lại: mỗi lần xếp hàng tiêu một suất hạn mức ngày.
     const [current] = await api.ai.documentStates(slug, [id]);
     state = current?.state ?? state;
+    error = current?.error;
   }
 }

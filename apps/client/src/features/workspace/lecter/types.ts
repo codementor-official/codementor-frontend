@@ -50,4 +50,6 @@ export interface LecterAttachment {
    * người soạn, nên nút Gửi khoá cho tới khi mọi tệp `ready`.
    */
   state: "indexing" | "ready" | "failed";
+  /** Lý do hỏng do server báo, hiện trên chip. */
+  error?: string;
 }

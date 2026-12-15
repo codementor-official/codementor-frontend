@@ -14,7 +14,7 @@ import { BookOpenIcon as BookOpen, CodeIcon as Code2, FileTextIcon as FileText }
 import { Lecter } from "@codementor/ui/icons";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
-import { useToast } from "@codementor/ui";
+import { AiRunGate, useToast } from "@codementor/ui";
 import {
   CopilotChat,
   CopilotKitProvider,
@@ -111,6 +111,7 @@ function ChatPanel({ threadId, onRunEnd }: { threadId: string; onRunEnd: () => v
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="relative min-h-0 w-full flex-1">
+        <AiRunGate running={running}>
         <CopilotChat
           agentId={LECTER_AGENT_ID}
           /* Bỏ prop này là hội thoại bị tách: CopilotKit tự sinh một threadId ngẫu nhiên
@@ -137,6 +138,7 @@ function ChatPanel({ threadId, onRunEnd }: { threadId: string; onRunEnd: () => v
           }}
           welcomeScreen={false}
         />
+        </AiRunGate>
         {empty && <EmptyStateOverlay />}
       </div>
     </div>

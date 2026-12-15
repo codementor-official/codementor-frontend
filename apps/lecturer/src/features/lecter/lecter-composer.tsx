@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
 import { BookOpenIcon as BookOpen, CodeIcon as Code2, FileTextIcon as FileText, PlusIcon as Plus, PathIcon as Route, UploadSimpleIcon as Upload } from "@phosphor-icons/react/ssr";
 import { CopilotChatInput } from "@copilotkit/react-core/v2";
-import { AiComposer, AttachmentChip, composerIconButtonClass, useToast } from "@codementor/ui";
+import { AiComposer, AttachmentChip, composerIconButtonClass, useAiRunGate, useToast } from "@codementor/ui";
 import { DocumentUploadModal } from "@/features/documents/upload-modal";
 import { uploadDocument, waitForReady } from "@/features/documents/upload";
 import { AttachPicker } from "./attach-picker";
@@ -208,10 +208,12 @@ function Composer(props: ComponentProps<typeof CopilotChatInput>) {
   const text = value ?? local;
   const setText = onChange ?? setLocal;
   const preview = useContentPreview();
+  const { markSent } = useAiRunGate();
 
   const submit = () => {
     // Giữ nguyên `undefined` khi agent chưa sẵn sàng: nút Gửi tắt tới lúc gửi được.
     if (!onSubmitMessage || waiting || !text.trim()) return;
+    markSent();
     onSubmitMessage(text.trim() + serialize());
     setText("");
     clear();

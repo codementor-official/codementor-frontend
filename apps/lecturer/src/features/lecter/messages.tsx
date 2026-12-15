@@ -1,6 +1,6 @@
 "use client";
 
-import { AiStatus, AttachmentChip, parseAttachments, statusFromMessages, UserMessage } from "@codementor/ui";
+import { AiStatus, AttachmentChip, parseAttachments, statusFromMessages, useAiRunGate, UserMessage } from "@codementor/ui";
 import { useAgent, type CopilotChatUserMessage } from "@copilotkit/react-core/v2";
 import { useContentPreview } from "./use-content-preview";
 
@@ -43,6 +43,8 @@ export const LecterUserMessage = UserMessageSlot as unknown as typeof CopilotCha
 /** Slot `messageView.cursor`: thay chấm đen của CopilotKit bằng indicator có nhãn. */
 export function LecterStatus({ agentId }: { agentId: string }) {
   const { agent } = useAgent({ agentId });
+  // `connect` (mở drawer, nạp lịch sử, hội thoại mới) cũng bật `isRunning`: chỉ hiện cho lượt gửi thật.
+  if (!useAiRunGate().pending) return null;
   return (
     <div className="py-2">
       <AiStatus label={statusFromMessages(agent.messages)} />
