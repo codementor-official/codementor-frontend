@@ -34,6 +34,7 @@ export interface LecterDraftPatch {
   title?: string;
   summary?: string;
   difficulty?: "easy" | "medium" | "hard";
+  xpReward?: number;
   estimatedMinutes?: number;
   timeLimitMs?: number;
   memoryLimitKb?: number;

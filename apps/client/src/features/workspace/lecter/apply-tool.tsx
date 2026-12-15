@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { messageOf } from "../exercise-authoring";
 import { useLecterContext } from "./context";
-import { changedFields, patchEntries, type PatchEntry } from "./patch";
+import { changedFields, patchEntries, patchLines, type PatchEntry } from "./patch";
 import type { LecterContentCheck, LecterDraftPatch } from "./types";
 
 /**
@@ -122,7 +122,7 @@ function useContentCheck(content: Record<string, unknown> | undefined, enabled: 
 function EntryDisclosure({ entry }: { entry: PatchEntry }) {
   return (
     <details className="group border-t border-border-soft py-1.5 first:border-t-0">
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs text-navy marker:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs text-foreground marker:hidden">
         <ChevronRight
           aria-hidden="true"
           className="size-3.5 shrink-0 text-text-muted transition-transform group-open:rotate-90"
@@ -149,25 +149,14 @@ function EntryDisclosure({ entry }: { entry: PatchEntry }) {
   );
 }
 
-function CheckLine({
-  check,
-  error,
-  running,
-}: {
-  check: LecterContentCheck | null;
-  error: string | null;
-  running: boolean;
-}) {
-  if (running)
-    return (
-      <p className="flex items-center gap-2 text-xs text-text-muted">
-        <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
-        Đang chạy thử lời giải qua bộ chấm…
-      </p>
-    );
-  if (error) return <p className="text-xs text-text-muted">{error}</p>;
+/**
+ * Kết quả chạy thử lời giải, cùng cách trình bày với thẻ đề xuất bên giảng viên: lỗi thành một
+ * khối cảnh báo nhưng KHÔNG khoá nút — người soạn vẫn đưa vào form được rồi tự sửa, hoặc bảo
+ * Lecter sửa tiếp.
+ */
+function CheckNotes({ check, error }: { check: LecterContentCheck | null; error: string | null }) {
+  if (error) return <p className="mt-2 text-xs text-muted-foreground">{error}</p>;
   if (!check) return null;
-  const failed = check.errors.length > 0;
   const runs = check.runs
     .map((run) =>
       run.verdict
@@ -176,12 +165,32 @@ function CheckLine({
     )
     .join(" · ");
   return (
-    <div className={`text-xs ${failed ? "text-danger" : "text-text-muted"}`}>
-      <p>{runs || (failed ? "Nội dung còn lỗi" : "Đã kiểm nội dung")}</p>
-      {check.errors.map((line) => (
-        <p key={line}>• {line}</p>
-      ))}
-    </div>
+    <>
+      {check.errors.length > 0 && (
+        <div className="mt-2 rounded-md border border-warning/50 bg-warning/10 px-2.5 py-2 text-xs">
+          <p className="flex items-start gap-2 font-medium">
+            <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-warning" />
+            Nội dung này còn lỗi:
+          </p>
+          <ul className="mt-1.5 space-y-0.5 pl-5">
+            {check.errors.map((line) => (
+              <li key={line}>· {line}</li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-muted-foreground">
+            Bạn vẫn đưa vào form được để khỏi mất công soạn — nhờ Lecter sửa tiếp, hoặc tự sửa trong form.
+          </p>
+        </div>
+      )}
+      {check.warnings.length > 0 && (
+        <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
+          {check.warnings.map((line) => (
+            <li key={line}>· {line}</li>
+          ))}
+        </ul>
+      )}
+      {runs && <p className="mt-2 text-xs text-muted-foreground">Chạy thử: {runs}</p>}
+    </>
   );
 }
 
@@ -199,6 +208,7 @@ export function LecterApplyTool() {
         title: z.string().max(200).optional(),
         summary: z.string().max(500).optional(),
         difficulty: z.enum(["easy", "medium", "hard"]).optional(),
+        xpReward: z.number().int().min(0).max(10_000).optional().describe("XP thưởng khi giải được, 0–10000."),
         estimatedMinutes: z.number().int().optional(),
         timeLimitMs: z.number().int().optional(),
         memoryLimitKb: z.number().int().optional(),
@@ -207,7 +217,7 @@ export function LecterApplyTool() {
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress")
-          return <p className="my-2 text-sm text-text-muted">Đang soạn đề xuất…</p>;
+          return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề xuất…</p>;
 
         const patch = args as LecterDraftPatch;
         const fields = changedFields(patch);
@@ -222,23 +232,18 @@ export function LecterApplyTool() {
               return "";
             }
           })();
-          return (
-            <div className="my-2 flex items-center gap-2 rounded-lg border border-border-soft bg-surface px-3 py-2 text-xs text-text-muted">
-              {outcome === "applied" ? (
-                <Check aria-hidden="true" className="size-3.5 text-text-muted" />
-              ) : (
-                <X aria-hidden="true" className="size-3.5" />
-              )}
-              {outcome === "applied"
-                ? `Đã đưa vào biểu mẫu: ${fields.join(", ") || "nội dung bài"}`
-                : "Người soạn đã bỏ qua đề xuất này"}
-            </div>
-          );
+          if (outcome !== "applied")
+            return (
+              <p className="my-2 flex items-center gap-2 text-sm text-muted-foreground">
+                <X aria-hidden="true" className="size-4" />
+                Đã bỏ qua đề xuất này
+              </p>
+            );
+          return <AppliedCard patch={patch} />;
         }
 
         return (
           <ApplyCard
-            fields={fields}
             patch={patch}
             onApplied={() =>
               void respond?.(JSON.stringify({ outcome: "applied", fields, note: APPLIED_NOTE }))
@@ -264,13 +269,33 @@ export function LecterApplyTool() {
   return null;
 }
 
+/** Cùng hình với `ContentCreatedCard` bên giảng viên, trừ nút "Mở Studio": form đang mở ngay sau drawer. */
+function AppliedCard({ patch }: { patch: LecterDraftPatch }) {
+  const lines = patchLines(patch);
+  return (
+    <section className="my-2 rounded-lg border border-border bg-card p-3.5">
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Check aria-hidden="true" className="size-3.5 text-success" />
+        Đã đưa vào biểu mẫu
+      </p>
+      <h3 className="break-words text-sm font-semibold text-foreground">{patch.title || "Bài tập đang soạn"}</h3>
+      {lines.length > 0 && (
+        <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+          {lines.map((line) => (
+            <li key={line}>· {line}</li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-xs text-muted-foreground">Chưa lưu — bấm “Lưu bài tập” ở studio khi bạn thấy ổn.</p>
+    </section>
+  );
+}
+
 function ApplyCard({
-  fields,
   patch,
   onApplied,
   onReject,
 }: {
-  fields: string[];
   patch: LecterDraftPatch;
   onApplied: () => void;
   onReject: () => void;
@@ -279,6 +304,7 @@ function ApplyCard({
   // nhiều lần người soạn sửa form, và một `draft` cũ sẽ báo sai chỗ nào sắp bị ghi đè.
   const { draft, applyPatch, editingSaved } = useLecterContext();
   const entries = patchEntries(draft, patch);
+  const lines = patchLines(patch);
   const clashes = entries.filter((entry) => entry.current !== undefined).map((entry) => entry.label);
   const { check, error, running } = useContentCheck(
     patch.content as Record<string, unknown> | undefined,
@@ -286,37 +312,51 @@ function ApplyCard({
   );
 
   return (
-    <div className="my-2 rounded-lg border border-border bg-surface p-3">
-      <p className="text-sm font-semibold text-navy">Đưa vào biểu mẫu soạn bài</p>
-      <p className="mt-1 text-xs text-text-muted">
-        Thay đổi {entries.length} phần: {fields.join(", ") || "không có gì"}
-      </p>
-      {editingSaved && (
-        <p className="mt-1 text-xs text-text-muted">
-          Bài này đã đăng trong nhóm — thay đổi chỉ có hiệu lực sau khi bạn bấm Lưu.
-        </p>
-      )}
+    <section className="my-2 rounded-lg border border-border bg-card p-3.5">
+      <p className="text-xs text-muted-foreground">Đề xuất cho biểu mẫu soạn bài</p>
+      <h3 className="break-words text-sm font-semibold text-foreground">
+        {patch.title || draft.title || "Bài tập đang soạn"}
+      </h3>
 
-      {entries.length > 0 && (
-        <div className="mt-2 rounded-md border border-border-soft px-2.5 py-1">
-          {entries.map((entry) => (
-            <EntryDisclosure entry={entry} key={entry.key} />
-          ))}
-        </div>
-      )}
-
-      <div className="mt-2 border-t border-border-soft pt-2">
-        <CheckLine check={check} error={error} running={running} />
-      </div>
+      <CheckNotes check={check} error={error} />
 
       {clashes.length > 0 && (
-        <p className="mt-2 flex items-start gap-1.5 text-xs text-danger">
-          <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+        <p className="mt-2 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-2.5 py-2 text-xs">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-warning" />
           Ghi đè nội dung bạn đang có ở: {clashes.join(", ")}
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      {editingSaved && (
+        <p className="mt-2 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-2.5 py-2 text-xs">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-warning" />
+          Bài này đã đăng trong nhóm. Thay đổi chỉ có hiệu lực sau khi bạn bấm Lưu, và cả nhóm thấy ngay.
+        </p>
+      )}
+
+      {lines.length > 0 && (
+        <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+          {lines.map((line) => (
+            <li key={line}>· {line}</li>
+          ))}
+        </ul>
+      )}
+
+      {entries.length > 0 && (
+        <details className="mt-2 rounded-md border border-border px-2.5 py-1">
+          <summary className="cursor-pointer py-1 text-xs text-muted-foreground">
+            Xem nội dung đề xuất ({entries.length} phần)
+          </summary>
+          {entries.map((entry) => (
+            <EntryDisclosure entry={entry} key={entry.key} />
+          ))}
+        </details>
+      )}
+
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        <Button size="sm" variant="outline" onClick={onReject}>
+          Bỏ qua
+        </Button>
         <Button
           size="sm"
           disabled={running}
@@ -325,15 +365,10 @@ function ApplyCard({
             onApplied();
           }}
         >
-          Đưa vào form
-        </Button>
-        <Button size="sm" variant="outline" onClick={onReject}>
-          Bỏ qua
+          {running && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
+          {running ? "Đang kiểm…" : "Đưa vào form"}
         </Button>
       </div>
-      <p className="mt-2 text-2xs text-text-faint">
-        Lecter không lưu bài. Bấm “Lưu bài tập” ở studio khi bạn thấy ổn.
-      </p>
-    </div>
+    </section>
   );
 }

@@ -48,7 +48,8 @@ export function applyPatch(draft: ExerciseDraft, rawPatch: LecterDraftPatch): Ex
     summary: patch.summary ?? draft.summary,
     difficulty: patch.difficulty ?? draft.difficulty,
     tagIds: patch.tagIds ?? draft.tagIds,
-    // Form giữ ba số này dạng chuỗi (chúng là giá trị của <input>), còn Lecter gửi số.
+    // Form giữ các số này dạng chuỗi (chúng là giá trị của <input>), còn Lecter gửi số.
+    xpReward: patch.xpReward === undefined ? draft.xpReward : String(patch.xpReward),
     estimatedMinutes:
       patch.estimatedMinutes === undefined
         ? draft.estimatedMinutes
@@ -65,6 +66,7 @@ const LABELS: Record<string, string> = {
   title: "Tiêu đề",
   summary: "Tóm tắt",
   difficulty: "Độ khó",
+  xpReward: "XP thưởng",
   estimatedMinutes: "Thời lượng ước tính",
   timeLimitMs: "Giới hạn thời gian",
   memoryLimitKb: "Giới hạn bộ nhớ",
@@ -164,6 +166,7 @@ export function patchEntries(draft: ExerciseDraft, rawPatch: LecterDraftPatch): 
     title: draft.title,
     summary: draft.summary,
     difficulty: draft.difficulty,
+    xpReward: draft.xpReward,
     estimatedMinutes: draft.estimatedMinutes,
     timeLimitMs: draft.timeLimitMs,
     memoryLimitKb: draft.memoryLimitKb,
@@ -253,6 +256,7 @@ export function draftSummary(draft: ExerciseDraft): string {
     title: draft.title,
     summary: draft.summary,
     difficulty: draft.difficulty,
+    xpReward: draft.xpReward,
     estimatedMinutes: draft.estimatedMinutes,
     timeLimitMs: draft.timeLimitMs,
     memoryLimitKb: draft.memoryLimitKb,
@@ -273,4 +277,45 @@ export function draftSummary(draft: ExerciseDraft): string {
   return text.length > SUMMARY_MAX
     ? `${text.slice(0, SUMMARY_MAX)}\n\n… (cắt bớt vì quá dài)`
     : text;
+}
+
+const DIFFICULTY_LABELS: Record<string, string> = { easy: "Dễ", medium: "Trung bình", hard: "Khó" };
+
+/**
+ * Tóm tắt một đề xuất thành các dòng ngắn — cùng cách nói với thẻ đề xuất của Lecter bên giảng
+ * viên ("Đề bài: viết lại", "Thêm/sửa 3 test case (1 công khai)"). Chỉ đọc patch, không cần
+ * bản nháp, nên vẽ lại được cả khi mở hội thoại cũ.
+ */
+export function patchLines(rawPatch: LecterDraftPatch): string[] {
+  const patch = cleanPatch(rawPatch);
+  const content = (patch.content ?? {}) as Partial<ExerciseDraft["content"]>;
+  const lines: string[] = [];
+  if (patch.title !== undefined) lines.push(`Tiêu đề: ${patch.title}`);
+  if (patch.summary !== undefined) lines.push("Tóm tắt: viết lại");
+  if (patch.difficulty !== undefined)
+    lines.push(`Độ khó: ${DIFFICULTY_LABELS[patch.difficulty] ?? patch.difficulty}`);
+  if (patch.xpReward !== undefined) lines.push(`XP thưởng: ${patch.xpReward}`);
+  if (patch.estimatedMinutes !== undefined) lines.push(`Thời lượng ước tính: ${patch.estimatedMinutes} phút`);
+  if (patch.timeLimitMs !== undefined) lines.push(`Giới hạn thời gian: ${patch.timeLimitMs} ms`);
+  if (patch.memoryLimitKb !== undefined)
+    lines.push(`Giới hạn bộ nhớ: ${Math.round(patch.memoryLimitKb / 1024)} MB`);
+  if (patch.tagIds !== undefined) lines.push(`Chủ đề: ${patch.tagIds.length} chủ đề`);
+  if (content.statement !== undefined) lines.push("Đề bài: viết lại");
+  if (content.ioMode !== undefined)
+    lines.push(`Chế độ: ${content.ioMode === "function" ? "function" : "stdin/stdout"}`);
+  if (content.signature !== undefined) lines.push("Chữ ký hàm: cập nhật");
+  if (content.constraints !== undefined) lines.push(`Ràng buộc: ${content.constraints.length} dòng`);
+  if (content.hints !== undefined) lines.push(`Gợi ý: ${content.hints.length}`);
+  if (content.examples !== undefined) lines.push(`Ví dụ: ${content.examples.length}`);
+  if (content.testCases !== undefined) {
+    const cases = content.testCases;
+    const open = cases.filter((item) => item.visibility === "public").length;
+    lines.push(`Thêm/sửa ${cases.length} test case (${open} công khai)`);
+  }
+  if (content.languages !== undefined)
+    lines.push(
+      `Thêm/cập nhật ngôn ngữ: ${content.languages.map((item) => item.id).join(", ")} (ngôn ngữ đang có được giữ)`,
+    );
+  if (content.evaluation !== undefined) lines.push("Cách chấm: cập nhật");
+  return lines;
 }

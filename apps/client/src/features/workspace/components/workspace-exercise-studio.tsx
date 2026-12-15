@@ -60,6 +60,7 @@ const PATCH_TARGETS: Record<string, string> = {
   slug: "slug",
   summary: "summary",
   difficulty: "difficulty",
+  xpReward: "xpReward",
   estimatedMinutes: "estimatedMinutes",
   timeLimitMs: "timeLimitMs",
   memoryLimitKb: "memoryLimitKb",
@@ -143,6 +144,8 @@ export function WorkspaceExerciseStudio({
   const [statement, setStatement] = useState("");
   const [exerciseSlug, setExerciseSlug] = useState("");
   const [estimatedMinutes, setEstimatedMinutes] = useState("30");
+  // Cùng mặc định với workspace-service (`xpReward ?? 100`).
+  const [xpReward, setXpReward] = useState("100");
   const [timeLimitMs, setTimeLimitMs] = useState("1000");
   const [memoryLimitKb, setMemoryLimitKb] = useState("262144");
   const [studioContent, setStudioContent] = useState<ExerciseContent>(EMPTY_CONTENT);
@@ -195,6 +198,7 @@ export function WorkspaceExerciseStudio({
           setStatement(String(content.statement ?? ""));
           setExerciseSlug(nextExercise.slug);
           setEstimatedMinutes(String(nextExercise.estimatedMinutes ?? 30));
+          setXpReward(String(nextExercise.xp ?? 100));
           setTimeLimitMs(String(nextExercise.timeLimitMs ?? 1000));
           setMemoryLimitKb(String(nextExercise.memoryLimitKb ?? 262144));
           setStudioContent(content as ExerciseContent);
@@ -236,6 +240,7 @@ export function WorkspaceExerciseStudio({
     summary,
     difficulty,
     tagIds,
+    xpReward,
     estimatedMinutes,
     timeLimitMs,
     memoryLimitKb,
@@ -248,6 +253,7 @@ export function WorkspaceExerciseStudio({
     setDifficulty(next.difficulty as "easy" | "medium" | "hard");
     setTagIds(next.tagIds ?? []);
     setEstimatedMinutes(next.estimatedMinutes);
+    if (next.xpReward !== undefined) setXpReward(next.xpReward);
     setTimeLimitMs(next.timeLimitMs);
     setMemoryLimitKb(next.memoryLimitKb);
     setStatement(next.content.statement ?? "");
@@ -335,6 +341,7 @@ export function WorkspaceExerciseStudio({
       const metadata = {
         tagIds,
         slug: draft.slug.trim(),
+        xpReward: Number(xpReward),
         estimatedMinutes: Number(estimatedMinutes) || null,
         timeLimitMs: Number(timeLimitMs) || 1000,
         memoryLimitKb: Number(memoryLimitKb) || 262144,

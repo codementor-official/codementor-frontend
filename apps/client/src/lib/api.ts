@@ -845,6 +845,7 @@ export const api = {
         memoryLimitKb?: number;
         summary?: string | null;
         difficulty?: "easy" | "medium" | "hard";
+        xpReward?: number;
         publicationStatus?: "published" | "hidden";
         reason?: string;
         content?: Record<string, unknown>;

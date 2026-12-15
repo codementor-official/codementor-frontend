@@ -8,7 +8,7 @@
  */
 import assert from "node:assert/strict";
 import type { ExerciseDraft } from "@codementor/solve";
-import { applyPatch, changedFields, draftSummary, overwrites, patchEntries } from "./patch";
+import { applyPatch, changedFields, draftSummary, overwrites, patchEntries, patchLines } from "./patch";
 
 const draft: ExerciseDraft = {
   slug: "two-sum",
@@ -125,5 +125,35 @@ const blank: ExerciseDraft = {
   content: {} as ExerciseDraft["content"],
 };
 assert.match(draftSummary(blank), /TRỐNG/, "form trống phải nói thẳng là trống");
+
+// XP: Lecter gửi số, form giữ chuỗi; không gửi thì giữ nguyên.
+assert.equal(applyPatch({ ...draft, xpReward: "100" }, { xpReward: 250 }).xpReward, "250");
+assert.equal(applyPatch({ ...draft, xpReward: "100" }, { title: "Mới" }).xpReward, "100");
+assert.ok(patchEntries({ ...draft, xpReward: "100" }, { xpReward: 250 }).some((entry) => entry.label === "XP thưởng"));
+
+// Tóm tắt kiểu thẻ đề xuất của giảng viên.
+assert.deepEqual(
+  patchLines({
+    xpReward: 250,
+    difficulty: "hard",
+    content: {
+      statement: "Đề mới",
+      testCases: [
+        { order: 1, input: "1", expected: "1", visibility: "public" },
+        { order: 2, input: "2", expected: "2", visibility: "hidden" },
+      ],
+      languages: [{ id: "go", label: "Go" }],
+    } as never,
+  }),
+  [
+    "Độ khó: Khó",
+    "XP thưởng: 250",
+    "Đề bài: viết lại",
+    "Thêm/sửa 2 test case (1 công khai)",
+    "Thêm/cập nhật ngôn ngữ: go (ngôn ngữ đang có được giữ)",
+  ],
+);
+// Chuỗi rỗng từ model = không gửi: không thành dòng nào.
+assert.deepEqual(patchLines({ title: "", content: { statement: "" } as never }), []);
 
 console.log("patch.test.ts OK");
