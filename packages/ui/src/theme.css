@@ -221,3 +221,56 @@
     animation: overlay-out 180ms linear forwards;
   }
 }
+
+/* AI đang làm việc (AiStatus): glyph xoay chậm + nhãn có vệt sáng chạy qua, kiểu Claude.
+ * Chỉ chạy khi có lượt thật đang chạy; tắt hẳn với prefers-reduced-motion. */
+@keyframes ai-spark {
+  0% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: rotate(180deg) scale(0.82);
+    opacity: 0.55;
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes ai-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@utility animate-ai-spark {
+  animation: ai-spark 2.4s ease-in-out infinite;
+}
+@utility ai-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-muted-foreground) 0%,
+    var(--color-muted-foreground) 40%,
+    var(--color-foreground) 50%,
+    var(--color-muted-foreground) 60%,
+    var(--color-muted-foreground) 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: ai-shimmer 2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-ai-spark {
+    animation: none;
+  }
+  .ai-shimmer {
+    animation: none;
+    background-image: none;
+    color: var(--color-muted-foreground);
+  }
+}

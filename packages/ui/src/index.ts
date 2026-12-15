@@ -118,3 +118,23 @@ export type { LearningReportData } from "./learning-report";
 export { buildLearningReportWorkbook, downloadLearningReportXlsx } from "./learning-report-xlsx";
 export { buildIssuedCertificatesWorkbook, downloadIssuedCertificatesXlsx } from "./certificate/certificates-xlsx";
 export type { IssuedCertificateRow, IssuedCertificatesExport } from "./certificate/certificates-xlsx";
+export {
+  AiComposer,
+  AiSpark,
+  AiStatus,
+  AttachmentChip,
+  composerIconButtonClass,
+  ToolStep,
+  UserMessage,
+} from "./ai-chat/ai-chat";
+export type { AttachmentState } from "./ai-chat/ai-chat";
+export {
+  ATTACHMENT_LABELS,
+  parseAttachments,
+  serializeAttachments,
+} from "./ai-chat/attachments";
+export type { AttachmentKind, MessageAttachment } from "./ai-chat/attachments";
+export { statusFromMessages, toolPhase } from "./ai-chat/status";
+export type { PhaseMessage } from "./ai-chat/status";
+export { DocumentPreviewModal, previewKind } from "./ai-chat/document-preview";
+export type { DocumentPreviewSource, PreviewKind } from "./ai-chat/document-preview";

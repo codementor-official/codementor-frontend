@@ -27,6 +27,7 @@ import { LecterCourseHumanInTheLoop } from "./hitl-course";
 import { LecterRoadmapHumanInTheLoop } from "./hitl-roadmap";
 import { LecterCertificateHumanInTheLoop } from "./hitl-certificate";
 import { LecterComposer } from "./lecter-composer";
+import { LecterStatus, LecterUserMessage } from "./messages";
 import { ToolRenderers } from "./tool-renderers";
 
 /** Cùng tên với `LangGraphAgent(name="lecter")` ở ai-service và khoá agent trong route runtime. */
@@ -44,6 +45,11 @@ function Markdown({ content }: { content: string }) {
 // Fragment rỗng, không phải `null`: kiểu slot của CopilotKit đòi trả về Element.
 function NoCursor() {
   return <></>;
+}
+
+/** Slot là component TYPE: khai ở cấp module để danh tính ổn định giữa các lần render. */
+function Cursor() {
+  return <LecterStatus agentId={LECTER_AGENT_ID} />;
 }
 
 function WelcomeContent() {
@@ -111,16 +117,13 @@ function ChatPanel({ threadId, onRunEnd }: { threadId: string; onRunEnd: () => v
              (`providedThreadId ?? randomUUID()`) rồi GHI ĐÈ `agent.threadId`, nên server lưu
              dưới một id khác với id mà rail đang hiển thị — mỗi lần mount là một phiên mới. */
           threadId={threadId}
-          labels={{
-            chatInputPlaceholder: "Nhờ Lecter soạn bài code…",
-            chatDisclaimerText: "Lecter có thể sai. Mọi thay đổi đều cần bạn xác nhận.",
-          }}
           messageView={{
             assistantMessage: { markdownRenderer: Markdown },
+            userMessage: LecterUserMessage,
             /* `connectAgent` (nạp lịch sử khi mở hội thoại) cũng bật `isRunning`, và CopilotKit vẽ
                chấm "đang chạy" theo đúng cờ đó — nên lúc chờ nạp, chấm đen nằm trơ ở góc trên khung
                chat trống. Lượt thật luôn có tin của người dùng trước, nên ẩn khi trống là đủ. */
-            cursor: empty ? NoCursor : undefined,
+            cursor: empty ? NoCursor : Cursor,
           }}
           /* Slot, không phải prop: `inputValue`/`onInputChange`/`onSubmitMessage` truyền
              thẳng cho <CopilotChat> đều bị chính nó ghi đè. Xem `lecter-composer.tsx`. */

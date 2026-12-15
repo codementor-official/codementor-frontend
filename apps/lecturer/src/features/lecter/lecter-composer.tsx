@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
-import { BookOpenIcon as BookOpen, CodeIcon as Code2, FileTextIcon as FileText, CircleNotchIcon as Loader2, PlusIcon as Plus, PathIcon as Route, UploadSimpleIcon as Upload, XIcon as X } from "@phosphor-icons/react/ssr";
+import { BookOpenIcon as BookOpen, CodeIcon as Code2, FileTextIcon as FileText, PlusIcon as Plus, PathIcon as Route, UploadSimpleIcon as Upload } from "@phosphor-icons/react/ssr";
 import { CopilotChatInput } from "@copilotkit/react-core/v2";
-import { useToast } from "@codementor/ui";
+import { AiComposer, AttachmentChip, composerIconButtonClass, useToast } from "@codementor/ui";
 import { DocumentUploadModal } from "@/features/documents/upload-modal";
 import { uploadDocument, waitForReady } from "@/features/documents/upload";
 import { AttachPicker } from "./attach-picker";
@@ -15,9 +15,12 @@ import {
   type AttachKind,
   type AttachedItem,
 } from "./use-attached-content";
+import { useContentPreview } from "./use-content-preview";
 
 /**
- * Ô nhập của Lecter: `CopilotChatInput` gốc, thêm menu đính kèm và hàng chip.
+ * Ô nhập của Lecter: slot `input` của CopilotChat, vẽ bằng `AiComposer` chung của bốn trợ lý.
+ * Khung ngoài chép đúng phần định vị của `CopilotChatInput` gốc (`containerRef` để khung chat
+ * đo chiều cao ô nhập, `positioning="absolute"` để ghim đáy, chỗ chừa cho banner giấy phép).
  *
  * Vì sao phải là một slot chứ không phải prop trên `<CopilotChat>`: `CopilotChat` đặt
  * `inputValue`, `onInputChange` và `onSubmitMessage` SAU khi trải `...restProps`, nên ba prop đó
@@ -90,14 +93,14 @@ function AttachMenu({
         aria-expanded={rect !== null}
         aria-haspopup="menu"
         aria-label="Đính kèm nội dung"
-        className="pointer-events-auto ml-1 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className={composerIconButtonClass}
         onClick={() =>
           setRect((open) => (open ? null : (buttonRef.current?.getBoundingClientRect() ?? null)))
         }
         ref={buttonRef}
         type="button"
       >
-        <Plus aria-hidden="true" className="size-5" />
+        <Plus aria-hidden="true" className="size-[18px]" />
       </button>
 
       {rect &&
@@ -145,51 +148,6 @@ function AttachMenu({
           document.body,
         )}
     </>
-  );
-}
-
-function ChipBar({ items, onRemove }: { items: AttachedItem[]; onRemove: (id: string) => void }) {
-  if (items.length === 0) return null;
-  return (
-    // `pointer-events-auto`: khung chứa ô nhập của CopilotChatView là `pointer-events-none`,
-    // mỗi phần tử con phải tự bật lại thì nút × mới bấm được.
-    <div className="pointer-events-auto mx-auto flex w-full max-w-3xl flex-wrap gap-1.5 px-4 pb-1.5">
-      {items.map((item) => {
-        const Icon = ICONS[item.kind];
-        return (
-          <span
-            className="flex max-w-full items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs"
-            key={item.id}
-          >
-            {item.state === "uploading" || item.state === "indexing" ? (
-              <Loader2 aria-hidden="true" className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
-            ) : (
-              <Icon
-                aria-hidden="true"
-                className={`size-3.5 shrink-0 ${item.state === "failed" ? "text-destructive" : "text-muted-foreground"}`}
-              />
-            )}
-            <span className={`truncate ${item.state === "failed" ? "text-destructive" : ""}`}>
-              {item.title}
-            </span>
-            {item.state === "uploading" && (
-              <span className="shrink-0 text-muted-foreground">đang tải…</span>
-            )}
-            {item.state === "indexing" && (
-              <span className="shrink-0 text-muted-foreground">đang xử lý…</span>
-            )}
-            <button
-              aria-label={`Bỏ đính kèm ${item.title}`}
-              className="shrink-0 rounded text-muted-foreground hover:text-foreground"
-              onClick={() => onRemove(item.id)}
-              type="button"
-            >
-              <X aria-hidden="true" className="size-3.5" />
-            </button>
-          </span>
-        );
-      })}
-    </div>
   );
 }
 
@@ -243,36 +201,61 @@ function Composer(props: ComponentProps<typeof CopilotChatInput>) {
     }
   };
 
-  // Danh tính PHẢI ổn định: slot là một component type, nên một arrow dựng inline sẽ là type mới
-  // ở mỗi render và React tháo rồi dựng lại cả nút — bảng chọn đang mở sẽ tự đóng ngay khi người
-  // soạn gõ thêm một ký tự. Cả hai setState đều ổn định nên deps rỗng là đủ.
-  const addMenuButton = useCallback(
-    () => <AttachMenu onPick={setPicker} onUpload={() => setUploading(true)} />,
-    [],
-  ) as unknown as typeof CopilotChatInput.AddMenuButton;
-
-  // Tệp chưa xử lý xong thì Lecter đọc ra rỗng rồi nói sai với giảng viên. Khoá nút Gửi bằng
-  // cách bỏ hẳn `onSubmitMessage`: `canSend` của CopilotChatInput chỉ kiểm `!!onSubmitMessage`.
+  // Tệp chưa xử lý xong thì Lecter đọc ra rỗng rồi nói sai với giảng viên: khoá nút Gửi.
   const waiting = items.some((item) => item.state === "uploading" || item.state === "indexing");
-  const { onSubmitMessage } = props;
-  // Giữ nguyên `undefined` khi agent chưa sẵn sàng. Luôn trả về một hàm sẽ làm nút Gửi sáng lên
-  // trước lúc gửi được.
-  const submit =
-    onSubmitMessage && !waiting
-      ? (value: string) => {
-          onSubmitMessage(value + serialize());
-          clear();
-        }
-      : undefined;
+  const { onSubmitMessage, onStop, isRunning, positioning, containerRef, keyboardHeight, value, onChange } = props;
+  const [local, setLocal] = useState("");
+  const text = value ?? local;
+  const setText = onChange ?? setLocal;
+  const preview = useContentPreview();
+
+  const submit = () => {
+    // Giữ nguyên `undefined` khi agent chưa sẵn sàng: nút Gửi tắt tới lúc gửi được.
+    if (!onSubmitMessage || waiting || !text.trim()) return;
+    onSubmitMessage(text.trim() + serialize());
+    setText("");
+    clear();
+  };
 
   return (
-    <>
-      <ChipBar items={items} onRemove={remove} />
-      <CopilotChatInput
-        {...props}
-        addMenuButton={addMenuButton}
-        onSubmitMessage={submit}
-      />
+    <div
+      data-copilotkit
+      ref={containerRef}
+      className={`pointer-events-none relative z-20 ${positioning === "absolute" ? "absolute inset-x-0 bottom-0" : ""}`}
+      style={{
+        transform: keyboardHeight ? `translateY(-${keyboardHeight}px)` : undefined,
+        paddingBottom: "var(--copilotkit-license-banner-offset, 0px)",
+      }}
+    >
+      <div className="pointer-events-auto mx-auto w-full max-w-3xl bg-background px-4 pb-3 pt-1">
+        <AiComposer
+          value={text}
+          onChange={setText}
+          onSubmit={submit}
+          onStop={onStop}
+          running={isRunning}
+          canSend={Boolean(onSubmitMessage) && !waiting && Boolean(text.trim())}
+          placeholder="Nhờ Lecter soạn bài code…"
+          textareaProps={{ "aria-label": "Tin nhắn cho Lecter" }}
+          chips={
+            items.length
+              ? items.map((item) => (
+                  <AttachmentChip
+                    key={item.id}
+                    kind={item.kind}
+                    title={item.title}
+                    state={item.state}
+                    onOpen={item.state === "failed" || item.state === "uploading" ? undefined : () => preview.open(item)}
+                    onRemove={() => remove(item.id)}
+                  />
+                ))
+              : undefined
+          }
+          leading={<AttachMenu onPick={setPicker} onUpload={() => setUploading(true)} />}
+          footnote="Lecter có thể sai. Mọi thay đổi đều cần bạn xác nhận."
+        />
+      </div>
+      {preview.modal}
       <AttachPicker
         attachedIds={items.map((item) => item.id)}
         kind={picker}
@@ -286,7 +269,7 @@ function Composer(props: ComponentProps<typeof CopilotChatInput>) {
         onUpload={(files) => void upload(files)}
         open={uploading}
       />
-    </>
+    </div>
   );
 }
 

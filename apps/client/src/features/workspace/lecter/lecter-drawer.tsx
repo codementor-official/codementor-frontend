@@ -16,12 +16,18 @@ import { messageOf } from "../exercise-authoring";
 import { LecterApplyTool } from "./apply-tool";
 import { LecterComposer } from "./composer";
 import { LecterProvider } from "./context";
+import { LecterStatus, LecterUserMessage } from "./messages";
 import { LecterReadDraftTool } from "./read-draft-tool";
 import { LecterToolRenderers } from "./tool-renderers";
 import type { LecterDraftPatch, LecterSessionSummary } from "./types";
 
 /** Cùng tên với `Capability.agent_id` ở ai-service và với `AGENT_ID` của route runtime. */
 const AGENT_ID = "lecter_workspace";
+
+/** Slot là component TYPE: khai ở cấp module để danh tính ổn định giữa các lần render. */
+function Cursor() {
+  return <LecterStatus agentId={AGENT_ID} />;
+}
 
 function Welcome() {
   return (
@@ -150,11 +156,11 @@ function ChatPanel({ threadId, onRunEnd }: { threadId: string; onRunEnd: () => v
         /* Bỏ prop này là hội thoại bị tách: CopilotKit tự sinh một threadId ngẫu nhiên rồi GHI
            ĐÈ `agent.threadId`, nên server lưu dưới một id khác với id đang hiển thị. */
         threadId={threadId}
-        labels={{
-          chatInputPlaceholder: "Nhờ Lecter soạn bài từ tài liệu đã duyệt…",
-          chatDisclaimerText: "Lecter không lưu bài. Bạn tự bấm Lưu ở studio.",
+        messageView={{
+          assistantMessage: { markdownRenderer: AgentMarkdown },
+          userMessage: LecterUserMessage,
+          cursor: Cursor,
         }}
-        messageView={{ assistantMessage: { markdownRenderer: AgentMarkdown } }}
         /* Slot, không phải prop: `inputValue`/`onInputChange`/`onSubmitMessage` truyền thẳng cho
            <CopilotChat> đều bị chính nó ghi đè. Xem `composer.tsx`. */
         input={LecterComposer}

@@ -1,18 +1,15 @@
 "use client";
 
-import type { ReactNode } from "react";
 import {
-  CheckIcon as Check,
   FileTextIcon as FileText,
   ListChecksIcon as ListChecks,
-  CircleNotchIcon as Loader2,
   PlayIcon as Play,
   MagnifyingGlassIcon as Search,
   TagIcon as Tags,
-  WarningIcon as TriangleAlert,
   FileCodeIcon as FileCode
 } from "@phosphor-icons/react/ssr";
 import { useRenderTool } from "@copilotkit/react-core/v2";
+import { ToolStep as ToolRow } from "@codementor/ui";
 import { z } from "zod";
 
 /**
@@ -22,47 +19,6 @@ import { z } from "zod";
  * ba mươi giây rồi đột nhiên trả lời, và không có cách nào biết nó vừa chạy thử lời giải hay
  * vừa bỏ cuộc. Đây là nửa còn lại của "thấy agent đang làm gì".
  */
-function ToolRow({
-  icon,
-  label,
-  status,
-  detail,
-  failed,
-}: {
-  icon: ReactNode;
-  label: string;
-  status: "inProgress" | "executing" | "complete";
-  detail?: string;
-  failed?: boolean;
-}) {
-  const done = status === "complete";
-  return (
-    <div className="my-1.5 flex items-start gap-2.5 rounded-md border border-border-soft bg-surface px-3 py-2 text-sm">
-      <span className="mt-0.5 shrink-0 text-text-muted">
-        {done ? (
-          failed ? (
-            <TriangleAlert aria-hidden="true" className="size-4 text-danger" />
-          ) : (
-            <Check aria-hidden="true" className="size-4 text-text-muted" />
-          )
-        ) : (
-          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-        )}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 font-medium text-navy">
-          {icon}
-          {label}
-        </span>
-        {detail && (
-          <span className="mt-0.5 block whitespace-pre-wrap break-words text-xs text-text-muted">
-            {detail}
-          </span>
-        )}
-      </span>
-    </div>
-  );
-}
 
 /** Dòng đầu của kết quả đủ để biết pass hay fail; phần còn lại là chi tiết cho model. */
 function firstLine(result: string | undefined, max = 160): string | undefined {

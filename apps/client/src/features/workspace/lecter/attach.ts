@@ -45,19 +45,3 @@ export async function prepareDocument(
     state = current?.state ?? state;
   }
 }
-
-/**
- * Phần ghép vào cuối tin nhắn. Id là thứ duy nhất Lecter thật sự cần; tên đứng cạnh để người
- * soạn đọc lại lịch sử còn hiểu mình đã gửi gì.
- *
- * Tệp hỏng bị loại: id của nó vẫn tồn tại nhưng Lecter đọc ra rỗng, và nó sẽ báo "đang xử lý"
- * cho một tệp người soạn đang nhìn thấy là hỏng.
- */
-export function serializeAttachments(items: LecterAttachment[]): string {
-  const usable = items.filter((item) => item.state === "ready");
-  if (usable.length === 0) return "";
-  return (
-    "\n\n" +
-    usable.map((item) => `[Đính kèm] Tài liệu "${item.title}" · id ${item.id}`).join("\n")
-  );
-}

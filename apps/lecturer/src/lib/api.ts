@@ -283,8 +283,11 @@ export const api = {
     list: async () =>
       (await unwrap<{ items: AiDocument[] }>("/ai/documents", { cache: "no-store" })).items,
     get: (id: string) => unwrap<AiDocument>(`/ai/documents/${id}`, { cache: "no-store" }),
-    downloadUrl: (id: string) =>
-      unwrap<{ url: string; expiresInSeconds: number }>(`/ai/documents/${id}/download`),
+    /** `preview`: URL mở inline cho khung xem trước thay vì tải về. */
+    downloadUrl: (id: string, preview = false) =>
+      unwrap<{ url: string; expiresInSeconds: number }>(
+        `/ai/documents/${id}/download${preview ? "?preview=1" : ""}`,
+      ),
     reindex: (id: string) =>
       unwrap<AiDocument>(`/ai/documents/${id}/reindex`, { method: "POST" }),
     remove: (id: string) => unwrap<void>(`/ai/documents/${id}`, { method: "DELETE" }),

@@ -1,67 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
-import { FileTextIcon as FileText, CircleNotchIcon as Loader2, XIcon as X } from "@phosphor-icons/react/ssr";
 import { CopilotChatInput } from "@copilotkit/react-core/v2";
-import { useToast } from "@codementor/ui";
-import { MAX_ATTACHMENTS, prepareDocument, serializeAttachments } from "./attach";
+import { AiComposer, AttachmentChip, serializeAttachments, useToast } from "@codementor/ui";
+import { useWorkspaceDocumentPreview } from "@/features/agent-chat/document-preview";
+import { MAX_ATTACHMENTS, prepareDocument } from "./attach";
 import { useLecterContext } from "./context";
 import { LecterDocumentMenu } from "./document-menu";
 import type { LecterAttachment } from "./types";
 
 /**
- * Ô nhập của Lecter: `CopilotChatInput` gốc, thêm menu tài liệu và hàng chip.
+ * Ô nhập của Lecter: slot `input` của CopilotChat, vẽ bằng `AiComposer` chung của bốn trợ lý.
  *
  * Vì sao phải là một slot chứ không phải prop trên `<CopilotChat>`: `CopilotChat` đặt
  * `inputValue`, `onInputChange` và `onSubmitMessage` SAU khi trải `...restProps`, nên ba prop đó
  * truyền từ ngoài vào bị ghi đè im lặng. Slot `input` là chỗ duy nhất nhận được hàm gửi thật để
  * bọc lại — và ở đây "bọc lại" nghĩa là ghép danh sách tài liệu đính kèm vào cuối tin nhắn.
+ *
+ * Không dùng `CopilotChatInput` gốc nữa (viên thuốc bo 28px, nút của nó): khung ngoài dưới đây
+ * chép đúng phần định vị của nó — `containerRef` để CopilotChatView đo chiều cao ô nhập mà chừa
+ * chỗ cho tin cuối, `positioning="absolute"` để ghim đáy, và khoảng chừa cho banner giấy phép.
  */
-function ChipBar({
-  items,
-  onRemove,
-}: {
-  items: LecterAttachment[];
-  onRemove: (id: string) => void;
-}) {
-  if (items.length === 0) return null;
-  return (
-    // `pointer-events-auto`: khung chứa ô nhập của CopilotChatView là `pointer-events-none`,
-    // mỗi phần tử con phải tự bật lại thì nút × mới bấm được.
-    <div className="pointer-events-auto mx-auto flex w-full max-w-3xl flex-wrap gap-1.5 px-4 pb-1.5">
-      {items.map((item) => (
-        <span
-          key={item.id}
-          className="flex max-w-full items-center gap-1.5 rounded-md border border-border-soft bg-surface px-2 py-1 text-xs"
-        >
-          {item.state === "indexing" ? (
-            <Loader2 aria-hidden="true" className="size-3.5 shrink-0 animate-spin text-text-muted" />
-          ) : (
-            <FileText
-              aria-hidden="true"
-              className={`size-3.5 shrink-0 ${item.state === "failed" ? "text-danger" : "text-text-muted"}`}
-            />
-          )}
-          <span className={`truncate ${item.state === "failed" ? "text-danger" : "text-navy"}`}>
-            {item.title}
-          </span>
-          {item.state === "indexing" && (
-            <span className="shrink-0 text-text-faint">đang xử lý…</span>
-          )}
-          {item.state === "failed" && <span className="shrink-0 text-danger">không đọc được</span>}
-          <button
-            type="button"
-            aria-label={`Bỏ đính kèm ${item.title}`}
-            onClick={() => onRemove(item.id)}
-            className="shrink-0 rounded text-text-muted hover:text-navy"
-          >
-            <X aria-hidden="true" className="size-3.5" />
-          </button>
-        </span>
-      ))}
-    </div>
-  );
-}
+
+const FOOTNOTE = "Lecter không lưu bài. Bạn tự bấm Lưu ở studio.";
 
 function Composer(props: ComponentProps<typeof CopilotChatInput>) {
   const { slug } = useLecterContext();
@@ -115,38 +76,71 @@ function Composer(props: ComponentProps<typeof CopilotChatInput>) {
     [slug, toast],
   );
 
-  // Danh tính PHẢI ổn định giữa các lần render có cùng dữ liệu: slot là một component TYPE, nên
-  // một arrow dựng inline là type mới mỗi render và React tháo rồi dựng lại cả nút — bảng chọn
-  // đang mở sẽ tự đóng ngay khi người soạn gõ thêm một ký tự.
-  const addMenuButton = useCallback(
-    () => (
-      <LecterDocumentMenu
-        slug={slug}
-        selected={items.map(({ id, title }) => ({ id, title }))}
-        onPick={(document) => void attach(document)}
-        onRemove={remove}
-      />
-    ),
-    [attach, items, remove, slug],
-  ) as unknown as typeof CopilotChatInput.AddMenuButton;
-
-  // Tài liệu chưa xử lý xong thì Lecter đọc ra rỗng rồi nói sai với người soạn. Khoá nút Gửi
-  // bằng cách bỏ hẳn `onSubmitMessage`: `canSend` chỉ kiểm `!!onSubmitMessage`.
+  // Tài liệu chưa xử lý xong thì Lecter đọc ra rỗng rồi nói sai với người soạn: khoá Gửi.
   const waiting = items.some((item) => item.state === "indexing");
-  const { onSubmitMessage } = props;
-  const submit =
-    onSubmitMessage && !waiting
-      ? (value: string) => {
-          onSubmitMessage(value + serializeAttachments(items));
-          setItems([]);
-        }
-      : undefined;
+  const { onSubmitMessage, onStop, isRunning, positioning, containerRef, keyboardHeight, value, onChange } = props;
+  const [local, setLocal] = useState("");
+  const text = value ?? local;
+  const setText = onChange ?? setLocal;
+  const preview = useWorkspaceDocumentPreview(slug);
+
+  const submit = () => {
+    if (!onSubmitMessage || waiting || !text.trim()) return;
+    // Tệp hỏng bị loại: id của nó vẫn tồn tại nhưng Lecter đọc ra rỗng.
+    const ready = items.filter((item) => item.state === "ready");
+    onSubmitMessage(
+      text.trim() + serializeAttachments(ready.map(({ id, title }) => ({ kind: "document", id, title }))),
+    );
+    setText("");
+    setItems([]);
+  };
 
   return (
-    <>
-      <ChipBar items={items} onRemove={remove} />
-      <CopilotChatInput {...props} addMenuButton={addMenuButton} onSubmitMessage={submit} />
-    </>
+    <div
+      data-copilotkit
+      ref={containerRef}
+      className={`pointer-events-none relative z-20 ${positioning === "absolute" ? "absolute inset-x-0 bottom-0" : ""}`}
+      style={{
+        transform: keyboardHeight ? `translateY(-${keyboardHeight}px)` : undefined,
+        paddingBottom: "var(--copilotkit-license-banner-offset, 0px)",
+      }}
+    >
+      <div className="pointer-events-auto mx-auto w-full max-w-3xl bg-card px-4 pb-3 pt-1">
+        <AiComposer
+          value={text}
+          onChange={setText}
+          onSubmit={submit}
+          onStop={onStop}
+          running={isRunning}
+          canSend={Boolean(onSubmitMessage) && !waiting && Boolean(text.trim())}
+          placeholder="Nhờ Lecter soạn bài từ tài liệu đã duyệt…"
+          textareaProps={{ "aria-label": "Tin nhắn cho Lecter" }}
+          chips={
+            items.length
+              ? items.map((item) => (
+                  <AttachmentChip
+                    key={item.id}
+                    title={item.title}
+                    state={item.state}
+                    onOpen={item.state === "failed" ? undefined : () => preview.open(item)}
+                    onRemove={() => remove(item.id)}
+                  />
+                ))
+              : undefined
+          }
+          leading={
+            <LecterDocumentMenu
+              slug={slug}
+              selected={items.map(({ id, title }) => ({ id, title }))}
+              onPick={(document) => void attach(document)}
+              onRemove={remove}
+            />
+          }
+          footnote={FOOTNOTE}
+        />
+      </div>
+      {preview.modal}
+    </div>
   );
 }
 

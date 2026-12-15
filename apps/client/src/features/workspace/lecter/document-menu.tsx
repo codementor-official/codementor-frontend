@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileTextIcon as FileText, CircleNotchIcon as Loader2, PlusIcon as Plus } from "@phosphor-icons/react/ssr";
-import { FieldError, fieldA11y, useToast } from "@codementor/ui";
+import { composerIconButtonClass, FieldError, fieldA11y, useToast } from "@codementor/ui";
 import { search as searchRule } from "@codementor/utils";
 import { Pagination } from "@/components/ui/pagination";
 import { api } from "@/lib/api";
@@ -104,9 +104,9 @@ export function LecterDocumentMenu({
             current ? null : (buttonRef.current?.getBoundingClientRect() ?? null),
           )
         }
-        className="pointer-events-auto ml-1 flex size-9 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-bg hover:text-navy"
+        className={composerIconButtonClass}
       >
-        <Plus aria-hidden="true" className="size-5" />
+        <Plus aria-hidden="true" className="size-[18px]" />
       </button>
 
       {rect &&

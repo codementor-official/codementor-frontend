@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
-import { CheckIcon as Check, CircleNotchIcon as Loader2, PlusIcon as Plus } from "@phosphor-icons/react/ssr";
+import { PlusIcon as Plus } from "@phosphor-icons/react/ssr";
 import { Codey as Bot } from "@codementor/ui/icons";
-import { CodeyComposer } from "./codey-composer";
+import { AiComposer, AiStatus, ToolStep, UserMessage } from "@codementor/ui";
 import { CodeyHistoryMenu } from "./codey-history-menu";
 import { TOOL_LABELS } from "./codey-wiring";
 import { useCodey } from "./session-store";
@@ -24,6 +24,13 @@ export function CodeyPanel() {
   const { items, sending, send, newSession, mascotVisible, toggleMascot, hasFailingRun } =
     useCodey();
   const endRef = useRef<HTMLDivElement>(null);
+  const [draft, setDraft] = useState("");
+  const submit = () => {
+    const text = draft.trim();
+    if (!text || sending) return;
+    send(text);
+    setDraft("");
+  };
 
   // Cuộn xuống khi có tin mới hoặc khi Codey bắt đầu trả lời — nếu không, câu trả lời mọc ra
   // bên dưới mép khung và người dùng tưởng chưa có gì.
@@ -67,13 +74,7 @@ export function CodeyPanel() {
           <div className="space-y-3">
             {items.map((item) => {
               if (item.kind === "user") {
-                return (
-                  <div key={item.id} className="flex justify-end">
-                    <div className="max-w-[85%] rounded-lg rounded-br-sm bg-navy px-3 py-2 text-xs leading-5 text-on-ink">
-                      {item.text}
-                    </div>
-                  </div>
-                );
+                return <UserMessage key={item.id} text={item.text} compact />;
               }
               if (item.kind === "tool") return <ToolRow key={item.id} name={item.name} done={item.done} />;
               return (
@@ -86,17 +87,36 @@ export function CodeyPanel() {
               );
             })}
             {sending && (
-              <div className="flex items-center gap-2 text-2xs text-text-faint">
-                <span className="mascot-sprite size-6" style={{ backgroundPosition: "100% 0%" }} />
-                Codey đang suy nghĩ…
-              </div>
+              <AiStatus
+                compact
+                label={statusLabel(items.at(-1))}
+                glyph={<span className="mascot-sprite size-6 shrink-0" style={{ backgroundPosition: "100% 0%" }} />}
+              />
             )}
             <div ref={endRef} />
           </div>
         )}
       </div>
 
-      <CodeyComposer onSend={send} disabled={sending} />
+      <div className="shrink-0 border-t border-border-soft p-2.5">
+        <AiComposer
+          compact
+          value={draft}
+          onChange={setDraft}
+          onSubmit={submit}
+          running={sending}
+          canSend={Boolean(draft.trim()) && !sending}
+          placeholder="Hỏi Codey…"
+          textareaProps={{ "aria-label": "Câu hỏi cho Codey" }}
+          footnote={
+            <>
+              <kbd className="rounded border border-border px-1 font-sans">Shift</kbd> +{" "}
+              <kbd className="rounded border border-border px-1 font-sans">Enter</kbd> để xuống dòng · Codey gợi ý
+              hướng, không đưa lời giải hoàn chỉnh.
+            </>
+          }
+        />
+      </div>
     </div>
   );
 }
@@ -111,16 +131,22 @@ function ToolRow({ name, done }: { name: string; done: boolean }) {
   const meta = TOOL_LABELS[name];
   const Icon = meta?.icon;
   return (
-    <div className="flex items-center gap-1.5 text-2xs text-text-faint">
-      {done ? (
-        <Check aria-hidden="true" className="size-3 text-success" />
-      ) : (
-        <Loader2 aria-hidden="true" className="size-3 animate-spin" />
-      )}
-      {Icon && <Icon aria-hidden="true" className="size-3" />}
-      {meta?.label ?? name}
-    </div>
+    <ToolStep
+      icon={Icon && <Icon aria-hidden="true" className="size-3.5" />}
+      label={meta?.label ?? name}
+      status={done ? "complete" : "inProgress"}
+    />
   );
+}
+
+/** Nhãn indicator: tool đang chạy thì nói đúng việc đó, đã có chữ thì "đang soạn". */
+function statusLabel(last: ReturnType<typeof useCodey>["items"][number] | undefined): string {
+  if (last?.kind === "tool" && !last.done) {
+    const label = TOOL_LABELS[last.name]?.label;
+    if (label) return `Đang ${label.charAt(0).toLowerCase()}${label.slice(1)}…`;
+  }
+  if (last && last.kind !== "user" && last.kind !== "tool" && last.text) return "Đang soạn…";
+  return "Đang suy nghĩ…";
 }
 
 /** Màn hình rỗng: một lời mời và vài chip, không phải một khung trắng. */

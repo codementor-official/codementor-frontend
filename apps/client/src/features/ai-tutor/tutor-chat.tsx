@@ -1,12 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpenIcon as BookOpen, FileTextIcon as FileText, LightbulbIcon as Lightbulb, CircleNotchIcon as Loader2, PlusIcon as Plus, PaperPlaneRightIcon as Send, SquareIcon as Square, XIcon as X } from "@phosphor-icons/react/ssr";
+import { FileTextIcon as FileText, LightbulbIcon as Lightbulb, CircleNotchIcon as Loader2, PlusIcon as Plus } from "@phosphor-icons/react/ssr";
 import { Tutor as Bot } from "@codementor/ui/icons";
-import { FieldError, fieldA11y, Modal } from "@codementor/ui";
+import {
+  AiComposer,
+  AiStatus,
+  AttachmentChip,
+  composerIconButtonClass,
+  FieldError,
+  fieldA11y,
+  Modal,
+  UserMessage,
+} from "@codementor/ui";
 import { length } from "@codementor/utils";
-import { Button } from "@/components/ui/button";
 import { AgentMarkdown } from "@/features/agent-chat/agent-markdown";
+import { useWorkspaceDocumentPreview } from "@/features/agent-chat/document-preview";
 import { EXPLAIN, QUOTES, splitAnswer } from "./answer-format";
 import { useTutor, type TutorItem } from "./tutor-store";
 import { TutorUsageRing } from "./usage-ring";
@@ -16,6 +25,39 @@ export type TutorCard = { icon: React.ComponentType<{ className?: string }>; tit
 
 const BOT_BUBBLE =
   "min-w-0 flex-1 space-y-3 text-sm leading-7 text-text";
+
+/** Các đoạn trích của CÙNG một tài liệu gom thành một chip: ba chip [S3][S4][S5] cùng tên chỉ là nhiễu. */
+interface CitationGroup {
+  documentId: string;
+  title: string;
+  items: AiCitation[];
+}
+
+function groupByDocument(citations: AiCitation[]): CitationGroup[] {
+  const groups = new Map<string, CitationGroup>();
+  for (const citation of citations) {
+    const key = citation.documentId || citation.title;
+    const group = groups.get(key) ?? { documentId: citation.documentId, title: citation.title, items: [] };
+    group.items.push(citation);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+function CitationChips({ citations, onCite }: { citations: AiCitation[]; onCite: (group: CitationGroup) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {groupByDocument(citations).map((group) => (
+        <AttachmentChip
+          key={group.documentId || group.title}
+          title={group.title}
+          suffix={`· ${group.items.length} đoạn`}
+          onOpen={() => onCite(group)}
+        />
+      ))}
+    </div>
+  );
+}
 
 /**
  * Khung chat của Trợ lý AI. Ô soạn do màn hình cha giữ (`input`) để các nút gợi ý ở cột bên
@@ -45,7 +87,8 @@ export function TutorChat({
   onAttach: () => void;
 }) {
   const tutor = useTutor();
-  const [citation, setCitation] = useState<AiCitation | null>(null);
+  const [citation, setCitation] = useState<CitationGroup | null>(null);
+  const preview = useWorkspaceDocumentPreview(slug);
   const scroll = useRef<HTMLDivElement>(null);
   // `AskAiDto.question` ≤ 4000 cũ, giữ nguyên trần. Không đếm ký tự — chỉ báo khi quá.
   const inputError = length(input, "Câu hỏi", { max: 4000 });
@@ -93,11 +136,7 @@ export function TutorChat({
               )}
               {tutor.items.map((item) => (
                 <div key={item.id} className="space-y-4">
-                  <div className="flex justify-end">
-                    <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-muted px-4 py-2.5 text-sm leading-6 text-navy">
-                      {item.question}
-                    </p>
-                  </div>
+                  <UserMessage text={item.question} />
                   <Answer item={item} step={tutor.step} sources={tutor.sources} onCite={setCitation} />
                 </div>
               ))}
@@ -113,91 +152,68 @@ export function TutorChat({
               {tutor.error} Câu hỏi của bạn vẫn được giữ lại để gửi lại.
             </p>
           )}
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void send();
-            }}
-            className="rounded-2xl border border-border bg-card p-2 shadow-sm"
-          >
-            {!!tutor.selected.length && (
-              <div className="mb-2 flex flex-wrap gap-1.5 px-1">
-                {tutor.selected.map((doc) => (
-                  <span
-                    key={doc.id}
-                    className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs text-navy"
-                  >
-                    <FileText className="size-3 shrink-0" />
-                    <span className="truncate" title={doc.title}>
-                      {doc.title}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`Bỏ chọn ${doc.title}`}
-                      disabled={busy}
-                      onClick={() => tutor.toggleDocument(doc, false)}
-                    >
-                      <X className="size-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-            <div className="flex items-end gap-2">
-              <Button
+          <AiComposer
+            value={input}
+            onChange={setInput}
+            onSubmit={() => void send()}
+            onStop={tutor.stop}
+            running={tutor.running}
+            canSend={canSend}
+            disabled={busy}
+            textareaRef={composerRef}
+            textareaProps={{ ...fieldA11y("ai-tutor-question", inputError), "aria-label": "Câu hỏi cho trợ lý" }}
+            placeholder={
+              !tutor.enabled
+                ? "Chọn nhóm học tập để bắt đầu"
+                : tutor.selected.length
+                  ? "Bạn muốn hiểu gì trong tài liệu?"
+                  : "Bấm + để chọn tài liệu làm nguồn"
+            }
+            chips={
+              tutor.selected.length
+                ? tutor.selected.map((doc) => (
+                    <AttachmentChip
+                      key={doc.id}
+                      title={doc.title}
+                      onOpen={() => preview.open(doc)}
+                      onRemove={() => tutor.toggleDocument(doc, false)}
+                      removeDisabled={busy}
+                    />
+                  ))
+                : undefined
+            }
+            leading={
+              <button
                 type="button"
-                variant="ghost"
                 aria-label="Chọn tài liệu"
                 title="Chọn tài liệu"
                 disabled={busy || !tutor.enabled}
                 onClick={onAttach}
-                className="size-9 shrink-0 rounded-full p-0!"
+                className={composerIconButtonClass}
               >
-                <Plus className="size-4" />
-              </Button>
-              <div className="min-w-0 flex-1">
-                <textarea
-                  {...fieldA11y("ai-tutor-question", inputError)}
-                  ref={composerRef}
-                  aria-label="Câu hỏi cho trợ lý"
-                  value={input}
-                  rows={1}
-                  disabled={busy}
-                  onChange={(event) => setInput(event.target.value)}
-                  placeholder={
-                    !tutor.enabled
-                      ? "Chọn nhóm học tập để bắt đầu"
-                      : tutor.selected.length
-                        ? "Bạn muốn hiểu gì trong tài liệu?"
-                        : "Bấm + để chọn tài liệu làm nguồn"
-                  }
-                  className="block max-h-40 min-h-9 w-full min-w-0 resize-none border-0 bg-transparent px-1 py-2 text-sm text-navy placeholder:text-text-faint [field-sizing:content] focus:outline-none"
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                      event.preventDefault();
-                      void send();
-                    }
-                  }}
-                />
-              </div>
-              <TutorUsageRing />
-              {tutor.running ? (
-                <Button type="button" variant="outline" size="sm" onClick={tutor.stop}>
-                  <Square className="size-4" />
-                  Dừng
-                </Button>
-              ) : (
-                <Button type="submit" size="sm" disabled={!canSend} aria-label="Gửi">
-                  <Send className="size-4" />
-                  Gửi
-                </Button>
-              )}
-            </div>
-          </form>
+                <Plus aria-hidden="true" className="size-[18px]" />
+              </button>
+            }
+            trailing={<TutorUsageRing />}
+            footnote={
+              <>
+                <kbd className="rounded border border-border px-1 font-sans">Shift</kbd> +{" "}
+                <kbd className="rounded border border-border px-1 font-sans">Enter</kbd> để xuống dòng
+              </>
+            }
+          />
           <FieldError className="text-xs" error={inputError} htmlFor="ai-tutor-question" />
         </div>
       </div>
-      <CitationModal slug={slug} citation={citation} onClose={() => setCitation(null)} />
+      <CitationModal
+        group={citation}
+        onClose={() => setCitation(null)}
+        onOpenDocument={(group) => {
+          setCitation(null);
+          preview.open({ id: group.documentId, title: group.title });
+        }}
+      />
+      {preview.modal}
     </section>
   );
 }
@@ -266,10 +282,10 @@ function Answer({
   item: TutorItem;
   step: string;
   sources: AiCitation[];
-  onCite: (citation: AiCitation) => void;
+  onCite: (group: CitationGroup) => void;
 }) {
   if (item.turn) return <GroundedAnswer turn={item.turn} onCite={onCite} />;
-  if (item.live) return <LiveAnswer text={item.text} step={step} sources={sources} />;
+  if (item.live) return <LiveAnswer text={item.text} step={step} sources={sources} onCite={onCite} />;
   // Lượt dừng trước khi trả lời (tài liệu chưa xong, bị dừng tay): câu thông báo của server,
   // hoặc không có gì nếu lượt hỏng trước chữ đầu tiên.
   if (!item.text.trim()) return null;
@@ -283,28 +299,15 @@ function Answer({
 }
 
 /** Lượt đã đối chiếu — đúng bố cục hai khối của AI Tutor cũ. */
-function GroundedAnswer({ turn, onCite }: { turn: TutorTurn; onCite: (citation: AiCitation) => void }) {
+function GroundedAnswer({ turn, onCite }: { turn: TutorTurn; onCite: (group: CitationGroup) => void }) {
   return (
     <div className="flex min-w-0">
       <div className={BOT_BUBBLE}>
         {!!turn.citations.length && <p className="text-xs font-semibold text-primary">Từ tài liệu của bạn</p>}
         <AgentMarkdown content={turn.answer} />
         {!!turn.citations.length && (
-          <div className="flex flex-wrap gap-2 border-t border-border-soft pt-3">
-            {turn.citations.map((source) => (
-              <button
-                key={source.sourceId}
-                type="button"
-                onClick={() => onCite(source)}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-border-soft px-2 py-1 text-left text-xs text-navy transition-colors hover:bg-border-soft"
-              >
-                <FileText className="size-3 shrink-0" />
-                <span className="break-words">
-                  [{source.sourceId}] {source.title}
-                  {source.page ? ` · Trang/slide ${source.page}` : ""}
-                </span>
-              </button>
-            ))}
+          <div className="border-t border-border-soft pt-3">
+            <CitationChips citations={turn.citations} onCite={onCite} />
           </div>
         )}
         {turn.supplementalAnswer && <Supplemental content={turn.supplementalAnswer} />}
@@ -333,33 +336,22 @@ function Supplemental({ content }: { content: string }) {
  * vẽ từ chữ đang chảy. Trích dẫn ở đây CHƯA đối chiếu nên vẽ nhạt và ghi rõ — khối "Từ tài
  * liệu của bạn" chỉ xuất hiện khi server đã kiểm từng câu.
  */
-function LiveAnswer({ text, step, sources }: { text: string; step: string; sources: AiCitation[] }) {
+function LiveAnswer({
+  text,
+  step,
+  sources,
+  onCite,
+}: {
+  text: string;
+  step: string;
+  sources: AiCitation[];
+  onCite: (group: CitationGroup) => void;
+}) {
   const { quotes, explanation } = splitAnswer(text);
   return (
     <div className="flex min-w-0">
       <div className={BOT_BUBBLE}>
-        {step && (
-          <p role="status" className="flex items-center gap-2 text-xs text-text-muted">
-            <Loader2 className="size-3.5 animate-spin" />
-            {step}
-          </p>
-        )}
-        {!!sources.length && !text && (
-          <div className="flex flex-wrap gap-1.5">
-            {sources.map((source) => (
-              <span
-                key={source.sourceId}
-                className="inline-flex max-w-full items-center gap-1 rounded-md border border-border-soft px-2 py-0.5 text-2xs text-text-muted"
-              >
-                <FileText className="size-3 shrink-0" />
-                <span className="truncate">
-                  [{source.sourceId}] {source.title}
-                  {source.page ? ` · ${source.page}` : ""}
-                </span>
-              </span>
-            ))}
-          </div>
-        )}
+        {!!sources.length && !text && <CitationChips citations={sources} onCite={onCite} />}
         {!!quotes.length && (
           <div className="space-y-2 opacity-70">
             <p className="text-xs font-semibold text-text-muted">Trích dẫn · đang đối chiếu với tài liệu</p>
@@ -372,36 +364,50 @@ function LiveAnswer({ text, step, sources }: { text: string; step: string; sourc
           </div>
         )}
         {explanation && <Supplemental content={explanation} />}
+        <AiStatus label={step || (text ? "Đang soạn…" : "Đang suy nghĩ…")} />
       </div>
     </div>
   );
 }
 
 function CitationModal({
-  slug,
-  citation,
+  group,
   onClose,
+  onOpenDocument,
 }: {
-  slug: string;
-  citation: AiCitation | null;
+  group: CitationGroup | null;
   onClose: () => void;
+  onOpenDocument: (group: CitationGroup) => void;
 }) {
   return (
     <Modal
-      open={Boolean(citation)}
+      open={Boolean(group)}
       onClose={onClose}
-      title={citation ? `[${citation.sourceId}] ${citation.title}` : "Nguồn tài liệu"}
-      description={
-        citation?.page ? `Trích đoạn ở trang/slide ${citation.page}` : "Trích đoạn được dùng làm nguồn trả lời"
-      }
+      title={group?.title ?? "Nguồn tài liệu"}
+      description={group ? `${group.items.length} đoạn được dùng làm nguồn trả lời` : undefined}
       width="lg"
+      footer={
+        group?.documentId ? (
+          <button
+            type="button"
+            onClick={() => onOpenDocument(group)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+          >
+            <FileText aria-hidden="true" className="size-3.5" />
+            Xem toàn văn
+          </button>
+        ) : undefined
+      }
     >
-      <div className="space-y-4">
-        <p className="whitespace-pre-wrap break-words text-sm leading-7 text-text">{citation?.excerpt}</p>
-        <Button href={`/workspace/${encodeURIComponent(slug)}?tab=documents`} variant="outline">
-          <BookOpen className="size-4" />
-          Mở tài liệu trong nhóm
-        </Button>
+      <div className="space-y-2">
+        {group?.items.map((item) => (
+          <section key={item.sourceId} className="rounded-lg border border-border bg-bg px-3 py-2.5">
+            <p className="text-2xs font-medium text-text-faint">
+              [{item.sourceId}]{item.page ? ` · Trang/slide ${item.page}` : ""}
+            </p>
+            <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-7 text-text">{item.excerpt}</p>
+          </section>
+        ))}
       </div>
     </Modal>
   );

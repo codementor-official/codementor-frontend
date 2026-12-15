@@ -21,7 +21,7 @@ import {
   XIcon as X,
   PencilSimpleLineIcon as PencilLine
 } from "@phosphor-icons/react/ssr";
-import { CharCount, FieldError, fieldA11y, ReasonField, Select, useFieldErrors, useToast, useUrlState } from "@codementor/ui";
+import { CharCount, previewKind, FieldError, fieldA11y, ReasonField, Select, useFieldErrors, useToast, useUrlState } from "@codementor/ui";
 import { collectAllPages, csvDateTime, integer, length, reason as reasonRule, search as searchRule, toNumber } from "@codementor/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -2315,31 +2315,6 @@ function todayForFile() {
 }
 function extension(name: string) {
   return name.split(".").pop()?.toUpperCase() || "FILE";
-}
-function previewKind(
-  type: string,
-): "image" | "video" | "frame" | "office" | "unsupported" {
-  const value = type.toLowerCase();
-  if (["png", "jpg", "jpeg", "webp", "gif"].includes(value)) return "image";
-  if (["mp4", "webm", "mov"].includes(value)) return "video";
-  if (["doc", "docx", "xls", "xlsx", "ppt", "pptx"].includes(value))
-    return "office";
-  if (
-    [
-      "pdf",
-      "txt",
-      "md",
-      "csv",
-      "json",
-      "js",
-      "ts",
-      "tsx",
-      "css",
-      "html",
-    ].includes(value)
-  )
-    return "frame";
-  return "unsupported";
 }
 function formatBytes(value: string | number | null) {
   const bytes = Number(value ?? 0);

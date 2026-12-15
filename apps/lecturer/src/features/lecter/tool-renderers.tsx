@@ -1,18 +1,15 @@
 "use client";
 
-import type { ReactNode } from "react";
 import {
-  CheckIcon as Check,
   FileTextIcon as FileText,
   ListChecksIcon as ListChecks,
-  CircleNotchIcon as Loader2,
   PlayIcon as Play,
   MagnifyingGlassIcon as Search,
   TagIcon as Tags,
-  WarningIcon as TriangleAlert,
   FileCodeIcon as FileCode
 } from "@phosphor-icons/react/ssr";
 import { useDefaultRenderTool, useRenderTool } from "@copilotkit/react-core/v2";
+import { ToolStep as ToolRow } from "@codementor/ui";
 import { z } from "zod";
 
 /**
@@ -21,47 +18,6 @@ import { z } from "zod";
  * Đây là nửa còn lại của yêu cầu "thấy agent đang làm gì thay vì xem indicator quay": trạng thái
  * tổng thể nằm ở `StatusBadge` trên đầu khung chat, còn từng bước cụ thể nằm ở đây.
  */
-function ToolRow({
-  icon,
-  label,
-  status,
-  detail,
-  failed,
-}: {
-  icon: ReactNode;
-  label: string;
-  status: "inProgress" | "executing" | "complete";
-  detail?: string;
-  failed?: boolean;
-}) {
-  const done = status === "complete";
-  return (
-    <div className="my-1.5 flex items-start gap-2.5 rounded-md border border-border bg-card px-3 py-2 text-sm">
-      <span className="mt-0.5 shrink-0 text-muted-foreground">
-        {done ? (
-          failed ? (
-            <TriangleAlert aria-hidden="true" className="size-4 text-warning" />
-          ) : (
-            <Check aria-hidden="true" className="size-4 text-success" />
-          )
-        ) : (
-          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-        )}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 font-medium">
-          {icon}
-          {label}
-        </span>
-        {detail && (
-          <span className="mt-0.5 block whitespace-pre-wrap break-words text-xs text-muted-foreground">
-            {detail}
-          </span>
-        )}
-      </span>
-    </div>
-  );
-}
 
 /** Dòng đầu của kết quả judge đã đủ để biết pass hay fail; phần còn lại là chi tiết cho model. */
 function firstLine(result: string | undefined, max = 160): string | undefined {
