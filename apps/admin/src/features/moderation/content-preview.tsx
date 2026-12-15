@@ -13,6 +13,7 @@ import {
   PlayCircleIcon as PlayCircle,
 } from "@phosphor-icons/react/ssr";
 import { ApiClientError } from "@codementor/api-client";
+import { LEVEL_LABELS } from "@codementor/types";
 import { resolveVideo } from "@codementor/utils";
 import {
   DIFFICULTY_LABELS,
@@ -342,7 +343,7 @@ function CourseBody({
       <ModerationCover title={course.title} url={course.coverImageUrl} />
       <Facts
         items={[
-          ["Trình độ", course.level],
+          ["Trình độ", levelLabel(course.level)],
           ["Giá đang công khai", money(course.priceVnd ?? 0)],
           [
             "Thời lượng",
@@ -560,7 +561,7 @@ function RoadmapBody({
       <Facts
         items={[
           ["Lĩnh vực", roadmap.field],
-          ["Trình độ", roadmap.level],
+          ["Trình độ", levelLabel(roadmap.level)],
           [
             "Thời lượng",
             roadmap.estimatedHours ? `${roadmap.estimatedHours} giờ` : "—",
@@ -885,6 +886,8 @@ function RevisionDiff({ revision }: { revision: ExercisePreview }) {
     </div>
   );
 }
+
+const levelLabel = (level: string) => LEVEL_LABELS[level as keyof typeof LEVEL_LABELS] ?? level;
 
 const EXERCISE_KIND_LABELS: Record<string, string> = {
   code: "Bài code",
