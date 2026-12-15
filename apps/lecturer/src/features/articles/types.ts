@@ -36,7 +36,6 @@ export interface Article extends ArticleListItem {
 export const ARTICLE_STATUSES = [
   "draft",
   "pending_review",
-  "changes_requested",
   "rejected",
   "published",
   "archived",
@@ -45,7 +44,6 @@ export const ARTICLE_STATUSES = [
 export const ARTICLE_STATUS_LABELS: Record<string, string> = {
   draft: "Bản nháp",
   pending_review: "Chờ duyệt",
-  changes_requested: "Cần sửa",
   rejected: "Bị từ chối",
   published: "Đã đăng",
   archived: "Lưu trữ",
@@ -57,7 +55,6 @@ export const ARTICLE_STATUS_TONES: Record<
 > = {
   draft: "neutral",
   pending_review: "warning",
-  changes_requested: "warning",
   rejected: "danger",
   published: "success",
   archived: "neutral",

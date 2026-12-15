@@ -4,7 +4,6 @@ export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export const STATUSES = [
   "draft",
   "pending_review",
-  "changes_requested",
   "rejected",
   "published",
   "closed",

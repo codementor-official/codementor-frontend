@@ -8,8 +8,8 @@ import { ReasonField } from "./reason-field";
 import { Select, type SelectOption } from "./select";
 
 /**
- * Một nút xử lý từ chối duy nhất, gộp "Từ chối" và "Yêu cầu sửa" (và các loại tương tự)
- * thành một hộp thoại: chọn loại quyết định rồi nhập lý do. Thay cho hai nút riêng cộng ô
+ * Một nút xử lý từ chối duy nhất: một hộp thoại chọn loại quyết định (khi có từ hai loại
+ * trở lên) rồi nhập lý do. Thay cho hai nút riêng cộng ô
  * lý do luôn hiện trên màn hình — cùng hình dạng với `ReasonButton`, chỉ thêm một `Select`
  * phía trên ô nhập.
  */
@@ -26,7 +26,7 @@ export function RejectDialogButton({
   onConfirm: (decision: string, reason: string) => void | Promise<unknown>;
   title: string;
   description?: ReactNode;
-  /** Các loại quyết định để chọn — ví dụ Từ chối / Yêu cầu sửa. */
+  /** Các loại quyết định để chọn. Chỉ một loại thì không hiện ô chọn. */
   decisions: SelectOption[];
   placeholder?: string;
   children: ReactNode;
@@ -89,13 +89,15 @@ export function RejectDialogButton({
         width="sm"
       >
         {description ? <p className="mb-3 text-sm text-muted-foreground">{description}</p> : null}
-        <Select
-          className="mb-3 w-full"
-          label="Loại xử lý"
-          onChange={setDecision}
-          options={decisions}
-          value={decision}
-        />
+        {decisions.length > 1 ? (
+          <Select
+            className="mb-3 w-full"
+            label="Loại xử lý"
+            onChange={setDecision}
+            options={decisions}
+            value={decision}
+          />
+        ) : null}
         <ReasonField
           autoFocus
           id={fieldId}

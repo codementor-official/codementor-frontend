@@ -34,7 +34,6 @@ export interface ChartItem {
  */
 const STATUSES = [
   { key: "draft", label: "Bản nháp", fill: "var(--chart-5)" },
-  { key: "changes_requested", label: "Cần sửa", fill: "var(--warning)" },
   { key: "rejected", label: "Bị từ chối", fill: "var(--destructive)" },
   { key: "pending_review", label: "Chờ duyệt", fill: "var(--chart-2)" },
   { key: "published", label: "Đã đăng", fill: "var(--success)" },

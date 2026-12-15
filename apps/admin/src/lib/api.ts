@@ -46,7 +46,7 @@ async function unwrap<T>(
  * dung đang công khai, nên sẽ ra 409 oan.
  */
 function versionGuard(decision: ModerationDecision, seenUpdatedAt?: string) {
-  const review = decision === "approve" || decision === "request_changes" || decision === "reject";
+  const review = decision === "approve" || decision === "reject";
   return review && seenUpdatedAt ? { expectedUpdatedAt: seenUpdatedAt } : {};
 }
 

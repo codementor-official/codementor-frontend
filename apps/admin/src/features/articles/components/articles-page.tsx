@@ -9,7 +9,6 @@ import {
   ArrowSquareOutIcon as ExternalLink,
   GlobeIcon as Globe,
   NewspaperIcon as Newspaper,
-  PencilSimpleLineIcon as PencilLine,
   PlusIcon as Plus,
   ArrowCounterClockwiseIcon as RotateCcw,
   XCircleIcon as XCircle,
@@ -27,7 +26,6 @@ import type { ModerationDecision } from "@/features/moderation/types";
 const STATUS_LABELS: Record<string, string> = {
   draft: "Bản nháp",
   pending_review: "Chờ duyệt",
-  changes_requested: "Cần sửa",
   rejected: "Bị từ chối",
   published: "Đã đăng",
   archived: "Lưu trữ",
@@ -36,7 +34,6 @@ const STATUS_LABELS: Record<string, string> = {
 const STATUS_TONES: Record<string, "neutral" | "success" | "warning" | "danger"> = {
   draft: "neutral",
   pending_review: "warning",
-  changes_requested: "warning",
   rejected: "danger",
   published: "success",
   archived: "neutral",
@@ -44,7 +41,7 @@ const STATUS_TONES: Record<string, "neutral" | "success" | "warning" | "danger">
 
 /** Cùng 5 trạng thái mà trang Khoá học/Lộ trình/Bài code lọc theo — bản nháp chưa gửi
  * của giảng viên không có gì để admin xem nên không đưa vào đây. */
-const STATUS_OPTIONS = ["pending_review", "changes_requested", "rejected", "published", "archived"] as const;
+const STATUS_OPTIONS = ["pending_review", "rejected", "published", "archived"] as const;
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
 
@@ -192,19 +189,16 @@ export function ArticlesPage() {
               {row.status === "pending_review" && (
                 <>
                   <RejectDialogButton
-                    decisions={[
-                      { value: "request_changes", label: "Yêu cầu sửa" },
-                      { value: "reject", label: "Từ chối" },
-                    ]}
+                    decisions={[{ value: "reject", label: "Từ chối" }]}
                     description="Người viết sẽ nhận được đúng lý do này."
                     disabled={busy}
                     onConfirm={(decision, reason) => decide(row.id, decision as ModerationDecision, reason)}
-                    placeholder="Vì sao cần sửa hoặc từ chối?"
-                    title="Từ chối / yêu cầu sửa bài viết"
+                    placeholder="Vì sao từ chối?"
+                    title="Từ chối bài viết"
                     variant="ghost"
                   >
                     <XCircle aria-hidden="true" className="size-4" />
-                    Từ chối / Yêu cầu sửa
+                    Từ chối
                   </RejectDialogButton>
                   <Button disabled={busy} onClick={() => void decide(row.id, "approve")} type="button">
                     <CheckCheck aria-hidden="true" className="size-4" />
@@ -265,7 +259,6 @@ export function ArticlesPage() {
             metrics={[
               { icon: Globe, label: "Đã đăng", value: countOf(summary.data, "published") },
               { icon: Clock, label: "Chờ duyệt", value: countOf(summary.data, "pending_review") },
-              { icon: PencilLine, label: "Yêu cầu sửa", value: countOf(summary.data, "changes_requested") },
               { icon: Ban, label: "Từ chối", value: countOf(summary.data, "rejected") },
               { icon: Archive, label: "Lưu trữ", value: countOf(summary.data, "archived") },
             ]}

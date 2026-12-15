@@ -23,7 +23,10 @@ export function AppContent({ children }: { children: React.ReactNode }) {
   return (
     // `scroll-smooth` has to sit here, not on <html>: this element is the scroll container,
     // so it is what an in-page anchor (the settings TOC) actually scrolls.
-    <main className={`flex-1 overflow-y-auto scroll-smooth ${isFullBleed ? "p-0" : "px-6 py-5"}`}>
+    // `relative` makes it the containing block too: an `absolute` child with no positioned
+    // ancestor (every Tailwind `sr-only`) otherwise escapes this scroll box, and the page under
+    // it grows past the viewport — a blank band below the shell (/workspace/<slug>, 2026-12-15).
+    <main className={`relative flex-1 overflow-y-auto scroll-smooth ${isFullBleed ? "p-0" : "px-6 py-5"}`}>
       {isFullBleed ? children : <div className="mx-auto w-full max-w-(--container-wide)">{children}</div>}
     </main>
   );

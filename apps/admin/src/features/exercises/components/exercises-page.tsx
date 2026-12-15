@@ -30,7 +30,7 @@ import { UpdatedRangeFilter, updatedRangeError } from "@/features/shared/updated
 /** `ExerciseKind` của exercise-service. */
 const KIND_LABELS: Record<string, string> = { code: "Bài code", theory: "Lý thuyết", quiz: "Trắc nghiệm" };
 
-const STATUS_OPTIONS = ["pending_review", "changes_requested", "rejected", "published", "archived"] as const;
+const STATUS_OPTIONS = ["pending_review", "rejected", "published", "archived"] as const;
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
 
@@ -173,19 +173,16 @@ export function ExercisesPage() {
             {row.status === "pending_review" && (
               <>
                 <RejectDialogButton
-                  decisions={[
-                    { value: "request_changes", label: "Yêu cầu sửa" },
-                    { value: "reject", label: "Từ chối" },
-                  ]}
+                  decisions={[{ value: "reject", label: "Từ chối" }]}
                   description="Tác giả sẽ nhận được đúng lý do này."
                   disabled={busy}
                   onConfirm={(decision, reason) => decide(row.id, decision as ModerationDecision, reason)}
-                  placeholder="Vì sao cần sửa hoặc từ chối?"
-                  title="Từ chối / yêu cầu sửa bài code"
+                  placeholder="Vì sao từ chối?"
+                  title="Từ chối bài code"
                   variant="ghost"
                 >
                   <XCircle aria-hidden="true" className="size-4" />
-                  Từ chối / Yêu cầu sửa
+                  Từ chối
                 </RejectDialogButton>
                 <Button disabled={busy} onClick={() => void decide(row.id, "approve")}>
                   <CheckCheck aria-hidden="true" className="size-4" />
@@ -243,7 +240,7 @@ export function ExercisesPage() {
           loading={summary.loading}
           metrics={[
             { icon: Clock, label: "Chờ duyệt", value: countOf(summary.data?.byStatus, "pending_review") },
-            { icon: PencilLine, label: "Yêu cầu sửa", value: countOf(summary.data?.byStatus, "changes_requested") },
+            { icon: PencilLine, label: "Bị từ chối", value: countOf(summary.data?.byStatus, "rejected") },
             { icon: Undo2, label: "Xin gỡ", value: summary.data?.removalRequested ?? null },
             { icon: Signal, label: "Công khai · Dễ", value: countOf(summary.data?.byDifficulty, "easy") },
             { icon: Gauge, label: "Công khai · Trung bình", value: countOf(summary.data?.byDifficulty, "medium") },

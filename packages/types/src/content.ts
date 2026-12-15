@@ -13,7 +13,6 @@ export const MODES = ["linear", "graph", "free"] as const;
 export const CONTENT_STATUSES = [
   "draft",
   "pending_review",
-  "changes_requested",
   "rejected",
   "published",
   "archived",
@@ -65,7 +64,6 @@ export const MODE_LABELS: Record<ProgressionMode, string> = {
 export const CONTENT_STATUS_LABELS: Record<ContentStatus, string> = {
   draft: "Nháp",
   pending_review: "Chờ duyệt",
-  changes_requested: "Cần sửa",
   rejected: "Bị từ chối",
   published: "Đã công khai",
   archived: "Đã gỡ",
@@ -78,7 +76,6 @@ export const CONTENT_STATUS_TONES: Record<
 > = {
   draft: "neutral",
   pending_review: "warning",
-  changes_requested: "warning",
   rejected: "danger",
   published: "success",
   archived: "neutral",

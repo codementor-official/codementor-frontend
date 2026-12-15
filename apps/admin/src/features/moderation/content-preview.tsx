@@ -909,7 +909,7 @@ function Facts({ items }: { items: [string, string][] }) {
 }
 
 /**
- * Lý do từ chối/yêu cầu sửa/gỡ — MỘT ô dùng chung cho mọi quyết định, kể cả khi giảng
+ * Lý do từ chối/gỡ — MỘT ô dùng chung cho mọi quyết định, kể cả khi giảng
  * viên tự gỡ nội dung đang công khai của họ (bắt buộc nêu lý do, xem `ReasonButton` bên
  * app giảng viên). Admin cần đọc được câu này ngay khi mở xem trước, không phải đoán vì
  * sao nội dung không còn ở trạng thái ban đầu.

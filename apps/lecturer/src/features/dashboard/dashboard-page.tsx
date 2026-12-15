@@ -36,7 +36,6 @@ type KindKey = (typeof KINDS)[number]["key"];
 const STATUS_LABELS: Record<string, string> = {
   draft: "Bản nháp",
   pending_review: "Chờ duyệt",
-  changes_requested: "Cần sửa",
   rejected: "Bị từ chối",
   published: "Đã đăng",
   archived: "Lưu trữ",
@@ -45,14 +44,13 @@ const STATUS_LABELS: Record<string, string> = {
 const STATUS_TONES: Record<string, "neutral" | "success" | "warning" | "danger"> = {
   draft: "neutral",
   pending_review: "warning",
-  changes_requested: "warning",
   rejected: "danger",
   published: "success",
   archived: "neutral",
 };
 
-/** Hai trạng thái quản trị viên trả nội dung về — giảng viên phải sửa rồi gửi lại. */
-const RETURNED = new Set(["changes_requested", "rejected"]);
+/** Trạng thái quản trị viên trả nội dung về — giảng viên phải sửa rồi gửi lại. */
+const RETURNED = new Set(["rejected"]);
 
 /** Bản nháp im lâu hơn ngần này ngày thì coi như bị bỏ quên. */
 const STALE_DAYS = 14;

@@ -23,7 +23,6 @@ const TONE: Record<string, "neutral" | "success" | "warning" | "danger"> = {
   "user.suspended": "danger",
   "content.approve": "success",
   "content.restore": "success",
-  "content.request_changes": "warning",
   "content.reject": "danger",
   "content.archive": "danger",
 };

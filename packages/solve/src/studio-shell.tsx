@@ -19,7 +19,7 @@ import { SegmentedTabs, type SegmentedTabOption } from "@codementor/ui";
  * ghi chú gửi duyệt hoặc lý do xin gỡ của chính tác giả, hiện thành lời admin là nói sai.
  */
 export function returnedReason(status: string, reason: string | null | undefined): string | null {
-  return ["rejected", "changes_requested", "archived", "hidden"].includes(status) ? (reason ?? null) : null;
+  return ["rejected", "archived", "hidden"].includes(status) ? (reason ?? null) : null;
 }
 
 export function StudioShell({

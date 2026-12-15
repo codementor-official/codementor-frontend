@@ -1,11 +1,11 @@
 import { WarningCircleIcon as AlertCircle } from "@phosphor-icons/react/ssr";
 
 /**
- * Hai trạng thái mà quản trị viên đã đọc nội dung rồi trả về kèm lý do. Cùng một danh
- * sách ở mọi màn: khoá học, lộ trình, bài code và bài viết dùng chung máy trạng thái duyệt.
+ * Trạng thái mà quản trị viên đã đọc nội dung rồi trả về kèm lý do. Cùng một luật
+ * ở mọi màn: khoá học, lộ trình, bài code và bài viết dùng chung máy trạng thái duyệt.
  */
 export function needsFix(status: string): boolean {
-  return status === "changes_requested" || status === "rejected";
+  return status === "rejected";
 }
 
 /**

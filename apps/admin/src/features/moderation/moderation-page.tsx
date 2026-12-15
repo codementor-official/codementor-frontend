@@ -294,7 +294,7 @@ export function ModerationPage() {
         description: (row) =>
           `${KINDS[row.kind].label} · ${row.authorName ?? "không rõ tác giả"} · cập nhật ${dateFormat.format(new Date(row.updatedAt))}`,
         width: "wide",
-        // Không còn ô "Lý do" thường trực: nó chỉ có nghĩa khi từ chối hoặc yêu cầu sửa,
+        // Không còn ô "Lý do" thường trực: nó chỉ có nghĩa khi từ chối,
         // và trước đây choán một khối cố định trên MỌI lượt mở — kể cả lúc chỉ để xem rồi
         // duyệt. Ngăn này giờ chỉ còn bản xem trước, được hiện trọn vẹn.
         body: (row) => (
@@ -342,21 +342,16 @@ export function ModerationPage() {
           ) : tray === "pending" ? (
             <>
               <RejectDialogButton
-                decisions={row.kind === "pricing"
-                  ? [{ value: "reject", label: "Từ chối" }]
-                  : [
-                      { value: "request_changes", label: "Yêu cầu sửa" },
-                      { value: "reject", label: "Từ chối" },
-                    ]}
+                decisions={[{ value: "reject", label: "Từ chối" }]}
                 description={`"${row.title}"`}
                 disabled={busy}
                 onConfirm={(decision, reason) => decide(row, decision as ModerationDecision, reason)}
                 placeholder="Bắt buộc. Tác giả sẽ đọc đúng câu này trong thông báo."
-                title={row.kind === "pricing" ? "Từ chối đề xuất giá & ưu đãi" : "Từ chối / yêu cầu sửa"}
+                title={row.kind === "pricing" ? "Từ chối đề xuất giá & ưu đãi" : "Từ chối"}
                 variant="ghost"
               >
                 <XCircle aria-hidden="true" className="size-4" />
-                {row.kind === "pricing" ? "Từ chối" : "Từ chối / Yêu cầu sửa"}
+                Từ chối
               </RejectDialogButton>
               <Button disabled={busy} onClick={() => void decide(row, "approve")} type="button">
                 <CheckCheck aria-hidden="true" className="size-4" />

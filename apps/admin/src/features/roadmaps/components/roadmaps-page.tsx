@@ -37,7 +37,7 @@ import type { ModerationDecision } from "@/features/moderation/types";
 import { LecturerFilter, useLecturerOptions } from "@/features/shared/lecturer-filter";
 import { UpdatedRangeFilter, updatedRangeError } from "@/features/shared/updated-range-filter";
 
-const STATUS_OPTIONS = ["pending_review", "changes_requested", "rejected", "published", "archived"] as const;
+const STATUS_OPTIONS = ["pending_review", "rejected", "published", "archived"] as const;
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
 
@@ -176,19 +176,16 @@ export function RoadmapsPage() {
             {row.status === "pending_review" && (
               <>
                 <RejectDialogButton
-                  decisions={[
-                    { value: "request_changes", label: "Yêu cầu sửa" },
-                    { value: "reject", label: "Từ chối" },
-                  ]}
+                  decisions={[{ value: "reject", label: "Từ chối" }]}
                   description="Giảng viên sẽ nhận được đúng lý do này."
                   disabled={busy}
                   onConfirm={(decision, reason) => decide(row.id, decision as ModerationDecision, reason)}
-                  placeholder="Vì sao cần sửa hoặc từ chối?"
-                  title="Từ chối / yêu cầu sửa lộ trình"
+                  placeholder="Vì sao từ chối?"
+                  title="Từ chối lộ trình"
                   variant="ghost"
                 >
                   <XCircle aria-hidden="true" className="size-4" />
-                  Từ chối / Yêu cầu sửa
+                  Từ chối
                 </RejectDialogButton>
                 <Button disabled={busy} onClick={() => void decide(row.id, "approve")}>
                   <CheckCheck aria-hidden="true" className="size-4" />
@@ -253,7 +250,7 @@ export function RoadmapsPage() {
           metrics={[
             { icon: Globe, label: "Công khai", value: countOf(summary.data?.byStatus, "published") },
             { icon: Clock, label: "Chờ duyệt", value: countOf(summary.data?.byStatus, "pending_review") },
-            { icon: PencilLine, label: "Yêu cầu sửa", value: countOf(summary.data?.byStatus, "changes_requested") },
+            { icon: PencilLine, label: "Bị từ chối", value: countOf(summary.data?.byStatus, "rejected") },
             { icon: Undo2, label: "Xin gỡ", value: summary.data?.removalRequested ?? null },
             { icon: UserCheck, label: "Lượt ghi danh", value: summary.data?.enrollments ?? null },
             { icon: Stalled, label: "Đang học", value: learning.data ? learning.data.summary.roadmapEnrollments - learning.data.summary.roadmapsCompleted : null },

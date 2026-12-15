@@ -10,7 +10,6 @@
 export type ContentStatus =
   | "draft"
   | "pending_review"
-  | "changes_requested"
   | "rejected"
   | "published"
   | "archived";

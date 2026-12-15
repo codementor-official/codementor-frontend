@@ -44,7 +44,7 @@ export function AdminShell({ children }: Readonly<{ children: ReactNode }>) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <AdminTopbar onMobileMenu={() => setMobileOpen(true)} />
         {/* Studio screens are split panes and need the edges; every other page keeps its padding. */}
-        <main className={`min-h-0 flex-1 ${STUDIO.test(pathname) ? "overflow-hidden" : "overflow-y-auto p-3 sm:p-4 md:p-6"}`}>
+        <main className={`relative min-h-0 flex-1 ${STUDIO.test(pathname) ? "overflow-hidden" : "overflow-y-auto p-3 sm:p-4 md:p-6"}`}>
           {/* useUrlState (useSearchParams) on list screens needs a boundary above it. */}
           <Suspense fallback={null}>{children}</Suspense>
         </main>

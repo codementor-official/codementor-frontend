@@ -80,20 +80,20 @@ export const KINDS: Record<ContentKind, KindMeta> = {
  * nào từ lưu trữ thẳng tới công khai, và đó là chủ ý.
  *
  * `revert` là đường LÙI cho một quyết định vừa lỡ tay: đưa nội dung trở lại hàng chờ
- * (`pending_review`) để xem lại. Đi được từ `rejected`, `changes_requested` và cả
+ * (`pending_review`) để xem lại. Đi được từ `rejected` và cả
  * `published` — lỡ duyệt cũng là lỡ. Không xoá gì, và mọi lần bấm đều để lại một dòng
  * trong nhật ký kiểm toán.
  */
 export type ModerationDecision =
-  "approve" | "request_changes" | "reject" | "archive" | "restore" | "revert";
+  "approve" | "reject" | "archive" | "restore" | "revert";
 
 /**
  * Ba khay của khu vực duyệt. Trước đây chỉ có khay đầu, và đó là một ngõ cụt: quyết định
  * xong là nội dung biến mất khỏi màn hình duy nhất nhìn thấy nó, nên một cú bấm nhầm
  * không có đường tìm lại.
  *
- * "Đã từ chối" gộp cả `changes_requested`: với người vận hành thì cả hai đều là "đã trả
- * lại cho tác giả", và tách làm hai khay chỉ bắt họ đoán mình đã bấm nút nào tuần trước.
+ * "Đã từ chối" gồm cả bản sửa của nội dung đang công khai bị trả về: backend lọc chung chúng
+ * dưới `rejected`.
  */
 export const MODERATION_TRAYS = [
   "pending",
@@ -120,7 +120,7 @@ export const TRAY_META: Record<
   approved: { label: "Đã duyệt", statuses: ["published"] },
   rejected: {
     label: "Đã từ chối",
-    statuses: ["rejected", "changes_requested"],
+    statuses: ["rejected"],
   },
 };
 
@@ -156,7 +156,7 @@ export interface ArticlePreview {
   tagName: string | null;
   readMinutes: number | null;
   contentHtml: string;
-  /** Lý do từ chối, yêu cầu sửa, HOẶC lý do gỡ (admin hoặc chính tác giả) — cùng một ô. */
+  /** Lý do từ chối HOẶC lý do gỡ (admin hoặc chính tác giả) — cùng một ô. */
   rejectionReason: string | null;
   /** `true` khi tác giả đang xin gỡ bài này (đang `published`) và chờ admin duyệt. */
   removalRequested: boolean;
