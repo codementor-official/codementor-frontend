@@ -1,6 +1,6 @@
 "use client";
 
-import { ReviewFlag, ReviewNotice, RemovalPendingNotice } from "@/components/page/review-notice";
+import { ReviewFlag } from "@/components/page/review-notice";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,7 +8,6 @@ import {
   ArchiveIcon as Archive,
   ArrowSquareOutIcon as ExternalLink,
   FilePlusIcon as FilePlus2,
-  FileTextIcon as FileText,
   NewspaperIcon as Newspaper,
   PencilSimpleIcon as Pencil,
   PlusIcon as Plus,
@@ -16,16 +15,11 @@ import {
   PaperPlaneRightIcon as Send,
   ArrowUUpLeftIcon as Undo2,
   XIcon as X,
-  LightbulbIcon as Lightbulb
 } from "@phosphor-icons/react/ssr";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ApiClientError } from "@codementor/api-client";
 import {
   Button,
-  DetailMeta,
-  DetailRow,
-  DetailSection,
-  DrawerDetail,
   FieldError,
   fieldA11y,
   ManagePage,
@@ -40,6 +34,7 @@ import {
 import { length } from "@codementor/utils";
 import { PageBody } from "@/components/page/page-body";
 import { api } from "@/lib/api";
+import { ArticleDetail } from "@/features/content-detail/content-detail";
 import {
   ARTICLE_STATUSES,
   ARTICLE_STATUS_LABELS,
@@ -200,7 +195,7 @@ function ArticlesPageContent() {
         drawer={{
           title: (row) => row.title,
           description: (row) => ARTICLE_STATUS_LABELS[row.status] ?? row.status,
-          body: (row) => <ArticleDrawerBody row={row} />,
+          body: (row) => <ArticleDetail id={row.id} />,
           footer: (row) => (
             <ArticleDrawerActions
               busy={busy}
@@ -271,52 +266,6 @@ function ArticlesPageContent() {
   );
 }
 
-function ArticleDrawerBody({ row }: { row: ArticleListItem }) {
-  return (
-    <DrawerDetail key={row.id} load={() => api.articles.detail(row.id)}>
-      {(article) => (
-        <>
-          <ReviewNotice reason={article.rejectionReason} status={article.status} />
-          <RemovalPendingNotice
-            reason={article.rejectionReason}
-            removalRequested={article.status === "published" && article.rejectionReason !== null}
-            status={article.status}
-          />
-          <DetailMeta>
-            <DetailRow label="Slug" value={article.slug} />
-            <DetailRow label="Trạng thái" value={ARTICLE_STATUS_LABELS[article.status] ?? article.status} />
-            <DetailRow label="Chủ đề" value={row.tagName ?? "— chưa chọn —"} />
-            <DetailRow label="Thời gian đọc" value={article.readMinutes ? `${article.readMinutes} phút` : "—"} />
-            <DetailRow label="Tác giả" value={article.authorName ?? "—"} />
-            <DetailRow label="Cập nhật" value={dateFormat.format(new Date(article.updatedAt))} />
-          </DetailMeta>
-
-          <DetailSection icon={FileText} title="Tóm tắt">
-            {article.excerpt ? (
-              <p className="text-sm">{article.excerpt}</p>
-            ) : (
-              <p className="text-sm text-muted-foreground">Chưa có tóm tắt.</p>
-            )}
-          </DetailSection>
-
-          {article.takeaway && (
-            <DetailSection icon={Lightbulb} title="Điểm rút ra">
-              <p className="text-sm">{article.takeaway}</p>
-            </DetailSection>
-          )}
-
-          <DetailSection icon={Newspaper} title="Nội dung">
-            {(article.contentHtml ?? "").replace(/<[^>]*>/g, "").trim().length > 0 ? (
-              <div className="rich-text text-sm" dangerouslySetInnerHTML={{ __html: article.contentHtml ?? "" }} />
-            ) : (
-              <p className="text-sm text-muted-foreground">Chưa có nội dung.</p>
-            )}
-          </DetailSection>
-        </>
-      )}
-    </DrawerDetail>
-  );
-}
 
 function ArticleDrawerActions({
   row,

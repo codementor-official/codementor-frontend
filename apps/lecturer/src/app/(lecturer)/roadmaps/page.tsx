@@ -1,19 +1,15 @@
 "use client";
 
-import { ReviewFlag, ReviewNotice, RemovalPendingNotice } from "@/components/page/review-notice";
+import { ReviewFlag } from "@/components/page/review-notice";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArchiveIcon as Archive, BookOpenIcon as BookOpen, FileTextIcon as FileText, PencilSimpleIcon as Pencil, PlusIcon as Plus, ArrowCounterClockwiseIcon as RotateCcw, PathIcon as Route, PaperPlaneRightIcon as Send, ArrowUUpLeftIcon as Undo2 } from "@phosphor-icons/react/ssr";
+import { ArchiveIcon as Archive, PencilSimpleIcon as Pencil, PlusIcon as Plus, ArrowCounterClockwiseIcon as RotateCcw, PathIcon as Route, PaperPlaneRightIcon as Send, ArrowUUpLeftIcon as Undo2 } from "@phosphor-icons/react/ssr";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ApiClientError } from "@codementor/api-client";
 import {
   Button,
   CourseCover,
-  DetailMeta,
-  DetailRow,
-  DetailSection,
-  DrawerDetail,
   ManagePage,
   ReasonButton,
   Select,
@@ -26,6 +22,7 @@ import {
 import { PageBody } from "@/components/page/page-body";
 import { GuardedDeleteButton } from "@/features/delete/guarded-delete";
 import { api } from "@/lib/api";
+import { RoadmapDetail } from "@/features/content-detail/content-detail";
 import { useAuth } from "@/providers/auth-provider";
 import {
   CONTENT_STATUSES,
@@ -199,7 +196,7 @@ function RoadmapsPageContent() {
           title: (row) => row.title,
           description: (row) =>
             `${FIELD_LABELS[row.field]} · ${LEVEL_LABELS[row.level]} · ${CONTENT_STATUS_LABELS[row.status]}`,
-          body: (row) => <RoadmapDrawerBody row={row} />,
+          body: (row) => <RoadmapDetail authorName={row.authorName} id={row.id} />,
           footer: (row) =>
             row.createdBy === user?.id ? (
               <>
@@ -333,82 +330,6 @@ function RoadmapsPageContent() {
   );
 }
 
-function RoadmapDrawerBody({ row }: { row: RoadmapListItem }) {
-  return (
-    <DrawerDetail key={row.id} load={() => api.roadmaps.get(row.id)}>
-      {(roadmap) => {
-        const courses = roadmap.courses ?? [];
-        // Submission is refused while any component course is unpublished, so the blocker
-        // belongs on screen next to the courses causing it.
-        const blocking = courses.filter((course) => course.status !== "published").length;
-
-        return (
-          <>
-            <CourseCover sizes="(max-width: 1024px) 100vw, 800px" className="mb-4 aspect-video h-auto w-full" src={roadmap.coverImageUrl} title={roadmap.title} />
-            <ReviewNotice reason={roadmap.rejectionReason} status={roadmap.status} />
-            <RemovalPendingNotice
-              reason={roadmap.rejectionReason}
-              removalRequested={roadmap.removalRequested}
-              status={roadmap.status}
-            />
-            <DetailMeta>
-              <DetailRow label="Slug" value={roadmap.slug} />
-              <DetailRow label="Lĩnh vực" value={FIELD_LABELS[roadmap.field]} />
-              <DetailRow label="Trình độ" value={LEVEL_LABELS[roadmap.level]} />
-              <DetailRow
-                label="Thời lượng"
-                value={roadmap.estimatedHours ? `${roadmap.estimatedHours} giờ` : "Chưa có"}
-              />
-              <DetailRow label="Tác giả" value={row.authorName ?? "—"} />
-              <DetailRow label="Cập nhật" value={dateFormat.format(new Date(roadmap.updatedAt))} />
-            </DetailMeta>
-
-            {roadmap.description && (
-              <DetailSection icon={FileText} title="Mô tả">
-                <p className="text-sm leading-relaxed">{roadmap.description}</p>
-              </DetailSection>
-            )}
-
-            <DetailSection icon={BookOpen} title={`Khóa học (${courses.length})`}>
-              {courses.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Lộ trình này chưa có khóa học nào.</p>
-              ) : (
-                <>
-                  <ol className="grid gap-2">
-                    {courses.map((course, index) => (
-                      <li
-                        className="flex items-center gap-2 rounded-md border px-3 py-2"
-                        key={course.courseId}
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">
-                            {index + 1}. {course.title}
-                          </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {course.durationHours ? `${course.durationHours} giờ` : "chưa có thời lượng"}
-                            {course.isOptional ? " · tùy chọn" : ""}
-                          </span>
-                        </span>
-                        <StatusBadge tone={CONTENT_STATUS_TONES[course.status]}>
-                          {CONTENT_STATUS_LABELS[course.status]}
-                        </StatusBadge>
-                      </li>
-                    ))}
-                  </ol>
-                  {blocking > 0 && (
-                    <p className="mt-2 text-xs text-warning">
-                      {blocking} khóa học chưa công khai — gửi duyệt lộ trình sẽ bị từ chối.
-                    </p>
-                  )}
-                </>
-              )}
-            </DetailSection>
-          </>
-        );
-      }}
-    </DrawerDetail>
-  );
-}
 
 function describe(cause: unknown): string {
   if (cause instanceof ApiClientError) {

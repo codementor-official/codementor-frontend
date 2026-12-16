@@ -1,14 +1,12 @@
 "use client";
 
-import { ReviewFlag, ReviewNotice, RemovalPendingNotice } from "@/components/page/review-notice";
+import { ReviewFlag } from "@/components/page/review-notice";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArchiveIcon as Archive,
   BookOpenIcon as BookOpen,
-  FileTextIcon as FileText,
-  TreeStructureIcon as ListTree,
   PencilSimpleIcon as Pencil,
   SealPercentIcon as BadgePercent,
   PlusIcon as Plus,
@@ -21,10 +19,6 @@ import { ApiClientError } from "@codementor/api-client";
 import {
   Button,
   CourseCover,
-  DetailMeta,
-  DetailRow,
-  DetailSection,
-  DrawerDetail,
   ManagePage,
   ReasonButton,
   Select,
@@ -37,8 +31,9 @@ import {
 import { PageBody } from "@/components/page/page-body";
 import { GuardedDeleteButton } from "@/features/delete/guarded-delete";
 import { api } from "@/lib/api";
+import { CourseDetail } from "@/features/content-detail/content-detail";
 import { useAuth } from "@/providers/auth-provider";
-import { LESSON_TYPE_LABELS, type CourseListItem } from "@/features/courses/types";
+import { type CourseListItem } from "@/features/courses/types";
 import {
   CONTENT_STATUSES,
   CONTENT_STATUS_LABELS,
@@ -243,7 +238,7 @@ function CoursesPageContent() {
           title: (row) => row.title,
           description: (row) =>
             `${LEVEL_LABELS[row.level]} · ${CONTENT_STATUS_LABELS[row.status]}`,
-          body: (row) => <CourseDrawerBody row={row} />,
+          body: (row) => <CourseDetail authorName={row.authorName} id={row.id} />,
           footer: (row) =>
             (tab === "mine" || row.createdBy === user?.id) ? (
               <>
@@ -396,105 +391,6 @@ function CoursesPageContent() {
   );
 }
 
-function CourseDrawerBody({ row }: { row: CourseListItem }) {
-  return (
-    <DrawerDetail
-      key={row.id}
-      load={async () => {
-        const [course, refs] = await Promise.all([
-          api.courses.get(row.id),
-          api.courses.references(row.id).catch(() => ({ roadmaps: [] })),
-        ]);
-        return { course, referencingRoadmaps: refs.roadmaps };
-      }}
-    >
-      {({ course, referencingRoadmaps }) => {
-        const chapters = course.chapters ?? [];
-        return (
-          <>
-            <CourseCover sizes="(max-width: 1024px) 100vw, 800px" className="mb-4 aspect-video h-auto w-full" src={course.coverImageUrl} title={course.title} />
-            <ReviewNotice reason={course.rejectionReason} status={course.status} />
-            <RemovalPendingNotice
-              reason={course.rejectionReason}
-              removalRequested={course.removalRequested}
-              status={course.status}
-            />
-            <DetailMeta>
-              <DetailRow label="Slug" value={course.slug} />
-              <DetailRow label="Trình độ" value={LEVEL_LABELS[course.level]} />
-              <DetailRow
-                label="Nội dung"
-                value={`${course.totalChapters} chương · ${course.totalLessons} bài`}
-              />
-              <DetailRow
-                label="Thời lượng"
-                value={course.durationHours ? `${course.durationHours} giờ` : "Chưa có"}
-              />
-              <DetailRow label="Tác giả" value={row.authorName ?? "—"} />
-              <DetailRow label="Cập nhật" value={dateFormat.format(new Date(course.updatedAt))} />
-            </DetailMeta>
-
-            {course.description && (
-              <DetailSection icon={FileText} title="Mô tả">
-                <p className="text-sm leading-relaxed">{course.description}</p>
-              </DetailSection>
-            )}
-
-            <DetailSection icon={ListTree} title="Chương trình học">
-              {chapters.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Khóa học này chưa có chương nào.</p>
-              ) : (
-                <ol className="grid gap-2">
-                  {chapters.map((chapter, index) => (
-                    <li className="rounded-md border" key={chapter.id ?? index}>
-                      <div className="flex items-baseline gap-2 border-b px-3 py-2">
-                        <span className="text-sm font-medium">
-                          {index + 1}. {chapter.title}
-                        </span>
-                        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                          {chapter.lessons?.length ?? 0} bài
-                        </span>
-                      </div>
-                      {(chapter.lessons?.length ?? 0) > 0 && (
-                        <ul className="grid gap-1 px-3 py-2">
-                          {chapter.lessons?.map((lesson) => (
-                            <li
-                              className="flex items-baseline gap-2 text-xs"
-                              key={lesson.id ?? lesson.title}
-                            >
-                              <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
-                              <span className="shrink-0 text-muted-foreground">
-                                {LESSON_TYPE_LABELS[lesson.type]}
-                                {lesson.durationMinutes ? ` · ${lesson.durationMinutes}′` : ""}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </DetailSection>
-
-            {referencingRoadmaps.length > 0 && (
-              <DetailSection icon={BookOpen} title={`Đang dùng trong lộ trình (${referencingRoadmaps.length})`}>
-                <ul className="grid gap-2">
-                  {referencingRoadmaps.map((r) => (
-                    <li className="flex items-center justify-between rounded-md border p-3" key={r.id}>
-                      <span className="text-sm font-medium">{r.title}</span>
-                      <span className="text-xs text-muted-foreground">/{r.slug}</span>
-                    </li>
-                  ))}
-                </ul>
-              </DetailSection>
-            )}
-          </>
-        );
-      }}
-    </DrawerDetail>
-  );
-}
 
 function describe(cause: unknown): string {
   if (cause instanceof ApiClientError) {

@@ -1,13 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRightIcon as ArrowRight } from "@phosphor-icons/react/ssr";
-import { StatusBadge, buttonClassName } from "@codementor/ui";
+import { ArrowRightIcon as ArrowRight, EyeIcon as Eye } from "@phosphor-icons/react/ssr";
+import { Button, StatusBadge, buttonClassName } from "@codementor/ui";
 import {
   CONTENT_STATUS_LABELS,
   CONTENT_STATUS_TONES,
   type ContentStatus,
 } from "@codementor/types";
+import { ContentDetailDrawer, type DetailKind } from "@/features/content-detail/content-detail";
 
 /**
  * Kết quả của một lệnh ghi đã áp dụng, dạng thẻ có đường đi tiếp.
@@ -26,6 +28,8 @@ import {
  *   (`exercises/page.tsx:500`).
  * - **Không tự điều hướng.** Agent có thể đang chạy tiếp, và người soạn có thể muốn xem hết rồi
  *   mới mở. Bấm nút là hành động của họ.
+ * - **Xem tại chỗ trước, studio sau.** Có `detail` thì nút "Xem" mở drawer chi tiết ngay trên
+ *   hội thoại; studio mở ở tab mới từ drawer. Mẫu chứng chỉ không có drawer nên giữ link.
  */
 export function ContentCreatedCard({
   title,
@@ -33,6 +37,7 @@ export function ContentCreatedCard({
   kindLabel,
   lines,
   status,
+  detail,
 }: {
   title: string;
   /** "Khóa học", "Bài code"…: tiêu đề tự nó không nói thẻ dẫn sang loại nội dung nào. */
@@ -42,7 +47,10 @@ export function ContentCreatedCard({
   lines?: string[];
   /** Chỉ đặt khi BIẾT chắc, đừng đoán: nội dung đã công khai mà gắn nhãn "Nháp" là nói sai. */
   status?: ContentStatus;
+  /** Loại + id để xem chi tiết trong drawer. Vắng thì thẻ dẫn thẳng sang `href`. */
+  detail?: { kind: DetailKind; id: string };
 }) {
+  const [viewing, setViewing] = useState(false);
   return (
     <section className="my-2 rounded-lg border border-border bg-card p-3.5">
       <div className="flex items-start justify-between gap-3">
@@ -66,11 +74,24 @@ export function ContentCreatedCard({
       )}
 
       <div className="mt-3 flex justify-end">
-        <Link className={buttonClassName()} href={href}>
-          Mở Studio
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
+        {detail ? (
+          <Button onClick={() => setViewing(true)}>
+            <Eye aria-hidden="true" className="size-4" />
+            Xem
+          </Button>
+        ) : (
+          <Link className={buttonClassName()} href={href}>
+            Mở Studio
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        )}
       </div>
+      {detail && (
+        <ContentDetailDrawer
+          onClose={() => setViewing(false)}
+          target={viewing ? { ...detail, title } : null}
+        />
+      )}
     </section>
   );
 }

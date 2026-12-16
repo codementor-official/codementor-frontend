@@ -167,6 +167,7 @@ export function SettledProposal({
   if (outcome?.outcome === "applied" && id) {
     return (
       <ContentCreatedCard
+        detail={target.kind === "certificate" ? undefined : { kind: target.kind, id }}
         href={studioHref({ kind: target.kind, id })}
         kindLabel={CONTENT_KIND_LABELS[target.kind]}
         lines={lines}

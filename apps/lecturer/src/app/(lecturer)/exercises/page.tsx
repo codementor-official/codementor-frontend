@@ -1,17 +1,14 @@
 "use client";
 
-import { ReviewFlag, ReviewNotice, RemovalPendingNotice } from "@/components/page/review-notice";
+import { ReviewFlag } from "@/components/page/review-notice";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArchiveIcon as Archive,
-  BookOpenIcon as BookOpen,
   BracketsCurlyIcon as Braces,
-  FileTextIcon as FileText,
   FlaskIcon as FlaskConical,
   GitForkIcon as GitFork,
-  TranslateIcon as Languages,
   PencilSimpleIcon as Pencil,
   PlusIcon as Plus,
   ArrowCounterClockwiseIcon as RotateCcw,
@@ -21,10 +18,6 @@ import {
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   Button,
-  DetailMeta,
-  DetailRow,
-  DetailSection,
-  DrawerDetail,
   ManagePage,
   ReasonButton,
   Select,
@@ -35,11 +28,10 @@ import {
   useUrlState,
 } from "@codementor/ui";
 import { ApiClientError } from "@codementor/api-client";
-import ReactMarkdown from "react-markdown";
-import rehypeHighlight from "rehype-highlight";
 import { PageBody } from "@/components/page/page-body";
 import { GuardedDeleteButton } from "@/features/delete/guarded-delete";
 import { api } from "@/lib/api";
+import { ExerciseDetail } from "@/features/content-detail/content-detail";
 import { useAuth } from "@/providers/auth-provider";
 import {
   DIFFICULTIES,
@@ -47,7 +39,6 @@ import {
   STATUSES,
   STATUS_LABELS,
   STATUS_TONES,
-  showValue,
   type ExerciseListItem,
   type ExerciseStatus,
 } from "@codementor/solve";
@@ -214,7 +205,7 @@ function ExercisesPageContent() {
           title: (row) => row.title,
           description: (row) =>
             `${DIFFICULTY_LABELS[row.difficulty]} · ${STATUS_LABELS[row.status]}`,
-          body: (row) => <ExerciseDrawerBody row={row} />,
+          body: (row) => <ExerciseDetail authorName={row.authorName} id={row.id} />,
           footer: (row) => (
             <ExerciseDrawerActions
               busy={busyId === row.id}
@@ -303,134 +294,6 @@ function ExercisesPageContent() {
   );
 }
 
-function ExerciseDrawerBody({ row }: { row: ExerciseListItem }) {
-  return (
-    <DrawerDetail
-      key={row.id}
-      load={async () => {
-        const [exercise, refs] = await Promise.all([
-          api.exercises.get(row.id),
-          api.exercises.references(row.id).catch(() => ({ courses: [] })),
-        ]);
-        return { exercise, referencingCourses: refs.courses };
-      }}
-    >
-      {({ exercise, referencingCourses }) => {
-        const languages = exercise.content?.languages ?? [];
-        const publicCases = (exercise.content?.testCases ?? []).filter(
-          (testCase) => testCase.visibility === "public",
-        );
-        const hiddenCount = (exercise.content?.testCases ?? []).length - publicCases.length;
-
-        return (
-          <>
-            <ReviewNotice reason={exercise.rejectionReason} status={exercise.status} />
-            <RemovalPendingNotice
-              reason={exercise.rejectionReason}
-              removalRequested={exercise.removalRequested}
-              status={exercise.status}
-            />
-            <DetailMeta>
-              <DetailRow label="Slug" value={exercise.slug} />
-              <DetailRow label="Độ khó" value={DIFFICULTY_LABELS[exercise.difficulty]} />
-              <DetailRow label="XP thưởng" value={`${exercise.xpReward} XP`} />
-              <DetailRow label="Trạng thái" value={STATUS_LABELS[exercise.status]} />
-              <DetailRow label="Tác giả" value={row.authorName ?? "—"} />
-              <DetailRow
-                label="Giới hạn"
-                value={`${exercise.timeLimitMs} ms · ${Math.round(exercise.memoryLimitKb / 1024)} MB`}
-              />
-              <DetailRow
-                label="Cập nhật"
-                value={dateFormat.format(new Date(exercise.updatedAt))}
-              />
-              {exercise.forkedFromId && (
-                <DetailRow label="Nguồn gốc" value="Fork từ một bài khác" />
-              )}
-            </DetailMeta>
-
-            <DetailSection icon={FileText} title="Đề bài">
-              {exercise.content?.statement ? (
-                <div className="rich-text">
-                  <ReactMarkdown rehypePlugins={[rehypeHighlight]}>
-                    {exercise.content.statement}
-                  </ReactMarkdown>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">Bài này chưa có đề.</p>
-              )}
-            </DetailSection>
-
-            <DetailSection icon={Languages} title="Ngôn ngữ hỗ trợ">
-              {languages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Chưa khai báo ngôn ngữ nào.</p>
-              ) : (
-                <ul className="flex flex-wrap gap-1.5">
-                  {languages.map((language) => (
-                    <li
-                      className="rounded-md border px-2 py-1 text-xs font-medium"
-                      key={language.id}
-                    >
-                      {language.label}
-                      {/* Missing a reference solution is what blocks submission, so it is
-                          worth seeing here rather than only on the submit error. */}
-                      {!language.referenceSolution && (
-                        <span className="ml-1.5 text-warning">chưa có lời giải</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </DetailSection>
-
-            <DetailSection icon={FlaskConical} title={`Test case công khai (${publicCases.length})`}>
-              {publicCases.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Chưa có case công khai nào — học viên sẽ không thấy ví dụ.
-                </p>
-              ) : (
-                <ul className="grid gap-2">
-                  {publicCases.map((testCase) => (
-                    <li className="rounded-md border p-3 font-mono text-xs" key={testCase.order}>
-                      {/* Chế độ hàm lưu `args` là mảng và `expected` là giá trị JSON, nên cả
-                          hai phải qua showValue — in trực tiếp sẽ ra "[object Object]". */}
-                      <p className="font-sans text-muted-foreground">Đầu vào</p>
-                      <pre className="mt-1 whitespace-pre-wrap">
-                        {showValue(testCase.args ?? testCase.input) || "(rỗng)"}
-                      </pre>
-                      <p className="mt-2 font-sans text-muted-foreground">Đầu ra</p>
-                      <pre className="mt-1 whitespace-pre-wrap">
-                        {showValue(testCase.expected) || "(rỗng)"}
-                      </pre>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {hiddenCount > 0 && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Thêm {hiddenCount} case ẩn không hiện ở đây.
-                </p>
-              )}
-            </DetailSection>
-
-            {referencingCourses.length > 0 && (
-              <DetailSection icon={BookOpen} title={`Đang dùng trong khoá học (${referencingCourses.length})`}>
-                <ul className="grid gap-2">
-                  {referencingCourses.map((c) => (
-                    <li className="flex items-center justify-between rounded-md border p-3" key={c.id}>
-                      <span className="text-sm font-medium">{c.title}</span>
-                      <span className="text-xs text-muted-foreground">/{c.slug}</span>
-                    </li>
-                  ))}
-                </ul>
-              </DetailSection>
-            )}
-          </>
-        );
-      }}
-    </DrawerDetail>
-  );
-}
 
 
 function ExerciseDrawerActions({
