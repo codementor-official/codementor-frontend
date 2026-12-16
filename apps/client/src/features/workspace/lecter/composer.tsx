@@ -28,6 +28,18 @@ function Composer(props: ComponentProps<typeof CopilotChatInput>) {
   const { slug } = useLecterContext();
   const toast = useToast();
   const [items, setItems] = useState<LecterAttachment[]>([]);
+  // Danh sách hiện tại, đọc được ĐỒNG BỘ: cờ gán trong updater của `setItems` thì React chạy sau
+  // (lúc render), nên `attach` luôn tưởng không thêm được và báo "tối đa 4 tài liệu".
+  const current = useRef<LecterAttachment[]>([]);
+  const commit = useCallback((next: LecterAttachment[]) => {
+    current.current = next;
+    setItems(next);
+  }, []);
+  const patch = useCallback(
+    (id: string, changes: Partial<LecterAttachment>) =>
+      commit(current.current.map((item) => (item.id === id ? { ...item, ...changes } : item))),
+    [commit],
+  );
 
   // Huỷ mọi vòng chờ đang chạy khi ô nhập bị tháo — người soạn đóng drawer giữa chừng thì không
   // còn ai đọc kết quả, và một vòng poll sống sót sẽ gọi API mãi.
@@ -40,45 +52,33 @@ function Composer(props: ComponentProps<typeof CopilotChatInput>) {
   );
 
   const remove = useCallback(
-    (id: string) => setItems((previous) => previous.filter((item) => item.id !== id)),
-    [],
+    (id: string) => commit(current.current.filter((item) => item.id !== id)),
+    [commit],
   );
 
   const attach = useCallback(
     async (document: { id: string; title: string }) => {
-      let added = false;
-      setItems((previous) => {
-        if (previous.some((item) => item.id === document.id)) return previous;
-        if (previous.length >= MAX_ATTACHMENTS) return previous;
-        added = true;
-        return [...previous, { ...document, state: "indexing" }];
-      });
-      if (!added) {
+      const previous = current.current;
+      if (previous.some((item) => item.id === document.id)) return;
+      if (previous.length >= MAX_ATTACHMENTS) {
         toast.error(`Mỗi lượt gửi tối đa ${MAX_ATTACHMENTS} tài liệu.`);
         return;
       }
+      commit([...previous, { ...document, state: "indexing" }]);
       const controller = new AbortController();
       aborts.current.push(controller);
       try {
         const result = await prepareDocument(slug, document.id, controller.signal);
-        setItems((previous) =>
-          previous.map((item) => (item.id === document.id ? { ...item, ...result } : item)),
-        );
+        patch(document.id, result);
         if (result.state === "failed")
           toast.error(`Không đọc được "${document.title}"${result.error ? `: ${result.error}` : "."}`);
       } catch (error) {
         if (controller.signal.aborted) return;
-        setItems((previous) =>
-          previous.map((item) =>
-            item.id === document.id
-              ? { ...item, state: "failed", error: error instanceof Error ? error.message : undefined }
-              : item,
-          ),
-        );
+        patch(document.id, { state: "failed", error: error instanceof Error ? error.message : undefined });
         toast.error(error instanceof Error ? error.message : "Không xử lý được tài liệu.");
       }
     },
-    [slug, toast],
+    [slug, toast, commit, patch],
   );
 
   // Tài liệu chưa xử lý xong thì Lecter đọc ra rỗng rồi nói sai với người soạn: khoá Gửi.
@@ -99,7 +99,7 @@ function Composer(props: ComponentProps<typeof CopilotChatInput>) {
       text.trim() + serializeAttachments(ready.map(({ id, title }) => ({ kind: "document", id, title }))),
     );
     setText("");
-    setItems([]);
+    commit([]);
   };
 
   return (

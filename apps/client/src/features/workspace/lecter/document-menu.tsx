@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FileTextIcon as FileText, CircleNotchIcon as Loader2, PlusIcon as Plus } from "@phosphor-icons/react/ssr";
+import { FileTextIcon as FileText, CircleNotchIcon as Loader2, PlusIcon as Plus, XIcon as X } from "@phosphor-icons/react/ssr";
 import { composerIconButtonClass, FieldError, fieldA11y, useToast } from "@codementor/ui";
 import { search as searchRule } from "@codementor/utils";
 import { Pagination } from "@/components/ui/pagination";
@@ -49,6 +49,7 @@ export function LecterDocumentMenu({
   const [documents, setDocuments] = useState(EMPTY);
   const [loading, setLoading] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const open = rect !== null;
 
   const load = useCallback(async () => {
@@ -80,12 +81,20 @@ export function LecterDocumentMenu({
     if (!open) return;
     const close = () => setRect(null);
     const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && close();
+    // Click ngoài bảng thì đóng. Nút `+` tự bật/tắt bằng onClick của nó, nên bỏ qua ở đây — không
+    // thì nó đóng rồi onClick lại mở ngay.
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) close();
+    };
     window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
     // `scroll` với `capture`: khung chat cuộn trong chính nó, sự kiện không nổi lên `window`.
     window.addEventListener("scroll", close, true);
     window.addEventListener("resize", close);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("scroll", close, true);
       window.removeEventListener("resize", close);
     };
@@ -112,10 +121,10 @@ export function LecterDocumentMenu({
       {rect &&
         createPortal(
           <div
+            ref={menuRef}
             role="menu"
-            // `mousedown` ở ngoài không đóng menu ở đây: bảng chọn có ô tìm kiếm và phân trang,
-            // đóng theo click ngoài sẽ cắt ngang giữa lúc người soạn đang gõ. Escape, cuộn và
-            // đổi kích thước là ba lối đóng.
+            // Đóng bằng nút X, Escape, click ngoài bảng, cuộn hoặc đổi kích thước. Gõ tìm và bấm
+            // phân trang nằm TRONG bảng nên không bị cắt ngang.
             className="fixed z-[60] w-80 rounded-lg border border-border bg-card p-2 shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
             style={{ bottom: window.innerHeight - rect.top + 8, left: rect.left }}
           >
@@ -135,6 +144,14 @@ export function LecterDocumentMenu({
                 />
               </label>
               <span className="shrink-0 text-xs text-text-faint">{selected.length} đã chọn</span>
+              <button
+                type="button"
+                aria-label="Đóng danh sách tài liệu"
+                onClick={() => setRect(null)}
+                className="flex size-7 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-bg hover:text-navy"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+              </button>
             </div>
             <FieldError className="px-1 pb-2 text-xs" error={queryError} htmlFor="lecter-document-search" />
 
