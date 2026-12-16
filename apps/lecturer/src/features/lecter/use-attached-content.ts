@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 /**
  * Nội dung mà giảng viên đính kèm vào tin nhắn kế tiếp gửi cho Lecter.
@@ -40,31 +40,40 @@ export const MAX_ATTACHMENTS = 4;
 
 export function useAttachedContent() {
   const [items, setItems] = useState<AttachedItem[]>([]);
+  // Danh sách hiện tại, đọc được ĐỒNG BỘ. `attach` phải trả lời ngay "có thêm được không"; cờ gán
+  // trong updater của `setItems` thì React chạy sau (lúc render), nên luôn đọc ra `false` và báo
+  // "tối đa 4 mục" dù mới chọn một.
+  const current = useRef<AttachedItem[]>([]);
+  const commit = useCallback((next: AttachedItem[]) => {
+    current.current = next;
+    setItems(next);
+  }, []);
 
   /** Trả về `false` khi đã đủ trần, để nơi gọi báo cho người soạn thay vì im lặng bỏ qua. */
-  const attach = useCallback((item: AttachedItem) => {
-    let added = false;
-    setItems((previous) => {
-      if (previous.some((existing) => existing.id === item.id)) return previous;
-      if (previous.length >= MAX_ATTACHMENTS) return previous;
-      added = true;
-      return [...previous, item];
-    });
-    return added;
-  }, []);
+  const attach = useCallback(
+    (item: AttachedItem) => {
+      const previous = current.current;
+      if (previous.some((existing) => existing.id === item.id)) return true; // đã có sẵn: không phải "đầy"
+      if (previous.length >= MAX_ATTACHMENTS) return false;
+      commit([...previous, item]);
+      return true;
+    },
+    [commit],
+  );
 
   /** Cập nhật trạng thái xử lý của một tệp đang tải lên. */
-  const update = useCallback((id: string, changes: Partial<AttachedItem>) => {
-    setItems((previous) =>
-      previous.map((item) => (item.id === id ? { ...item, ...changes } : item)),
-    );
-  }, []);
+  const update = useCallback(
+    (id: string, changes: Partial<AttachedItem>) =>
+      commit(current.current.map((item) => (item.id === id ? { ...item, ...changes } : item))),
+    [commit],
+  );
 
-  const remove = useCallback((id: string) => {
-    setItems((previous) => previous.filter((item) => item.id !== id));
-  }, []);
+  const remove = useCallback(
+    (id: string) => commit(current.current.filter((item) => item.id !== id)),
+    [commit],
+  );
 
-  const clear = useCallback(() => setItems([]), []);
+  const clear = useCallback(() => commit([]), [commit]);
 
   /**
    * Phần ghép vào cuối tin nhắn. Id là thứ duy nhất Lecter thật sự cần; `title` đứng cạnh để
