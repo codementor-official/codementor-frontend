@@ -268,8 +268,8 @@ const RESERVED_WORDS = new Set([
 export function functionName(value: string, label = "Tên hàm"): FieldError {
   const name = value.trim();
   if (name.length === 0) return `${label} không được để trống`;
-  if (!/^[a-z][a-z0-9_]*$/.test(name)) {
-    return `${label} phải là snake_case: bắt đầu bằng chữ thường, chỉ gồm chữ thường, số, gạch dưới`;
+  if (!/^[a-z][a-zA-Z0-9_]*$/.test(name)) {
+    return `${label} phải là snake_case hoặc camelCase: bắt đầu bằng chữ thường, chỉ gồm chữ, số, gạch dưới`;
   }
   if (RESERVED_WORDS.has(name)) return `${label} "${name}" trùng từ khoá của Python/JavaScript/Java`;
   return undefined;

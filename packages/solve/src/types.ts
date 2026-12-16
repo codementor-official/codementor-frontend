@@ -82,7 +82,7 @@ export interface FunctionParameter {
 }
 
 export interface FunctionSignature {
-  /** snake_case; bộ sinh code đổi sang camelCase cho JS/Java. */
+  /** snake_case hoặc camelCase; bộ sinh code đổi sang camelCase cho JS/Java/Go/PHP. */
   functionName: string;
   parameters: FunctionParameter[];
   returnType: TypeIR;
