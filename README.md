@@ -77,11 +77,11 @@ in through Keycloak at `https://id.codementor.cloud`.
 
 | Area | Routes | What learners do |
 | --- | --- | --- |
-| Discover | `/explore`, `/search`, `/roadmaps`, `/courses`, `/articles` | Browse learning paths, courses and articles; search and filter |
+| Discover | `/`, `/explore`, `/search`, `/roadmaps`, `/courses`, `/articles` | The landing page (follows the light or dark theme), then browse learning paths, courses and articles; search and filter |
 | Learn | `/roadmaps/[id]/…/learn/[lessonId]`, `/courses/[id]/lessons/[lessonId]` | Study video, theory and exercise lessons; progress unlocks the next ones |
 | Practise | `/practice`, `/solve/[exerciseId]` | Solve coding exercises in a three-pane editor, run tests, submit, get hints from **Codey** |
-| Study groups | `/workspace`, `/workspace/[groupId]` | Join with an invite code, share documents, do assignments, chat, ask the **Tutor** about group documents |
-| AI | `/ai-tutor` | Talk to the AI assistant |
+| Study groups | `/workspace`, `/workspace/[groupId]`, `/workspace/pricing`, `/workspace/billing` | Join with an invite code, share documents, do assignments, chat; group lecturers draft exercises with **Lecter**; owners pick a Free, Plus, Pro or Team plan and see per-group quota |
+| AI | `/ai-tutor` | Ask **Trợ lý Tutor** about approved group documents; answers quote their sources, and a ring next to "Gửi" shows today's questions used (green, amber from 70 %, red from 90 %) |
 | Account | `/dashboard`, `/profile`, `/settings`, `/saved`, `/purchases` | Track progress, streaks and XP; manage the profile, reminders and purchases |
 
 </details>
