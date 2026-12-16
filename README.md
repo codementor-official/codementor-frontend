@@ -163,6 +163,7 @@ The full rules: [`docs/architecture/frontend-architecture.md`](docs/architecture
 | Monorepo | pnpm 11 workspaces · Turborepo |
 | Authentication | Keycloak OIDC through a backend-for-frontend; encrypted HTTP-only session cookies (JWE) |
 | Realtime | Socket.IO client to `realtime-service` |
+| AI chat | CopilotKit (AG-UI streaming) for Codey, Lecter and Trợ lý Tutor; one shared `AiComposer` in `packages/ui` |
 | Quality | ESLint (including UI rules) · `tsc` · `node:assert` self-checks run with `tsx` |
 | Hosting | Vercel — one project per application |
 
