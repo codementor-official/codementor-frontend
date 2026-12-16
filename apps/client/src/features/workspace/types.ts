@@ -297,6 +297,8 @@ export interface WorkspaceExercise {
   estimatedMinutes: number | null;
   timeLimitMs: number;
   memoryLimitKb: number;
+  /** Lúc bài được thêm vào nhóm; danh sách sắp mới → cũ theo trường này. */
+  createdAt: string;
   dueAt: string | null;
   attemptLimit: number | null;
   allowRetry: boolean;

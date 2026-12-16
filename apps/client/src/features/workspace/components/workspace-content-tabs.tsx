@@ -993,6 +993,7 @@ export function WorkspaceExercisesTab({
           "Trạng thái",
           "Số thành viên được giao",
           "Hạn nộp",
+          "Ngày tạo",
         ],
         response.items.map((item) => [
           item.title,
@@ -1000,6 +1001,7 @@ export function WorkspaceExercisesTab({
           item.publicationStatus === "published" ? "Đang hiển thị" : "Đã ẩn",
           item.assignedCount,
           item.dueAt ? csvDateTime(item.dueAt) : "Không giới hạn",
+          csvDateTime(item.createdAt),
         ]),
       );
     } catch (error) {
@@ -1295,6 +1297,12 @@ export function WorkspaceExercisesTab({
                     ? ` · ${ex.myAssignment.submissionCount} lượt nộp`
                     : ""}
                 </p>
+              </div>
+              <div className="w-28 shrink-0 text-xs">
+                <p className="text-2xs text-text-faint">Ngày tạo</p>
+                <time className="tabular-nums text-text-muted" dateTime={ex.createdAt}>
+                  {formatDate(ex.createdAt)}
+                </time>
               </div>
               <Button
                 href={workspaceSolveHref(
