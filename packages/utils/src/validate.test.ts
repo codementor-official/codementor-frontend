@@ -121,6 +121,8 @@ assert.equal(promotion({ label: "Sale", startsAt: "a", endsAt: "b" }).discount, 
 assert.equal(functionName("solve_quadratic"), undefined);
 assert.equal(functionName("two_sum2"), undefined);
 assert.equal(functionName(""), "Tên hàm không được để trống");
+assert.equal(functionName("countEven"), undefined);
+assert.equal(functionName("solveQuadratic2"), undefined);
 assert.notEqual(functionName("SolveIt"), undefined);
 assert.notEqual(functionName("2sum"), undefined);
 assert.notEqual(functionName("two-sum"), undefined);

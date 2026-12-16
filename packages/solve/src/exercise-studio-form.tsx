@@ -596,7 +596,7 @@ function SignatureCard({
       <Field
         error={functionNameError}
         htmlFor="functionName"
-        hint="snake_case. Hệ thống tự đổi sang camelCase cho JavaScript, TypeScript, Java, Go và PHP."
+        hint="snake_case hoặc camelCase. Hệ thống tự đổi sang camelCase cho JavaScript, TypeScript, Java, Go và PHP."
         label="Tên hàm"
       >
         <input
