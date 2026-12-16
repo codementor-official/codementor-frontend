@@ -1638,7 +1638,7 @@ function ExerciseDetailDialog({
               difficulty,
               content: data.content
                 ? { ...data.content, statement: statement.trim() }
-                : { statement: statement.trim(), ioMode: "stdin_stdout" },
+                : { statement: statement.trim(), ioMode: "function" },
             }
           : {}),
         ...(data.canPublish ? { publicationStatus, reason: publicationReason.trim() || undefined } : {}),

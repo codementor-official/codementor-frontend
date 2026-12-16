@@ -43,7 +43,8 @@ const signature = z.object({
  */
 const contentSchema = z.object({
   statement: z.string().optional(),
-  ioMode: z.enum(["stdin_stdout", "function"]).optional(),
+  // Chỉ còn chế độ hàm: đề xuất stdin/stdout bị từ chối ngay ở bước đọc tham số.
+  ioMode: z.literal("function").optional(),
   signature: signature.optional(),
   constraints: z.array(z.string()).optional(),
   hints: z

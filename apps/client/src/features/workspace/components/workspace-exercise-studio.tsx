@@ -46,7 +46,7 @@ const inputClass =
 
 const EMPTY_CONTENT: ExerciseContent = {
   statement: "",
-  ioMode: "stdin_stdout",
+  ioMode: "function",
   testCases: [],
   languages: [],
   evaluation: { checker: "trimmed", stopOnFirstFailure: false },

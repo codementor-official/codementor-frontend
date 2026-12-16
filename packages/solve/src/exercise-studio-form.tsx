@@ -568,7 +568,7 @@ function SignatureCard({
     });
 
   return (
-    <Card className="p-4">
+    <Card className="p-4" id="studio-io">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <Braces aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -743,15 +743,21 @@ export function ExerciseCodeForm({
   //  phải client — chỉ judge biết C không có `map`.
   const [unsupported, setUnsupported] = useState<Record<string, string>>({});
 
-  const patchContent = (partial: Partial<ExerciseContent>) =>
-    onChange({ ...value, content: { ...value.content, ...partial } });
-
   const languages = value.content.languages ?? [];
   const testCases = value.content.testCases ?? [];
   const selectedIds = new Set(languages.map((language) => language.id));
 
-  const ioMode: IoMode = value.content.ioMode ?? "stdin_stdout";
+  // Chỉ còn ra đề theo chữ ký hàm. stdin/stdout chỉ còn ở bài cũ: ghi rõ `stdin_stdout`, hoặc
+  // không ghi `ioMode` nhưng đã có test case (bài soạn trước khi có chế độ hàm). Bài mới (chưa
+  // có case nào) là chế độ hàm, và `ioMode` được ghi vào ở lần sửa đầu tiên.
+  const legacyStdio =
+    value.content.ioMode === "stdin_stdout" ||
+    (value.content.ioMode === undefined && testCases.length > 0);
+  const ioMode: IoMode = legacyStdio ? "stdin_stdout" : "function";
   const isFunction = ioMode === "function";
+
+  const patchContent = (partial: Partial<ExerciseContent>) =>
+    onChange({ ...value, content: { ...value.content, ioMode, ...partial } });
   const signature = value.content.signature ?? EMPTY_SIGNATURE;
   const parameters = signature.parameters ?? [];
   // Chỉ chào ra ngôn ngữ có driver phía judge; chọn ngôn ngữ khác thì bài không chạy được.
@@ -759,16 +765,11 @@ export function ExerciseCodeForm({
     ? LANGUAGES.filter((language) => supportsFunctionMode(language.id))
     : LANGUAGES;
 
-  const switchMode = (next: IoMode) => {
-    if (next === ioMode) return;
-    if (next === "stdin_stdout") {
-      patchContent({ ioMode: next });
-      return;
-    }
-    // Chuyển sang chế độ hàm thì bỏ ngôn ngữ chưa có driver, thay vì để bài giữ một ngôn ngữ
-    // không bao giờ chấm được.
+  /** Chuyển bài stdin/stdout cũ sang chữ ký hàm. Một chiều: không còn đường quay lại. */
+  const convertToFunction = () => {
+    // Bỏ ngôn ngữ chưa có driver, thay vì để bài giữ một ngôn ngữ không bao giờ chấm được.
     patchContent({
-      ioMode: next,
+      ioMode: "function",
       signature: value.content.signature ?? EMPTY_SIGNATURE,
       languages: languages.filter((language) =>
         supportsFunctionMode(language.id),
@@ -1079,26 +1080,22 @@ export function ExerciseCodeForm({
 
   return (
     <fieldset className="grid gap-3" disabled={readOnly}>
-      <Card className="p-4" id="studio-io">
-        <CardHeading
-          hint={
-            isFunction
-              ? "Học viên chỉ viết thân hàm; hệ thống so sánh giá trị trả về."
-              : "Học viên viết cả chương trình, kể cả phần đọc đầu vào; hệ thống so chuỗi in ra."
-          }
-          icon={Workflow}
-          title="Cách ra đề"
-        />
-        <Select
-          label="Cách ra đề"
-          onChange={(next) => switchMode(next as IoMode)}
-          options={[
-            { value: "function", label: "Chữ ký hàm" },
-            { value: "stdin_stdout", label: "stdin / stdout (cũ)" },
-          ]}
-          value={ioMode}
-        />
-      </Card>
+      {!isFunction && (
+        <Card className="border-warning/40 bg-warning/5 p-4" id="studio-io">
+          <CardHeading
+            hint="Đề bài stdin/stdout đã ngừng hỗ trợ. Bài cũ vẫn chấm được, nhưng phải chuyển sang chữ ký hàm thì mới gửi duyệt lại được."
+            icon={Workflow}
+            title="Bài cũ dạng stdin / stdout"
+          />
+          <p className="mb-3 text-sm text-muted-foreground">
+            Sau khi chuyển: khai báo chữ ký hàm, rồi viết lại test case theo tham số và lời giải
+            mẫu theo hàm.
+          </p>
+          <Button onClick={convertToFunction} size="sm" type="button" variant="outline">
+            Chuyển sang chữ ký hàm
+          </Button>
+        </Card>
+      )}
 
       {isFunction && (
         <SignatureCard
