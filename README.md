@@ -119,7 +119,7 @@ flowchart TB
     UI["<b>Browser</b><br/>React UI built from packages/ui"]
 
     subgraph App["Next.js app"]
-        AUTH["<b>/api/auth/*</b><br/>BFF sign-in"]
+        AUTH["<b>/api/auth/*</b><br/>BFF password sign-in"]
         PROXY["<b>/api/backend/*</b><br/>API proxy"]
         RSC["<b>App Router</b><br/>Server Components"]
         COOKIE[("Encrypted<br/>session cookie")]
@@ -129,8 +129,10 @@ flowchart TB
     KONG["<b>Kong gateway</b><br/>/api/v1"]
     RT["<b>realtime-service</b><br/>/socket.io"]
 
-    UI -->|sign in| AUTH
-    UI -->|fetch| PROXY
+    UI -->|password sign-in| AUTH
+    UI -->|fetch, password session| PROXY
+    UI -.->|Google/Facebook popup| KC
+    UI -->|fetch, social session: Bearer| KONG
     UI -->|navigate| RSC
     UI <-->|WebSocket| RT
     AUTH <-->|confidential client| KC
@@ -260,6 +262,15 @@ Reference: [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md) (tokens and components) and
 
 ## Authentication
 
+Sign-in is **by email only**: the realm uses the email as the username, and the profile "Username" is
+a public handle, not a login. There are two kinds of session:
+
+| | Password | Google or Facebook |
+| --- | --- | --- |
+| Sign-in | The app's own form posts to the BFF (`/api/auth/*`) | A Keycloak popup, closed as soon as it returns |
+| Where the tokens live | An encrypted HTTP-only cookie (JWE); the browser never sees them | In memory in the tab, renewed silently |
+| API calls | `/api/backend/*` decrypts the cookie, refreshes if needed and forwards with `Authorization: Bearer` | Straight to Kong with `Authorization: Bearer` |
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -269,8 +280,8 @@ sequenceDiagram
     participant KC as Keycloak
     participant API as /api/backend/* → Kong
 
-    User->>App: Sign in (password, Google or Facebook)
-    App->>BFF: credentials or popup result
+    User->>App: Sign in with email and password
+    App->>BFF: credentials
     BFF->>KC: token request (confidential client)
     KC-->>BFF: access + refresh tokens
     BFF-->>App: Set-Cookie (encrypted, HTTP-only)
@@ -280,7 +291,9 @@ sequenceDiagram
     API->>API: forward with Authorization: Bearer
 ```
 
-- The browser **never sees** an access or refresh token.
+- **Keycloak's own pages never show.** Its login theme hands every page back to the app: inside the
+  popup it reports the error and closes; outside it redirects to `/login?authError=…`.
+- **Google and Facebook link to an existing account** with the same email automatically.
 - The BFF client `codementor-web-bff` is shared by all three apps, so its secret must match in
   every deployment.
 - An administrator can open reported content in the client already signed in, through a
