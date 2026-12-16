@@ -159,6 +159,9 @@ export interface JudgeRunPayload {
  */
 export const TYPE_OPTIONS: { value: string; label: string; ir: TypeIR }[] = [
   { value: "int", label: "Số nguyên", ir: { kind: "int" } },
+  // Không có dòng này thì chữ ký `long` mở ra hiện thành "Số nguyên", và chạm vào ô là đổi
+  // lặng lẽ sang `int` — bài tràn số với giá trị lớn.
+  { value: "long", label: "Số nguyên lớn (64 bit)", ir: { kind: "long" } },
   { value: "float", label: "Số thực", ir: { kind: "float" } },
   { value: "bool", label: "Đúng/Sai", ir: { kind: "bool" } },
   { value: "string", label: "Chuỗi", ir: { kind: "string" } },
