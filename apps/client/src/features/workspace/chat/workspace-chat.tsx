@@ -27,6 +27,7 @@ import { Card } from "@/components/ui/card";
 import type { WorkspaceDetail, WorkspaceMessage, WorkspaceRole } from "../types";
 import type { WorkspaceChatState } from "./use-workspace-chat";
 import { api } from "@/lib/api";
+import { ChatSlugContext, ViewableImage, ViewableLink } from "./signed-attachment";
 
 export function WorkspaceChatTab({
   detail,
@@ -100,6 +101,7 @@ export function WorkspaceChatTab({
   };
 
   return (
+    <ChatSlugContext.Provider value={detail.slug}>
     <Card className="flex h-[calc(100dvh-10.5rem)] min-h-[34rem] max-h-[calc(100dvh-7rem)] w-full min-w-0 flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
         <div>
@@ -189,9 +191,10 @@ export function WorkspaceChatTab({
       )}
       <Modal open={resourcesOpen} onClose={() => setResourcesOpen(false)} title="Tài nguyên đã chia sẻ trong chat" width="lg">
         <p className="mb-4 text-xs text-text-muted">Tổng hợp file và liên kết từ tối đa 500 tin nhắn gần nhất của nhóm.</p>
-        {resourcesLoading ? <p className="flex items-center gap-2 py-8 text-sm text-text-muted"><LoaderCircle className="h-4 w-4 animate-spin" /> Đang tổng hợp tài nguyên…</p> : resourcesError ? <p role="alert" className="text-sm text-danger">{resourcesError}</p> : resources.length === 0 ? <div className="py-10 text-center"><Paperclip className="mx-auto h-6 w-6 text-text-faint" /><p className="mt-2 text-sm font-semibold text-navy">Chưa có file hoặc liên kết</p><p className="mt-1 text-xs text-text-muted">Các URL được chia sẻ trong chat sẽ xuất hiện tại đây.</p></div> : <ul className="max-h-[60dvh] divide-y divide-border-soft overflow-y-auto">{resources.map((resource) => <li key={resource.url}><a href={resource.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 py-3 hover:text-primary"><span className="rounded-lg bg-bg p-2 text-primary">{resource.kind === "file" ? <Paperclip className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-navy">{resource.title}</span><span className="text-2xs text-text-muted">{resource.senderName} · {new Date(resource.createdAt).toLocaleString("vi-VN")}</span></span><ExternalLink className="h-4 w-4 text-text-faint" /></a></li>)}</ul>}
+        {resourcesLoading ? <p className="flex items-center gap-2 py-8 text-sm text-text-muted"><LoaderCircle className="h-4 w-4 animate-spin" /> Đang tổng hợp tài nguyên…</p> : resourcesError ? <p role="alert" className="text-sm text-danger">{resourcesError}</p> : resources.length === 0 ? <div className="py-10 text-center"><Paperclip className="mx-auto h-6 w-6 text-text-faint" /><p className="mt-2 text-sm font-semibold text-navy">Chưa có file hoặc liên kết</p><p className="mt-1 text-xs text-text-muted">Các URL được chia sẻ trong chat sẽ xuất hiện tại đây.</p></div> : <ul className="max-h-[60dvh] divide-y divide-border-soft overflow-y-auto">{resources.map((resource) => <li key={resource.url}><ViewableLink url={resource.url} className="flex items-center gap-3 py-3 hover:text-primary"><span className="rounded-lg bg-bg p-2 text-primary">{resource.kind === "file" ? <Paperclip className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-navy">{resource.title}</span><span className="text-2xs text-text-muted">{resource.senderName} · {new Date(resource.createdAt).toLocaleString("vi-VN")}</span></span><ExternalLink className="h-4 w-4 text-text-faint" /></ViewableLink></li>)}</ul>}
       </Modal>
     </Card>
+    </ChatSlugContext.Provider>
   );
 }
 
@@ -489,7 +492,17 @@ function RichMessage({ content }: { content: string }) {
     return (
       <div className="space-y-1 break-words">
         <AttachmentLabel {...attachment} />
-        {linkify(attachment.url)}
+        <ViewableLink url={attachment.url} className="block font-medium text-primary underline-offset-2 hover:underline">
+          {attachment.image ? (
+            <ViewableImage
+              url={attachment.url}
+              alt={attachment.name}
+              className="mt-2 block max-h-56 w-auto max-w-[min(100%,28rem)] rounded-lg border border-border object-contain"
+            />
+          ) : (
+            "Mở tệp"
+          )}
+        </ViewableLink>
       </div>
     );
   }

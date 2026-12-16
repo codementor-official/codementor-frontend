@@ -588,6 +588,11 @@ export const api = {
         total: number;
         scannedMessages: number;
       }>(`/workspaces/${encodeURIComponent(slug)}/messages/resources`),
+    /** Link ký sẵn cho một tệp chat: tệp nằm dưới `private/`, URL thô trong tin nhắn không mở được. */
+    messageAttachmentView: (slug: string, url: string) =>
+      unwrap<{ url: string; expiresInSeconds: number }>(
+        `/workspaces/${encodeURIComponent(slug)}/messages/attachments/view?url=${encodeURIComponent(url)}`,
+      ),
     messageAttachmentUploadUrl: (
       slug: string,
       body: { filename: string; contentType: string; sizeBytes: number },
