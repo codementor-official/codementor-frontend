@@ -161,8 +161,8 @@ function CheckNotes({ check, error }: { check: LecterContentCheck | null; error:
   const runs = check.runs
     .map((run) =>
       run.verdict
-        ? `${run.language}: ${run.verdict} ${run.passedTests ?? 0}/${run.totalTests ?? 0}`
-        : `${run.language}: ${run.error ?? "không chạy được"}`,
+        ? `${run.language}: ${run.verdict} ${run.passed ?? 0}/${run.total ?? 0}`
+        : `${run.language}: ${run.unavailable ?? "không chạy được"}`,
     )
     .join(" · ");
   return (

@@ -14,9 +14,10 @@ export interface LecterContentCheck {
   runs: {
     language: string;
     verdict?: string;
-    passedTests?: number;
-    totalTests?: number;
-    error?: string;
+    passed?: number;
+    total?: number;
+    /** Bộ chấm không trả lời được — lý do. */
+    unavailable?: string;
   }[];
 }
 
