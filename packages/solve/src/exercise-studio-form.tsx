@@ -68,7 +68,7 @@ export function exerciseBriefErrors(
     // Slug đã khoá thì không phải lỗi của người đang sửa — đừng tô đỏ thứ họ không đổi được.
     slug: slugLocked ? undefined : slugRule(draft.slug),
     summary: draft.summary.trim().length > 500 ? "Tóm tắt tối đa 500 ký tự" : undefined,
-    estimatedMinutes: integer(draft.estimatedMinutes, "Thời lượng", { min: 1, max: 100000 }),
+    estimatedMinutes: integer(draft.estimatedMinutes, "Thời lượng", { min: 1, max: 1440 }),
     xpReward:
       draft.xpReward === undefined
         ? undefined

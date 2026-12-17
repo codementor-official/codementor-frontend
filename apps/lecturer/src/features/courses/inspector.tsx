@@ -448,7 +448,7 @@ function LessonInspector({
             </Field>
 
             <Field
-              error={integer(lesson.durationMinutes, "Thời lượng", { min: 1, max: 100000 })}
+              error={integer(lesson.durationMinutes, "Thời lượng", { min: 1, max: 1440 })}
               htmlFor="lesson-duration"
               label="Thời lượng (phút)"
             >

@@ -378,7 +378,7 @@ export default function CourseStudioPage() {
       const where = `Chương ${chapterIndex + 1} · Bài ${lessonIndex + 1}`;
       const problem =
         text(lesson.title, 200, `Tiêu đề bài ở ${where}`) ??
-        integer(lesson.durationMinutes, `Thời lượng ở ${where}`, { min: 1, max: 100000 });
+        integer(lesson.durationMinutes, `Thời lượng ở ${where}`, { min: 1, max: 1440 });
       return problem ? [problem] : [];
     }),
   )[0];
