@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
@@ -256,10 +256,13 @@ export function RichTextEditor({
   value,
   onChange,
   placeholder = "Bắt đầu soạn nội dung bài học...",
+  disabled = false,
 }: {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
+  /** Chỉ đọc: `<fieldset disabled>` không khoá được vùng contenteditable, phải tắt ở Tiptap. */
+  disabled?: boolean;
 }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
@@ -288,6 +291,7 @@ export function RichTextEditor({
       Placeholder.configure({ placeholder }),
     ],
     content: value,
+    editable: !disabled,
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
       attributes: {
@@ -296,6 +300,10 @@ export function RichTextEditor({
       },
     },
   });
+
+  useEffect(() => {
+    editor?.setEditable(!disabled);
+  }, [editor, disabled]);
 
   const openLink = () => {
     // Prefill with the current link so the modal edits rather than blanks it.

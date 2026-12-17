@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { assignIds, keepKeys, mergeSaved, rememberIds, reviewedWithCourse, toDraft, type DraftChapter, type StoredChapter } from "./types";
+import { assignIds, courseDuration, keepKeys, mergeSaved, rememberIds, reviewedWithCourse, toDraft, type DraftChapter, type StoredChapter } from "./types";
 
 const lesson = (key: string, id?: string) => ({ key, id }) as DraftChapter["lessons"][number];
 const chapter = (key: string, id: string | undefined, lessons: DraftChapter["lessons"]) =>
@@ -52,3 +52,11 @@ assert.deepEqual(
 );
 
 console.log("ok");
+
+// Thời lượng cộng theo phút, không làm tròn lên giờ.
+const timed = (...minutes: number[]) => [{ lessons: minutes.map((durationMinutes) => ({ durationMinutes })) }] as StoredChapter[];
+assert.equal(courseDuration({ durationHours: 2, chapters: timed(10, 5, 20, 15, 15, 5) }), "1 giờ 10 phút");
+assert.equal(courseDuration({ durationHours: 1, chapters: timed(10) }), "10 phút");
+assert.equal(courseDuration({ durationHours: 1, chapters: timed(60) }), "1 giờ");
+assert.equal(courseDuration({ durationHours: 3 }), "3 giờ");
+assert.equal(courseDuration({ durationHours: null, chapters: [] }), null);

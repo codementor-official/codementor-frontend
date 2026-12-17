@@ -28,7 +28,7 @@ export function TopicPicker({
   max = 8,
   readOnly = false,
   label = "Chủ đề",
-  hint = "Dùng để gợi ý nội dung cùng chủ đề cho học viên. Gõ để tìm, Enter để thêm; tên chưa có sẽ được tạo mới.",
+  hint = "Dùng để gợi ý nội dung cùng chủ đề cho học viên. Gõ để tìm, Enter để chọn gợi ý; muốn thêm tên chưa có thì bấm nút “Tạo …”.",
 }: {
   /** Id chủ đề đã chọn. */
   value: string[];
@@ -54,13 +54,20 @@ export function TopicPicker({
     .filter((topic): topic is TopicOption => Boolean(topic));
   const full = value.length >= max;
 
-  const add = async () => {
+  // `explicit`: người dùng bấm nút "Tạo …". Enter thì chỉ chọn thứ đã có — gõ dở "Đệ" rồi Enter
+  // không được tạo chủ đề "Đệ" cho cả hệ thống.
+  const add = async (explicit: boolean) => {
     const name = draft.trim();
     if (name === "" || full) return;
 
-    const existing = options.find(
-      (option) => option.name.toLowerCase() === name.toLowerCase(),
-    );
+    const lower = name.toLowerCase();
+    const free = options.filter((option) => !value.includes(option.id));
+    const existing =
+      options.find((option) => option.name.toLowerCase() === lower) ??
+      (explicit
+        ? undefined
+        : (free.find((option) => option.name.toLowerCase().startsWith(lower)) ??
+          free.find((option) => option.name.toLowerCase().includes(lower))));
     if (existing) {
       setError(null);
       setDraft("");
@@ -68,8 +75,12 @@ export function TopicPicker({
       return;
     }
 
-    if (!onCreate) {
-      setError(`Chưa có chủ đề “${name}”.`);
+    if (!onCreate || !explicit) {
+      setError(
+        onCreate
+          ? `Chưa có chủ đề “${name}”. Bấm “Tạo “${name}”” nếu muốn tạo chủ đề mới.`
+          : `Chưa có chủ đề “${name}”.`,
+      );
       return;
     }
 
@@ -137,7 +148,7 @@ export function TopicPicker({
             // Enter trong một form là "gửi đi"; ở đây nó phải là "thêm chủ đề này".
             if (event.key !== "Enter") return;
             event.preventDefault();
-            void add();
+            void add(false);
           }}
           placeholder={full ? `Đã đủ ${max} chủ đề` : "Đệ quy, Đồ thị, ..."}
           value={draft}
@@ -151,12 +162,14 @@ export function TopicPicker({
         </datalist>
         <Button
           disabled={readOnly || full || busy || draft.trim() === ""}
-          onClick={() => void add()}
+          onClick={() => void add(true)}
           type="button"
           variant="outline"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-          Thêm
+          {onCreate && draft.trim() !== "" && !options.some((option) => option.name.toLowerCase() === draft.trim().toLowerCase())
+            ? `Tạo “${draft.trim()}”`
+            : "Thêm"}
         </Button>
       </div>
 

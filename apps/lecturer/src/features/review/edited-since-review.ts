@@ -32,6 +32,17 @@ function write(all: Record<string, true>) {
 
 /** Called by `unwrap` after every successful write; ignores reads and other resources. */
 export function trackContentWrite(method: string | undefined, path: string) {
+  // Hủy giá mới: dấu "đã sửa" do lượt lưu giá để lại không còn đúng. Phần sửa khác (nếu có) vẫn
+  // được cờ `editedSinceReview` của máy chủ giữ.
+  const cancelled = /^\/commerce\/courses\/([0-9a-f-]{36})\/price\/cancel$/.exec(path);
+  if (cancelled && method && method !== "GET" && typeof window !== "undefined") {
+    const all = read();
+    if (all[`courses:${cancelled[1]}`]) {
+      delete all[`courses:${cancelled[1]}`];
+      write(all);
+    }
+    return;
+  }
   // Giá mới của khoá đã công khai là nháp, đi cùng lượt "Gửi duyệt lại" của khoá.
   const match = /^\/(courses|roadmaps|articles)\/([0-9a-f-]{36})(\/[^?]*)?/.exec(path.replace(/^\/commerce(?=\/courses\/[0-9a-f-]{36}\/price$)/, ""));
   if (!match || !method || method === "GET" || typeof window === "undefined") return;

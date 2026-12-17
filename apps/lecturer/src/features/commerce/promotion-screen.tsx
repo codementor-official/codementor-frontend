@@ -20,9 +20,9 @@ import {
   useToast,
   useUrlState,
 } from "@codementor/ui";
-import { promotion as promotionRule, toNumber } from "@codementor/utils";
+import { MIN_PAID_PRICE_VND, promotion as promotionRule, toNumber } from "@codementor/utils";
 import { inputClassName } from "@/components/form/field";
-import { earningsApi } from "./api";
+import { earningsApi, vnd } from "./api";
 import { PendingPrice } from "./pending-price";
 
 function localDate(value: Date) {
@@ -31,11 +31,9 @@ function localDate(value: Date) {
     .slice(0, 16);
 }
 
+/** Giá sau giảm, làm tròn xuống nghìn đồng. Dưới `MIN_PAID_PRICE_VND` thì máy chủ từ chối (409). */
 function discountedPrice(listPrice: number, percent: number) {
-  return Math.max(
-    1_000,
-    Math.floor((listPrice * (100 - percent)) / 100_000) * 1_000,
-  );
+  return Math.floor((listPrice * (100 - percent)) / 100_000) * 1_000;
 }
 
 function state(item: CoursePromotionProduct) {
@@ -128,6 +126,8 @@ export function LecturerPromotionScreen() {
       });
   }, [filter, items, query, sort]);
 
+  const percent = form.errors.discount ? 0 : toNumber(discount) || 0;
+  const tooLow = (item: CoursePromotionProduct) => discountedPrice(item.listPriceVnd, percent) < MIN_PAID_PRICE_VND;
   const candidates = items.filter(
     (item) => item.status !== "pending_review" && item.listPriceVnd > 1_000 && item.pendingPriceVnd == null && item.promotionRequest?.status !== "pending",
   );
@@ -319,7 +319,7 @@ export function LecturerPromotionScreen() {
         footer={
           <>
             <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>Hủy</Button>
-            <Button disabled={busy || !selected.length} onClick={() => { if (form.validate()) void submit(); }}>
+            <Button disabled={busy || !selected.length || items.some((item) => selected.includes(item.courseId) && tooLow(item))} onClick={() => { if (form.validate()) void submit(); }}>
               {busy ? "Đang gửi…" : `Gửi ${selected.length} khóa học để duyệt`}
             </Button>
           </>
@@ -341,7 +341,9 @@ export function LecturerPromotionScreen() {
                   <input type="checkbox" checked={checked} onChange={() => setSelected((current) => checked ? current.filter((id) => id !== item.courseId) : [...current, item.courseId])} />
                   <CourseCover src={item.coverImageUrl} title={item.title} className="h-12 w-20" />
                   <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.title}</strong><span className="text-xs text-muted-foreground">{item.promotion ? "Sẽ cập nhật ưu đãi hiện tại" : "Chưa có khuyến mãi"}</span></span>
-                  <CoursePrice className="text-sm" priceVnd={discountedPrice(item.listPriceVnd, form.errors.discount ? 0 : toNumber(discount) || 0)} listPriceVnd={item.listPriceVnd} />
+                  {tooLow(item)
+                    ? <span className="text-right text-xs text-destructive" role={checked ? "alert" : undefined}>Giá sau giảm dưới {vnd(MIN_PAID_PRICE_VND)}. Giảm ít hơn hoặc bỏ khóa này.</span>
+                    : <CoursePrice className="text-sm" priceVnd={discountedPrice(item.listPriceVnd, percent)} listPriceVnd={item.listPriceVnd} />}
                 </label>
               );
             })}
