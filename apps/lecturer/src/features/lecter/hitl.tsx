@@ -3,7 +3,7 @@
 import { useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { mergeExerciseContent, type ExerciseContent } from "@codementor/solve";
-import { metaChangeLines, nextTagIds, sentChanges } from "./tag-changes";
+import { metaChangeLines, nextTagIds, realTagIds, sentChanges } from "./tag-changes";
 import { api } from "@/lib/api";
 import { ProposalCard, SettledProposal, readOutcome, savedWithErrors } from "./proposal-card";
 
@@ -92,20 +92,26 @@ export function LecterHumanInTheLoop() {
     {
       name: "create_exercise",
       description:
-        "Tạo một bài code MỚI ở trạng thái nháp. Chỉ tạo vỏ (tiêu đề, độ khó, tóm tắt); đề bài, " +
+        "Tạo một bài code MỚI ở trạng thái nháp. Chỉ tạo vỏ (tiêu đề, độ khó, tóm tắt, chủ đề); đề bài, " +
         "test case và lời giải mẫu lưu sau bằng save_exercise_content. Người dùng phải xác nhận.",
       parameters: z.object({
         title: z.string().max(200).describe("Tiêu đề bài, tối đa 200 ký tự."),
         difficulty,
         summary: z.string().max(500).optional().describe("Tóm tắt MỘT câu, tối đa 500 ký tự. Dài hơn là backend từ chối."),
         slug: z.string().max(80).optional().describe("Bỏ trống thì hệ thống tự sinh từ tiêu đề."),
+        tagIds: z
+          .array(z.string())
+          .optional()
+          .describe("Chủ đề của bài: id có thật lấy từ list_topics, tối đa 8. Được nhờ gắn chủ đề thì gửi ở đây."),
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress") return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề xuất…</p>;
         const title = `Tạo bài nháp: ${args.title}`;
+        const tagIds = realTagIds(args.tagIds);
         const lines = [
           `Độ khó: ${args.difficulty}`,
           args.summary ? `Tóm tắt: ${args.summary}` : "Chưa có tóm tắt",
+          ...(tagIds.length ? [`Chủ đề: ${tagIds.length} chủ đề`] : []),
         ];
         // Đã xử lý xong, nạp lại từ lịch sử: KHÔNG vẽ lại nút. Xem `SettledProposal`.
         if (status === "complete")
@@ -130,6 +136,14 @@ export function LecterHumanInTheLoop() {
                 difficulty: args.difficulty,
                 summary: args.summary ?? null,
               });
+              // API tạo bài không nhận chủ đề nên gắn bằng lệnh thứ hai. Hỏng ở đây KHÔNG được báo là
+              // tạo thất bại: bài đã có, Lecter mà đề xuất lại thì thành hai bài.
+              const tagged =
+                tagIds.length > 0 &&
+                (await api.exercises.update(created.id, { tagIds }).then(
+                  () => true,
+                  () => false,
+                ));
               await respond?.(
                 JSON.stringify({
                   outcome: "applied",
@@ -137,7 +151,11 @@ export function LecterHumanInTheLoop() {
                   slug: created.slug,
                   title: created.title,
                   status: "draft",
-                  note: "Đã tạo bài nháp. Dùng id này cho các bước sau.",
+                  note:
+                    "Đã tạo bài nháp. Dùng id này cho các bước sau. " +
+                    (tagged
+                      ? `Đã gắn ${tagIds.length} chủ đề.`
+                      : "Bài CHƯA có chủ đề: người soạn có nhờ thì gọi update_exercise_meta với tagIds từ list_topics."),
                 }),
               );
               return "Đã tạo bài nháp";

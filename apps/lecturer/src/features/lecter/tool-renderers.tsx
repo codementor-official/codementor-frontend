@@ -100,7 +100,8 @@ export function ToolRenderers() {
           label={`Chạy thử lời giải${parameters?.language ? ` bằng ${parameters.language}` : ""}`}
           status={status}
           detail={status === "complete" ? firstLine(result) : undefined}
-          failed={Boolean(result && !result.startsWith("verdict=accepted"))}
+          // "Chạy được…" = chạy để lấy đáp án, chưa có gì để chấm: không phải lỗi.
+          failed={Boolean(result && !/^(verdict=accepted|Chạy được)/.test(result))}
         />
       ),
     },

@@ -7,7 +7,7 @@ const call = (id: string, name: string): PhaseMessage => ({
   content: "",
   toolCalls: [{ id, function: { name } }],
 });
-const result = (id: string): PhaseMessage => ({ role: "tool", toolCallId: id, content: "ok" });
+const result = (id: string, content = "ok"): PhaseMessage => ({ role: "tool", toolCallId: id, content });
 const user: PhaseMessage = { role: "user", content: "soạn bài" };
 
 assert.equal(statusFromMessages([user]), "Đang suy nghĩ…");
@@ -15,12 +15,17 @@ assert.equal(statusFromMessages([user, call("a", "read_workspace_document")]), "
 assert.equal(statusFromMessages([user, call("a", "search_workspace_exercises"), result("a")]), "Đang suy nghĩ…");
 assert.equal(statusFromMessages([user, call("a", "run_solution")]), "Đang chạy lời giải…");
 assert.equal(
-  statusFromMessages([user, call("a", "run_solution"), result("a"), call("b", "run_solution")]),
+  statusFromMessages([user, call("a", "run_solution"), result("a", "verdict=compile_error pass=0/3"), call("b", "run_solution")]),
   "Đang sửa lỗi…",
+);
+// Chạy tiếp ngôn ngữ thứ hai sau khi ngôn ngữ đầu đúng thì không phải sửa lỗi.
+assert.equal(
+  statusFromMessages([user, call("a", "run_solution"), result("a", "verdict=accepted pass=3/3"), call("b", "run_solution")]),
+  "Đang chạy lời giải…",
 );
 // Lần chạy ở lượt TRƯỚC không tính.
 assert.equal(
-  statusFromMessages([user, call("a", "run_solution"), result("a"), user, call("b", "run_solution")]),
+  statusFromMessages([user, call("a", "run_solution"), result("a", "verdict=wrong_answer"), user, call("b", "run_solution")]),
   "Đang chạy lời giải…",
 );
 assert.equal(statusFromMessages([user, { role: "assistant", content: "Đề bài…" }]), "Đang soạn…");

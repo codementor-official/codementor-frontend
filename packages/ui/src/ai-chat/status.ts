@@ -25,7 +25,7 @@ export interface PhaseMessage {
 
 /**
  * Nhãn indicator suy ra từ các tin SAU tin người dùng cuối cùng:
- * tool còn chờ kết quả → nhãn của tool đó (lần chạy lời giải thứ hai trở đi là "sửa lỗi");
+ * tool còn chờ kết quả → nhãn của tool đó (chạy lại lời giải sau một lần hỏng là "sửa lỗi");
  * trợ lý đã có chữ → "Đang soạn"; chưa có gì → "Đang suy nghĩ".
  */
 export function statusFromMessages(messages: readonly PhaseMessage[]): string {
@@ -37,7 +37,11 @@ export function statusFromMessages(messages: readonly PhaseMessage[]): string {
   const pending = calls.filter((call) => !answered.has(call.id)).at(-1);
   if (pending) {
     const name = pending.function.name;
-    if (name === "run_solution" && calls.filter((c) => c.function.name === name).length > 1) return "Đang sửa lỗi…";
+    // Chạy ngôn ngữ thứ hai không phải sửa lỗi: chỉ tính khi lần chạy gần nhất đã hỏng.
+    const runs = new Set(calls.filter((c) => c.function.name === "run_solution").map((c) => c.id));
+    const lastRun = turn.findLast((m) => m.role === "tool" && m.toolCallId && runs.has(m.toolCallId));
+    if (name === "run_solution" && /^(verdict=(?!accepted)|CHƯA CHẠY)/.test(String(lastRun?.content ?? "")))
+      return "Đang sửa lỗi…";
     return toolPhase(name);
   }
   const last = turn.at(-1);
