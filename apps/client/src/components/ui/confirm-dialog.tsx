@@ -21,6 +21,7 @@ export function ConfirmDialog({
   /** `danger` for irreversible removal, `default` for reversible state changes. */
   tone = "danger",
   children,
+  busy = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -31,6 +32,8 @@ export function ConfirmDialog({
   cancelLabel?: string;
   tone?: "danger" | "default";
   children?: ReactNode;
+  /** Request in flight: lock the confirm button so a double click cannot send it twice. */
+  busy?: boolean;
 }) {
   return (
     <Modal
@@ -43,7 +46,7 @@ export function ConfirmDialog({
           <Button size="sm" variant="outline" onClick={onClose}>
             {cancelLabel}
           </Button>
-          <Button size="sm" variant={tone === "danger" ? "primary" : "outline"} onClick={onConfirm}>
+          <Button size="sm" variant={tone === "danger" ? "primary" : "outline"} disabled={busy} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </>

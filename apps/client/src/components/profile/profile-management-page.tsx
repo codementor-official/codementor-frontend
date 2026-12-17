@@ -305,7 +305,7 @@ function ProfilePanel() {
           </Card>
           </aside>
 
-          <main className="min-w-0 space-y-5">
+          <div className="min-w-0 space-y-5">
             <div className="grid gap-5 md:grid-cols-2">
               <Card className="flex min-h-48 items-center gap-6 p-5">
                 <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-full p-2" style={{ background: `conic-gradient(var(--color-primary) ${solvedPercent}%, var(--color-border-soft) 0)` }}>
@@ -332,7 +332,7 @@ function ProfilePanel() {
             </div>
             <ActivityHeatmap activity={activity} />
             <RecentActivity items={recentActivity} />
-          </main>
+          </div>
         </div>
       </div>
 

@@ -26,7 +26,7 @@ const FAQ = [
   },
   {
     q: "Thanh toán gói nhóm thế nào?",
-    a: "Mỗi kỳ tháng hoặc năm thanh toán một lần qua VNPAY hoặc MoMo, bằng VND. Gói không tự gia hạn: bạn được nhắc trước ngày hết hạn và có thời gian ân hạn.",
+    a: "Mỗi kỳ tháng hoặc năm thanh toán một lần qua VNPAY, bằng VND. Gói không tự gia hạn: bạn được nhắc trước ngày hết hạn và có thời gian ân hạn.",
   },
   {
     q: "Chứng chỉ có kiểm tra được không?",

@@ -185,7 +185,7 @@ export function Pricing({ catalog }: { catalog: PlanCatalog | null }) {
 
             <div className={s.priceNote}>
               <span>
-                Mỗi kỳ thanh toán một lần qua VNPAY hoặc MoMo; gia hạn thủ công, không tự trừ tiền.
+                Mỗi kỳ thanh toán một lần qua VNPAY; gia hạn thủ công, không tự trừ tiền.
                 {fairUse && " Thành viên không giới hạn áp dụng chính sách sử dụng hợp lý."}
               </span>
               <Link href="/workspace/pricing">So sánh chi tiết các gói</Link>

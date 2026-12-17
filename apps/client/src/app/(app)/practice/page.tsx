@@ -224,7 +224,7 @@ export default function PracticePage() {
       />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <main className="min-w-0">
+        <div className="min-w-0">
           {!search.trim() &&
             difficulty === "all" &&
             kind === "all" &&
@@ -367,7 +367,7 @@ export default function PracticePage() {
             </>
           )}
           </section>
-        </main>
+        </div>
 
         <aside className="space-y-4 xl:sticky xl:top-5 xl:self-start">
           <StreakCard

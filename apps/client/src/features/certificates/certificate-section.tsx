@@ -158,7 +158,7 @@ export function CertificateSection({ subject, subjectId }: { subject: Certificat
                 if (!nameError(name)) setConfirming(true);
               }}
             >
-              Nhận chứng chỉ
+              Tiếp tục
             </Button>
           )
         }

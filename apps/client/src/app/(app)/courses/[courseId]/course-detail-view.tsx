@@ -1,5 +1,6 @@
 "use client";
 
+import { hasOrdinal } from "@/lib/catalogue/ordinal";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -206,7 +207,7 @@ export function CourseDetailView({ courseId, viaRoadmapId }: { courseId: string;
                       * và học viên sẽ đọc được "Chương 1, Chương 3". */}
                     <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-bold text-navy">
                       <span className="truncate">
-                        Chương {chapterIndex + 1}: {chapter.title}
+                        {hasOrdinal(chapter.title, "Chương") ? chapter.title : `Chương ${chapterIndex + 1}: ${chapter.title}`}
                       </span>
                       {/* Tùy chọn chỉ đáng nói khi đã ghi danh: người chưa học chưa có gì
                         * để "tính là hoàn thành" cả, nên cờ này chưa có ý nghĩa với họ. */}
@@ -247,7 +248,7 @@ export function CourseDetailView({ courseId, viaRoadmapId }: { courseId: string;
                                 <Icon className="h-4 w-4 shrink-0 text-text-faint" />
                               )}
                               <span className="min-w-0 flex-1 truncate text-sm text-text">
-                                <span className="text-text-faint">Bài {lessonIndex + 1}.</span>{" "}
+                                {!hasOrdinal(lesson.title, "Bài") && <span className="text-text-faint">Bài {lessonIndex + 1}. </span>}
                                 {lesson.title}
                               </span>
                               {/* Cho học trước: luôn đáng nói, kể cả chưa ghi danh — đó chính
@@ -365,7 +366,7 @@ export function CourseDetailView({ courseId, viaRoadmapId }: { courseId: string;
           <Card className="p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="text-sm font-bold text-navy">
-                {offer && offer.priceVnd > 0 && !offer.owned ? "Thông tin mua khóa học" : "Bắt đầu học"}
+                {offer && offer.priceVnd > 0 && !offer.owned ? "Thông tin mua khóa học" : enrolled ? "Bắt đầu học" : "Tham gia khóa học"}
               </h2>
               <div className="flex items-center gap-1">
                 <SaveButton compact targetType="COURSE" targetId={course.id} />

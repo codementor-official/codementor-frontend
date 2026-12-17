@@ -153,7 +153,7 @@ export function PricingScreen() {
           giữ nguyên hạn mức và giá đã mua khi bạn gia hạn liên tục.
         </Explainer>
         <Explainer icon={CalendarClock} title="Gia hạn thủ công, không tự trừ tiền">
-          Mỗi kỳ được thanh toán một lần qua VNPAY hoặc MoMo. Chúng tôi nhắc bạn trước ngày hết hạn và cho thêm thời gian ân
+          Mỗi kỳ được thanh toán một lần qua VNPAY. Chúng tôi nhắc bạn trước ngày hết hạn và cho thêm thời gian ân
           hạn để gia hạn mà không mất hạn mức.
         </Explainer>
         <Explainer icon={BadgeCheck} title="Không bao giờ xoá dữ liệu của bạn">

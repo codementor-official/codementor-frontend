@@ -97,7 +97,8 @@ export function useWorkspaceChat(
           mergeMessages([...page.items].reverse(), current),
         );
         setCursor(page.nextCursor);
-        setUnreadCount(unread.count);
+        // The chat may have been opened (and marked read) while this request was in flight.
+        setUnreadCount(fullVisibleRef.current || miniVisibleRef.current ? 0 : unread.count);
       })
       .catch((cause) => {
         if (!cancelled)

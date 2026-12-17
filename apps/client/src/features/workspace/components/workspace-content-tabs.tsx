@@ -863,6 +863,7 @@ export function WorkspaceExercisesTab({
   const [reminders, setReminders] = useState<WorkspaceExercise[]>([]);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<WorkspaceExercise | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
   const [removeReason, setRemoveReason] = useState("");
   const [removeAttempted, setRemoveAttempted] = useState(false);
   // `WorkspaceContentQueryDto.q` ≤ 200. Quá trần thì báo lỗi và không gọi API.
@@ -962,6 +963,7 @@ export function WorkspaceExercisesTab({
     if (!removing) return;
     setRemoveAttempted(true);
     if (reasonRule(removeReason)) return;
+    setRemoveBusy(true);
     try {
       await api.workspaces.deleteWorkspaceExercise(detail.slug, removing.id, removeReason.trim());
       setRemoving(null);
@@ -971,6 +973,8 @@ export function WorkspaceExercisesTab({
       await load();
     } catch (e) {
       toast.error(messageOf(e));
+    } finally {
+      setRemoveBusy(false);
     }
   };
   const exportExercises = async () => {
@@ -1020,7 +1024,7 @@ export function WorkspaceExercisesTab({
                 <p className="mt-1 text-xs text-text-faint">
                   {advanced
                     ? `${memberIds.length} thành viên đang được chọn để phân công`
-                    : `Giao cho cả nhóm (${memberIds.length} thành viên). Hạn nộp và giao cho từng người có trong gói Plus trở lên.`}
+                    : `Giao cho cả nhóm (${memberIds.length} thành viên, không gồm chủ nhóm). Hạn nộp và giao cho từng người có trong gói Plus trở lên.`}
                 </p>
               )}
             </div>
@@ -1405,6 +1409,7 @@ export function WorkspaceExercisesTab({
         open={removing !== null}
         onClose={() => { setRemoving(null); setRemoveReason(""); setRemoveAttempted(false); }}
         onConfirm={() => void remove()}
+        busy={removeBusy}
         title="Chuyển bài tập vào mục đã xóa?"
         confirmLabel="Gỡ"
         message={`Bài “${removing?.title ?? ""}” sẽ được ẩn khỏi thành viên và vẫn có thể khôi phục.`}

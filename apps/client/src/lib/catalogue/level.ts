@@ -9,7 +9,7 @@ import type { Difficulty } from "@/components/ui/badge";
 const LEVEL_TO_DIFFICULTY: Record<string, Difficulty> = {
   none: "Cơ bản",
   basic: "Cơ bản",
-  intermediate: "Trung bình",
+  intermediate: "Trung cấp", // courses and roadmaps say "Trung cấp"; exercises keep "Trung bình"
   experienced: "Nâng cao",
 };
 

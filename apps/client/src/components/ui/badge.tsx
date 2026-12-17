@@ -32,11 +32,12 @@ export function Badge({
   );
 }
 
-export type Difficulty = "Cơ bản" | "Trung bình" | "Nâng cao";
+export type Difficulty = "Cơ bản" | "Trung bình" | "Trung cấp" | "Nâng cao";
 
 const difficultyTone: Record<Difficulty, Tone> = {
   "Cơ bản": "neutral",
   "Trung bình": "primary",
+  "Trung cấp": "primary",
   "Nâng cao": "navy",
 };
 

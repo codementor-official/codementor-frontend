@@ -548,7 +548,12 @@ function SignatureCard({
   const parameters = signature.parameters ?? [];
   // Cùng luật `validateFunctionMode` ở exercise-service — backend chỉ chặn lúc gửi duyệt,
   // form báo ngay khi gõ.
-  const functionNameError = functionNameRule(signature.functionName ?? "");
+  // Same rule as the brief fields: an empty name is only flagged once the field was touched.
+  const [nameTouched, setNameTouched] = useState(false);
+  const functionNameError =
+    nameTouched || (signature.functionName ?? "").trim() !== ""
+      ? functionNameRule(signature.functionName ?? "")
+      : undefined;
   const parameterError = (name: string, index: number) =>
     !name.trim()
       ? "Tên tham số không được để trống"
@@ -602,6 +607,7 @@ function SignatureCard({
         <input
           {...fieldA11y("functionName", functionNameError)}
           className={`${inputClassName} font-mono`}
+          onBlur={() => setNameTouched(true)}
           onChange={(event) =>
             onChange({ ...signature, functionName: event.target.value })
           }
