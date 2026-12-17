@@ -249,6 +249,8 @@ export function PurchasesScreen({ orderId }: { orderId?: string }) {
                 )}
                 {detail.status === "pending" && (
                   <ConfirmButton
+                    cancelLabel="Giữ đơn"
+                    className="min-h-[42px]"
                     confirmLabel="Hủy đơn hàng"
                     description="Đơn sẽ không thanh toán được nữa; bạn có thể đặt lại bất cứ lúc nào. Nếu vừa chuyển tiền, hãy bấm “Cập nhật trạng thái” thay vì hủy."
                     disabled={busy}

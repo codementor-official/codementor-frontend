@@ -17,6 +17,7 @@ export function ConfirmButton({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Huỷ",
   children,
   variant = "danger",
   ...buttonProps
@@ -28,6 +29,8 @@ export function ConfirmButton({
   description: ReactNode;
   /** Nhãn nút xác nhận. Mặc định dùng chính nhãn của nút gốc. */
   confirmLabel?: string;
+  /** Nhãn nút đóng hộp. Đổi khi chính thao tác là “hủy”, để hai nút không đọc giống nhau. */
+  cancelLabel?: string;
   children: ReactNode;
 } & Omit<ComponentProps<typeof Button>, "onClick" | "children">) {
   const [open, setOpen] = useState(false);
@@ -43,7 +46,7 @@ export function ConfirmButton({
         footer={
           <div className="flex justify-end gap-2">
             <Button disabled={running} onClick={() => setOpen(false)} type="button" variant="outline">
-              Huỷ
+              {cancelLabel}
             </Button>
             <Button
               disabled={running}
