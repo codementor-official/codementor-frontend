@@ -729,7 +729,10 @@ export function ExerciseSummary({
           ],
           [
             "Phạm vi",
-            exercise.visibility === "public" ? "công khai" : "trong nhóm",
+            // Bài nháp xem trong khóa học: duyệt khóa mới quyết nó vào kho chung hay chỉ mở trong khóa.
+            compact && exercise.visibility === "public" && exercise.status !== "published"
+              ? "theo khóa học: khóa trả phí thì chỉ học viên của khóa, khóa miễn phí thì kho chung"
+              : (VISIBILITY_LABELS[exercise.visibility] ?? exercise.visibility),
           ],
           [
             "Ngôn ngữ",
@@ -890,6 +893,12 @@ function RevisionDiff({ revision }: { revision: ExercisePreview }) {
 }
 
 const levelLabel = (level: string) => LEVEL_LABELS[level as keyof typeof LEVEL_LABELS] ?? level;
+
+const VISIBILITY_LABELS: Record<string, string> = {
+  public: "công khai",
+  group: "trong nhóm",
+  course: "chỉ học viên của khóa học",
+};
 
 const EXERCISE_KIND_LABELS: Record<string, string> = {
   code: "Bài code",

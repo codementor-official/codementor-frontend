@@ -212,6 +212,9 @@ export function ExerciseDetail({
               <DetailRow label="Độ khó" value={DIFFICULTY_LABELS[exercise.difficulty]} />
               <DetailRow label="XP thưởng" value={`${exercise.xpReward} XP`} />
               <DetailRow label="Trạng thái" value={STATUS_LABELS[exercise.status]} />
+              {exercise.visibility === "course" && (
+                <DetailRow label="Phạm vi" value="Chỉ học viên của khóa học, không có trong kho luyện tập" />
+              )}
               {authorName !== undefined && <DetailRow label="Tác giả" value={authorName ?? "—"} />}
               <DetailRow
                 label="Giới hạn"
