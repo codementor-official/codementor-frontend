@@ -473,7 +473,8 @@ export default function CourseStudioPage() {
   const draftExerciseNote = draftExercises.length > 0 && (
     <span className="mb-2 block text-warning">
       {draftExercises.length} bài code chưa công khai sẽ được Admin duyệt cùng khóa học:{" "}
-      {draftExercises.map((lesson) => `“${lesson.exerciseTitle ?? lesson.title}”`).join(", ")}.
+      {draftExercises.map((lesson) => `“${lesson.exerciseTitle ?? lesson.title}”`).join(", ")}. Khóa trả phí thì
+      chỉ học viên của khóa mở được; khóa miễn phí thì bài vào kho luyện tập chung.
     </span>
   );
 

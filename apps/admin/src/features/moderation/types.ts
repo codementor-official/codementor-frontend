@@ -234,6 +234,7 @@ export interface ExercisePreview {
   memoryLimitKb: number;
   /** Có bản sửa chờ duyệt: chi tiết `?revision=1` là bản sửa, học viên vẫn làm bản cũ. */
   hasPendingRevision?: boolean;
+  status: string;
   visibility: string;
   rejectionReason: string | null;
   removalRequested: boolean;
