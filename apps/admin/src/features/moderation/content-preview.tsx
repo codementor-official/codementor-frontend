@@ -35,6 +35,7 @@ import {
   type RoadmapPreview,
 } from "./types";
 import { PriceReviewPanel } from "./price-review-panel";
+import { courseRevisionChanges } from "./course-revision-changes";
 
 /**
  * Bản xem trước của nội dung đang chờ duyệt.
@@ -134,6 +135,7 @@ export function ContentPreview({ item }: { item: QueueItem }) {
         contentId={item.id}
         data={data}
         hideReason={asking || note !== null}
+        liveDuringReview={item.liveDuringReview === true}
         kind={item.kind}
       />
     </>
@@ -202,11 +204,13 @@ function Body({
   kind,
   contentId,
   hideReason,
+  liveDuringReview,
 }: {
   data: unknown;
   kind: ContentKind;
   contentId: string;
   hideReason: boolean;
+  liveDuringReview: boolean;
 }) {
   if (kind === "articles")
     return (
@@ -218,6 +222,7 @@ function Body({
         course={data as CoursePreview}
         courseId={contentId}
         hideReason={hideReason}
+        liveDuringReview={liveDuringReview}
       />
     );
   if (kind === "roadmaps")
@@ -327,10 +332,12 @@ function CourseBody({
   course,
   courseId,
   hideReason,
+  liveDuringReview = false,
 }: {
   course: CoursePreview;
   courseId: string;
   hideReason: boolean;
+  liveDuringReview?: boolean;
 }) {
   const chapters = course.chapters ?? [];
   const money = (value: number) =>
@@ -344,7 +351,7 @@ function CourseBody({
       <Facts
         items={[
           ["Trình độ", levelLabel(course.level)],
-          ["Giá đang công khai", money(course.priceVnd ?? 0)],
+          [liveDuringReview ? "Giá đang công khai" : "Giá đề xuất", money(course.priceVnd ?? 0)],
           [
             "Thời lượng",
             course.durationHours ? `${course.durationHours} giờ` : "—",
@@ -356,6 +363,7 @@ function CourseBody({
         ]}
       />
       <ReasonNote hidden={hideReason} reason={course.rejectionReason} />
+      {liveDuringReview && <CourseRevisionDiff courseId={courseId} revision={course} />}
       {course.description && <Quote label="Mô tả">{course.description}</Quote>}
 
       {chapters.length === 0 ? (
@@ -393,6 +401,39 @@ function CourseBody({
             </li>
           ))}
         </ol>
+      )}
+    </div>
+  );
+}
+
+/** Bản sửa khóa học khác bản đang công khai ở đâu: thông tin chung và cây chương/bài. */
+function CourseRevisionDiff({ courseId, revision }: { courseId: string; revision: CoursePreview }) {
+  const request = useAdminApi();
+  const [live, setLive] = useState<CoursePreview | null | undefined>(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    // Không có `?revision=1` thì API trả bản đang công khai.
+    moderationApi
+      .live<CoursePreview>(request, courseId)
+      .then((result) => !cancelled && setLive(result))
+      .catch(() => !cancelled && setLive(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [request, courseId]);
+
+  if (live === undefined) return null;
+  const changes = live ? courseRevisionChanges(live, revision) : [];
+  return (
+    <div className="mt-3 rounded-lg border border-border p-3">
+      <p className="mb-2 text-sm font-medium">Thay đổi so với bản đang công khai</p>
+      {live === null ? (
+        <p className="text-xs text-muted-foreground">Không tải được bản đang công khai để so.</p>
+      ) : changes.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Không có thay đổi ở thông tin chung hay cây chương/bài.</p>
+      ) : (
+        <RevisionChangesTable changes={changes} />
       )}
     </div>
   );

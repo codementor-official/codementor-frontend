@@ -88,6 +88,8 @@ export const moderationApi = {
   /** Bản đầy đủ, để xem trước trước khi quyết. */
   detail: <T>(request: Request, kind: ContentKind, id: string) =>
     unwrap<T>(request, KINDS[kind].detailPath(id)),
+  /** Khóa học như học viên đang thấy (không `?revision=1`). */
+  live: <T>(request: Request, courseId: string) => unwrap<T>(request, `/courses/${courseId}`),
   decide: (
     request: Request,
     kind: ContentKind,

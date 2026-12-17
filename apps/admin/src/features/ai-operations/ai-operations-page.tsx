@@ -97,6 +97,9 @@ export function AiOperationsPage() {
             describe={(point) =>
               `${numberFormat.format(point.tokens)} token · ${point.calls} lời gọi · ${point.errors} lỗi`
             }
+            formatTick={(tick) =>
+              tick >= 1_000_000 ? `${+(tick / 1_000_000).toFixed(1)}M` : tick >= 1_000 ? `${+(tick / 1_000).toFixed(1)}k` : String(tick)
+            }
             title="Token theo ngày"
             value="tokens"
           />
