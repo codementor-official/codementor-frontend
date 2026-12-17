@@ -57,6 +57,7 @@ import {
   CodeyTools,
   useCodeyHeaders,
 } from "@/features/codey/codey-wiring";
+import { useCodeDraft } from "./use-code-draft";
 import { CodeyProvider, useCodey } from "@/features/codey/session-store";
 import type { CodeyRun, MascotState } from "@/features/codey/types";
 import { ReportButton } from "@/features/reports/report-button";
@@ -185,7 +186,19 @@ export function SolveWorkspace({
   const [language, setLanguage] = useState(available[0]);
   const [code, setCode] = useState<Record<string, string>>(problem.starter);
   const editorRef = useRef<MonacoEditorHandle | null>(null);
-  const { status: authStatus } = useAuth();
+  const { status: authStatus, user } = useAuth();
+  /** Bản đã nộp gần nhất theo ngôn ngữ: nộp rồi thì rời trang không cần cảnh báo. */
+  const [submitted, setSubmitted] = useState<Record<string, string>>({});
+  useCodeDraft({
+    userId: user?.id ?? null,
+    exerciseId: exerciseId ?? "practice",
+    languages: available,
+    language,
+    starter: problem.starter,
+    code,
+    setCode,
+    submitted,
+  });
   const [running, setRunning] = useState(false);
   const [judgeResult, setJudgeResult] = useState<JudgeRunResult | null>(null);
   const [judgeError, setJudgeError] = useState<string | null>(null);
@@ -241,6 +254,7 @@ export function SolveWorkspace({
       const languageId = languageIdOf[language] ?? language.toLowerCase();
       const sourceCode = code[language] ?? "";
       setJudgedInput({ language, sourceCode });
+      if (mode === "submit") setSubmitted((current) => ({ ...current, [language]: sourceCode }));
       const result =
         mode === "run"
           ? await api.judge.run({
@@ -617,6 +631,7 @@ export function SolveWorkspace({
         editorState={mascotState}
         lastRun={lastRun}
         codeRevision={codeRevision}
+        exerciseId={exerciseId ?? "practice"}
       >
         <WorkspaceProvider
           initialPanes={

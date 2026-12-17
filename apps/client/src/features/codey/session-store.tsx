@@ -35,6 +35,7 @@ interface CodeyValue {
   items: CodeyItem[];
   sending: boolean;
   send: (text: string) => void;
+  stop: () => void;
 
   threadId: string;
   sessions: CodeySessionSummary[];
@@ -116,6 +117,7 @@ export function CodeyProvider({
   editorState,
   lastRun,
   codeRevision,
+  exerciseId,
   children,
 }: {
   /** Trạng thái đến từ trang: gõ code, đang chấm, vừa đạt, vừa hỏng. */
@@ -123,6 +125,8 @@ export function CodeyProvider({
   lastRun: CodeyRun | null;
   /** Tăng mỗi lần học viên sửa code. Sửa code = đã tự tìm ra chỗ sai, lời mời thành nhiễu. */
   codeRevision: number;
+  /** Chỉ hội thoại của bài này được liệt kê: mở hội thoại bài khác sẽ trộn hai đề vào một thread. */
+  exerciseId: string;
   children: ReactNode;
 }) {
   const [threadId, setThreadId] = useState(() => crypto.randomUUID());
@@ -172,10 +176,10 @@ export function CodeyProvider({
     setLoadingSessions(true);
     api.codey
       .sessions()
-      .then((page) => setSessions(page.items))
+      .then((page) => setSessions(page.items.filter((session) => session.exerciseId === exerciseId)))
       .catch(() => undefined)
       .finally(() => setLoadingSessions(false));
-  }, []);
+  }, [exerciseId]);
 
   // Nạp lại khi một lượt vừa xong: server ghi hội thoại SAU khi stream đóng, nên đó là lúc
   // tiêu đề mới xuất hiện.
@@ -203,6 +207,8 @@ export function CodeyProvider({
     },
     [agent, copilotkit],
   );
+
+  const stop = useCallback(() => void copilotkit.stopAgent({ agent }), [agent, copilotkit]);
 
   const newSession = useCallback(() => setThreadId(crypto.randomUUID()), []);
 
@@ -311,6 +317,7 @@ export function CodeyProvider({
       items,
       sending,
       send,
+      stop,
       threadId,
       sessions,
       loadingSessions,
@@ -343,6 +350,7 @@ export function CodeyProvider({
       openSession,
       removeSession,
       send,
+      stop,
       sending,
       sessions,
       threadId,

@@ -96,7 +96,7 @@ export function WorkspaceChatLauncher() {
     }
   };
 
-  if (status !== "authenticated" || loadedUserId !== user?.id || !enabled || !selected || fullChatVisible) return null;
+  if (status !== "authenticated" || loadedUserId !== user?.id || !enabled || !selected || fullChatVisible || pathname.startsWith("/ai-tutor")) return null;
   return <WorkspaceMiniChat
     workspaceName={selected.name}
     chat={chat}

@@ -8,8 +8,8 @@ import { useCodey } from "./session-store";
 /**
  * Lịch sử hội thoại dạng droplist — sidebar chỉ rộng bằng một cột, không có chỗ cho một rail.
  *
- * Danh sách trải trên MỌI bài, không lọc theo bài đang mở: học viên quay lại tìm "cái hôm qua
- * mình hỏi về two-pointer" chứ không nhớ nó thuộc bài nào. Nên mỗi dòng phải nói rõ bài của nó.
+ * Chỉ liệt kê hội thoại của bài đang mở (lọc ở `CodeyProvider`): mở hội thoại của bài khác
+ * không đổi đề, và câu hỏi tiếp theo sẽ trộn hai bài vào một thread.
  */
 export function CodeyHistoryMenu() {
   const { sessions, loadingSessions, loadSessions, threadId, openSession, removeSession } =
