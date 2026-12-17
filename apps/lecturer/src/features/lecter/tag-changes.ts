@@ -1,3 +1,5 @@
+import { UUID } from "./curriculum-payload";
+
 /**
  * Chủ đề sau khi áp đề xuất của Lecter: THÊM `add`, bỏ đúng `remove`, giữ phần còn lại.
  *
@@ -8,6 +10,11 @@ export function nextTagIds(current: string[], add?: string[], remove?: string[])
   if (!add?.length && !remove?.length) return undefined;
   const removed = new Set(remove ?? []);
   return [...new Set([...current.filter((id) => !removed.has(id)), ...(add ?? [])])];
+}
+
+/** Id chủ đề dùng được khi tạo bài: bỏ id tự đặt kiểu "queue", tối đa 8 như backend. */
+export function realTagIds(tagIds: string[] | undefined): string[] {
+  return [...new Set((tagIds ?? []).filter((id) => UUID.test(id)))].slice(0, 8);
 }
 
 /**
