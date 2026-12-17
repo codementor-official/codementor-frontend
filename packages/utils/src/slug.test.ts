@@ -12,6 +12,8 @@ import { retitleSlug, slug as slugRule, slugify } from "./validate";
 assert.equal(slugify("Đệ quy và quay lui"), "de-quy-va-quay-lui");
 assert.equal(slugify("  Spring Boot 3.0: bắt đầu  "), "spring-boot-3-0-bat-dau");
 assert.equal(slugify("♥♥♥"), "");
+// Cắt đúng chỗ dấu gạch không được để lại gạch ở cuối: `slug()` từ chối nó.
+assert.equal(slugify(`${"a".repeat(69)} b`), "a".repeat(69));
 assert.equal(slugify("a".repeat(100)).length, 70);
 // Kết quả phải qua được chính luật kiểm slug của form.
 assert.equal(slugRule(slugify("Đệ quy và quay lui")), undefined);
