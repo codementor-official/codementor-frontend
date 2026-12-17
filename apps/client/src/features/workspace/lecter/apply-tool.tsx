@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { messageOf } from "../exercise-authoring";
 import { useLecterContext } from "./context";
-import { appliedResult, patchEntries, patchLines, type PatchEntry } from "./patch";
+import { appliedResult, applyPatch as mergePatch, patchEntries, patchLines, type PatchEntry } from "./patch";
 import type { LecterContentCheck, LecterDraftPatch } from "./types";
 
 /**
@@ -90,21 +90,24 @@ const APPLIED_NOTE =
   "Nội dung đã nằm trong biểu mẫu soạn bài. NGƯỜI SOẠN CHƯA LƯU — họ sẽ tự bấm 'Lưu bài tập' ở " +
   "studio. Đừng nói là đã tạo hay đã lưu bài.";
 
-/** Chạy chính lời giải trong patch qua bộ chấm, nếu patch có lời giải để chạy. */
-function useContentCheck(content: Record<string, unknown> | undefined, enabled: boolean) {
+/**
+ * Chạy lời giải của CẢ BÀI sau khi áp patch, không phải của riêng patch: patch "thêm Go" không mang
+ * chữ ký hay test case, nên kiểm riêng nó thì không chạy được gì mà còn báo thiếu đề bài.
+ */
+function useContentCheck(content: Record<string, unknown>, enabled: boolean) {
   const [check, setCheck] = useState<LecterContentCheck | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const asked = useRef(false);
 
   useEffect(() => {
-    const languages = (content?.languages ?? []) as { referenceSolution?: string }[];
-    // Không có lời giải thì không có gì để chạy — patch chỉ sửa đề bài chẳng hạn.
+    const languages = (content.languages ?? []) as { referenceSolution?: string }[];
+    // Không có lời giải thì không có gì để chạy.
     if (!enabled || asked.current || !languages.some((item) => item.referenceSolution)) return;
     asked.current = true;
     setRunning(true);
     api.lecter
-      .checkExerciseContent(content ?? {})
+      .checkExerciseContent(content)
       .then(setCheck)
       .catch((cause) => setError(messageOf(cause, "Không chạy thử được lời giải.")))
       .finally(() => setRunning(false));
@@ -161,8 +164,8 @@ function CheckNotes({ check, error }: { check: LecterContentCheck | null; error:
   const runs = check.runs
     .map((run) =>
       run.verdict
-        ? `${run.language}: ${run.verdict} ${run.passedTests ?? 0}/${run.totalTests ?? 0}`
-        : `${run.language}: ${run.error ?? "không chạy được"}`,
+        ? `${run.language}: ${run.verdict} ${run.passed ?? 0}/${run.total ?? 0}`
+        : `${run.language}: ${run.unavailable ?? "không chạy được"}`,
     )
     .join(" · ");
   return (
@@ -297,7 +300,7 @@ function ApplyCard({
   onReject,
 }: {
   patch: LecterDraftPatch;
-  onApplied: (applied: ReturnType<typeof appliedResult>) => void;
+  onApplied: (applied: ReturnType<typeof appliedResult> & { errors?: string[] }) => void;
   onReject: () => void;
 }) {
   // Đọc context TRONG thẻ, không đóng gói vào closure lúc đăng ký tool: thẻ này có thể sống qua
@@ -307,8 +310,9 @@ function ApplyCard({
   const lines = patchLines(patch);
   const clashes = entries.filter((entry) => entry.current !== undefined).map((entry) => entry.label);
   const { check, error, running } = useContentCheck(
-    patch.content as Record<string, unknown> | undefined,
-    true,
+    mergePatch(draft, patch).content as Record<string, unknown>,
+    // Chỉ sửa đề bài hay tiêu đề thì kết quả chấm không đổi.
+    Boolean(patch.content?.languages || patch.content?.testCases || patch.content?.signature),
   );
 
   return (
@@ -362,7 +366,11 @@ function ApplyCard({
           disabled={running}
           onClick={() => {
             applyPatch(patch);
-            onApplied(appliedResult(draft, patch));
+            // Người soạn đưa vào form dù còn lỗi: Lecter phải biết để sửa tiếp, đừng báo là xong.
+            onApplied({
+              ...appliedResult(draft, patch),
+              ...(check?.errors.length ? { errors: check.errors } : {}),
+            });
           }}
         >
           {running && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
