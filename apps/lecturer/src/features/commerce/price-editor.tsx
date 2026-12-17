@@ -21,11 +21,21 @@ function carriedPromotion(offer: CourseOffer | null, request: CoursePromotionReq
     ? { label: promotion.label, salePriceVnd: offer.salePriceVnd, basePriceVnd: offer.listPriceVnd }
     : null;
 }
+type PromoValues = { label: string; salePrice: string; startsAt: string; endsAt: string; active: boolean };
+const promoKey = (v: PromoValues) => JSON.stringify(v);
 /**
  * `onSaved`: giá/khuyến mãi vừa ghi — studio nạp lại phiên bản khoá học (giá đổi `updated_at` của khoá).
  * `withCourse`: khoá chưa công khai, hoặc đang chờ duyệt — khuyến mãi được duyệt cùng khoá, không vào hàng chờ riêng.
+ * `saveRef`: nút "Lưu" chung ở đầu studio gọi hàm này để ghi luôn giá + khuyến mãi đang sửa dở.
+ * Hàm ném lỗi (thay vì tự hiện) để nút chung báo lỗi bằng toast của nó.
  */
-export function PriceEditor({ id, locked = false, withCourse = false, onSaved }: { id: string; locked?: boolean; withCourse?: boolean; onSaved?: () => unknown }) {
+export function PriceEditor({ id, locked = false, withCourse = false, onSaved, saveRef }: {
+  id: string;
+  locked?: boolean;
+  withCourse?: boolean;
+  onSaved?: () => unknown;
+  saveRef?: { current: (() => Promise<void>) | null };
+}) {
   const [price, setPrice] = useState("0");
   const [saved, setSaved] = useState<number | null>(null);
   const [offer, setOffer] = useState<CourseOffer | null>(null);
@@ -68,16 +78,26 @@ export function PriceEditor({ id, locked = false, withCourse = false, onSaved }:
   const { reset: resetPromo } = promoForm;
   // Form khuyến mãi luôn phản ánh cấu hình mới nhất; giữ số cũ thì bấm "Cập nhật đề xuất" sẽ
   // ghi đè giá ưu đãi vừa chọn lúc đổi giá.
+  // Bản khuyến mãi vừa nạp/vừa gửi — khác nó thì nút "Lưu" chung mới gửi khuyến mãi.
+  const promoLoaded = useRef("");
   const fillPromotion = useCallback((o: CourseOffer, request: CoursePromotionRequest | null) => {
     const proposed = request?.status === "pending" || request?.status === "rejected" ? (request.action === "upsert" ? request : null) : null;
     const removing = request?.status === "pending" && request.action === "remove";
-    setLabel(proposed?.label ?? o.promotion?.label ?? "Ưu đãi khóa học");
-    setSalePrice(String((removing ? null : (proposed?.salePriceVnd ?? o.salePriceVnd)) ?? ""));
     const local = (value: string | null | undefined) => value ? new Date(new Date(value).getTime() - new Date(value).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
     const current = new Date();
-    setStartsAt(local(proposed?.startsAt ?? o.promotion?.startsAt) || local(current.toISOString()));
-    setEndsAt(local(proposed?.endsAt ?? o.promotion?.endsAt) || local(new Date(current.getTime() + 14 * 86_400_000).toISOString()));
-    setActive(proposed ? Boolean(proposed.isActive) : (o.promotion?.isActive ?? true));
+    const values: PromoValues = {
+      label: proposed?.label ?? o.promotion?.label ?? "Ưu đãi khóa học",
+      salePrice: String((removing ? null : (proposed?.salePriceVnd ?? o.salePriceVnd)) ?? ""),
+      startsAt: local(proposed?.startsAt ?? o.promotion?.startsAt) || local(current.toISOString()),
+      endsAt: local(proposed?.endsAt ?? o.promotion?.endsAt) || local(new Date(current.getTime() + 14 * 86_400_000).toISOString()),
+      active: proposed ? Boolean(proposed.isActive) : (o.promotion?.isActive ?? true),
+    };
+    setLabel(values.label);
+    setSalePrice(values.salePrice);
+    setStartsAt(values.startsAt);
+    setEndsAt(values.endsAt);
+    setActive(values.active);
+    promoLoaded.current = promoKey(values);
     resetPromo();
   }, [resetPromo]);
   useEffect(() => {
@@ -127,29 +147,32 @@ export function PriceEditor({ id, locked = false, withCourse = false, onSaved }:
       window.removeEventListener("focus", refresh);
     };
   }, [id, resetPrice]);
-  async function save() {
+  async function writePrice() {
+    const result = await earningsApi.price(id, toNumber(price), asksChoice
+      ? { mode, ...(mode === "custom" ? { salePriceVnd: toNumber(carriedSale) } : {}) }
+      : undefined);
+    const next = await earningsApi.offer(id);
+    const products = await earningsApi.promotions();
+    const request = products.find((item) => item.courseId === id)?.promotionRequest ?? null;
+    setPromotionRequest(request);
+    fillPromotion(next, request);
+    setOffer(next);
+    setSaved(next.pendingPriceVnd ?? next.listPriceVnd);
+    setPrice(String(next.pendingPriceVnd ?? next.listPriceVnd));
+    resetPrice();
+    void onSaved?.();
+    toast.success(result.requiresReview
+      ? "Đã lưu giá mới. Bấm “Gửi duyệt lại” để gửi Admin duyệt; khóa học vẫn bán theo giá cũ cho tới khi được duyệt."
+      : "Đã cập nhật giá khóa học.");
+    setMode("keep_percent");
+    setCarriedSale("");
+    choiceForm.reset();
+  }
+  async function guarded(action: () => Promise<void>) {
     setBusy(true);
     setError("");
     try {
-      const result = await earningsApi.price(id, toNumber(price), asksChoice
-        ? { mode, ...(mode === "custom" ? { salePriceVnd: toNumber(carriedSale) } : {}) }
-        : undefined);
-      const next = await earningsApi.offer(id);
-      const products = await earningsApi.promotions();
-      const request = products.find((item) => item.courseId === id)?.promotionRequest ?? null;
-      setPromotionRequest(request);
-      fillPromotion(next, request);
-      setOffer(next);
-      setSaved(next.pendingPriceVnd ?? next.listPriceVnd);
-      setPrice(String(next.pendingPriceVnd ?? next.listPriceVnd));
-      resetPrice();
-      void onSaved?.();
-      toast.success(result.requiresReview
-        ? "Đã lưu giá mới. Bấm “Gửi duyệt lại” để gửi Admin duyệt; khóa học vẫn bán theo giá cũ cho tới khi được duyệt."
-        : "Đã cập nhật giá khóa học.");
-      setMode("keep_percent");
-      setCarriedSale("");
-      choiceForm.reset();
+      await action();
     } catch (e) {
       setError(apiErrorMessage(e));
     } finally {
@@ -176,29 +199,60 @@ export function PriceEditor({ id, locked = false, withCourse = false, onSaved }:
       setBusy(false);
     }
   }
-  async function savePromotion() {
+  /** `values` chụp trước khi ghi giá: ghi giá xong thì `fillPromotion` đổ lại form theo máy chủ. */
+  async function writePromotion(values: PromoValues) {
+    await earningsApi.promotion(id, {
+      salePriceVnd: toNumber(values.salePrice),
+      label: values.label.trim(),
+      startsAt: new Date(values.startsAt).toISOString(),
+      endsAt: new Date(values.endsAt).toISOString(),
+      isActive: values.active,
+    });
+    // Đưa form về đúng số vừa gửi (ghi giá trước đó có thể đã đổ số khác vào).
+    setLabel(values.label);
+    setSalePrice(values.salePrice);
+    setStartsAt(values.startsAt);
+    setEndsAt(values.endsAt);
+    setActive(values.active);
+    promoLoaded.current = promoKey(values);
+    const next = await earningsApi.offer(id);
+    const product = (await earningsApi.promotions()).find((item) => item.courseId === id);
+    setOffer(next);
+    setPromotionRequest(product?.promotionRequest ?? null);
+    void onSaved?.();
+    toast.success(withCourse ? "Đã lưu khuyến mãi. Admin duyệt cùng khóa học khi bạn bấm “Gửi duyệt”." : next.pendingPriceVnd !== null ? "Đã gửi khuyến mãi cùng giá mới cho Admin duyệt." : "Đã gửi đề xuất khuyến mãi cho Admin duyệt.");
+  }
+  const promoValues: PromoValues = { label, salePrice, startsAt, endsAt, active };
+  /** Nút "Lưu" chung: ghi giá rồi khuyến mãi, chỉ phần nào đã sửa. Không sửa gì thì không gọi API. */
+  async function saveAll() {
+    if (saved === null || offer === null || locked) return;
+    const priceDirty = price.trim() !== String(saved);
+    const promoVisible = (offer.pendingPriceVnd ?? offer.listPriceVnd) > 0;
+    const promoDirty = promoVisible && promoKey(promoValues) !== promoLoaded.current;
+    if (!priceDirty && !promoDirty) return;
+    const priceOk = !priceDirty || [priceForm.validate(), choiceForm.validate()].every(Boolean);
+    const promoOk = !promoDirty || promoForm.validate();
+    if (!priceOk || !promoOk) throw new Error("Còn ô chưa hợp lệ ở phần Giá khóa học / Quản lý khuyến mãi.");
     setBusy(true);
     setError("");
     try {
-      await earningsApi.promotion(id, {
-        salePriceVnd: toNumber(salePrice),
-        label: label.trim(),
-        startsAt: new Date(startsAt).toISOString(),
-        endsAt: new Date(endsAt).toISOString(),
-        isActive: active,
-      });
-      const next = await earningsApi.offer(id);
-      const product = (await earningsApi.promotions()).find((item) => item.courseId === id);
-      setOffer(next);
-      setPromotionRequest(product?.promotionRequest ?? null);
-      void onSaved?.();
-      toast.success(withCourse ? "Đã lưu khuyến mãi. Admin duyệt cùng khóa học khi bạn bấm “Gửi duyệt”." : next.pendingPriceVnd !== null ? "Đã gửi khuyến mãi cùng giá mới cho Admin duyệt." : "Đã gửi đề xuất khuyến mãi cho Admin duyệt.");
+      if (priceDirty && toNumber(price) !== saved) await writePrice();
+      // Giá mới là 0 thì khuyến mãi tự gỡ — không gửi lại.
+      if (promoDirty && !(priceDirty && toNumber(price) === 0)) await writePromotion(promoValues);
     } catch (e) {
       setError(apiErrorMessage(e));
+      throw e;
     } finally {
       setBusy(false);
     }
   }
+  useEffect(() => {
+    if (!saveRef) return;
+    saveRef.current = saveAll;
+    return () => {
+      saveRef.current = null;
+    };
+  });
   async function removePromotion() {
     setBusy(true);
     try {
@@ -271,7 +325,7 @@ export function PriceEditor({ id, locked = false, withCourse = false, onSaved }:
         onClick={() => {
           const priceOk = priceForm.validate();
           const choiceOk = choiceForm.validate();
-          if (priceOk && choiceOk) void save();
+          if (priceOk && choiceOk) void guarded(writePrice);
         }}
       >
         {busy ? "Đang lưu…" : "Lưu giá"}
@@ -307,7 +361,7 @@ export function PriceEditor({ id, locked = false, withCourse = false, onSaved }:
           </div>
           <label className="flex items-start gap-3 rounded-lg border border-border p-3 text-sm"><input className="mt-0.5" type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} /><span><strong className="block">Cho phép áp dụng khuyến mãi</strong><span className="mt-0.5 block text-xs text-muted-foreground">Tắt để tạm dừng nhưng vẫn giữ tên, giá và lịch áp dụng.</span></span></label>
           <div className="flex flex-wrap gap-2 pb-1">
-            <Button type="button" disabled={busy || locked} onClick={() => { if (promoForm.validate()) void savePromotion(); }}>{busy ? "Đang gửi…" : promotionRequest?.status === "pending" ? "Cập nhật đề xuất" : withCourse ? "Lưu khuyến mãi" : offer?.promotion ? "Gửi thay đổi để duyệt" : "Gửi Admin duyệt"}</Button>
+            <Button type="button" disabled={busy || locked} onClick={() => { if (promoForm.validate()) void guarded(() => writePromotion(promoValues)); }}>{busy ? "Đang gửi…" : promotionRequest?.status === "pending" ? "Cập nhật đề xuất" : withCourse ? "Lưu khuyến mãi" : offer?.promotion ? "Gửi thay đổi để duyệt" : "Gửi Admin duyệt"}</Button>
             {(offer?.promotion || promotionRequest?.status === "pending") && <Button type="button" variant="outline" disabled={busy || locked} onClick={() => void removePromotion()}>{offer?.promotion ? "Gửi yêu cầu gỡ" : "Hủy đề xuất"}</Button>}
           </div>
         </section>
