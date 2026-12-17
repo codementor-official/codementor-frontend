@@ -157,6 +157,8 @@ export interface DraftLesson {
   isOptional: boolean;
   exerciseId: string | null;
   exerciseTitle: string | null;
+  /** Trạng thái bài code đang gắn. Nháp cứu hộ lưu từ bản cũ không có trường này. */
+  exerciseStatus?: string | null;
   contentRef: string | null;
 }
 
@@ -167,6 +169,15 @@ export interface DraftChapter {
   description: string;
   isOptional: boolean;
   lessons: DraftLesson[];
+}
+
+/** Bài học gắn bài code chưa công khai: duyệt khóa học là duyệt luôn bài code đó. */
+export function reviewedWithCourse<T extends { exerciseId: string | null; exerciseStatus?: string | null }>(
+  chapters: { lessons: T[] }[] | undefined,
+): T[] {
+  return (chapters ?? [])
+    .flatMap((chapter) => chapter.lessons)
+    .filter((lesson) => lesson.exerciseId && lesson.exerciseStatus && lesson.exerciseStatus !== "published");
 }
 
 let counter = 0;
@@ -203,6 +214,7 @@ export function toDraft(chapters: StoredChapter[]): DraftChapter[] {
       isOptional: lesson.isOptional,
       exerciseId: lesson.exerciseId,
       exerciseTitle: lesson.exerciseTitle,
+      exerciseStatus: lesson.exerciseStatus,
       contentRef: lesson.contentRef,
     })),
   }));

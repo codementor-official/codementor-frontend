@@ -49,6 +49,7 @@ import {
   keepKeys,
   mergeSaved,
   rememberIds,
+  reviewedWithCourse,
   toDraft,
   toPayload,
   type Course,
@@ -468,6 +469,22 @@ export default function CourseStudioPage() {
     return lessonId;
   };
 
+  const draftExercises = reviewedWithCourse(chapters);
+  const draftExerciseNote = draftExercises.length > 0 && (
+    <span className="mb-2 block text-warning">
+      {draftExercises.length} bài code chưa công khai sẽ được Admin duyệt cùng khóa học:{" "}
+      {draftExercises.map((lesson) => `“${lesson.exerciseTitle ?? lesson.title}”`).join(", ")}.
+    </span>
+  );
+
+  // Gửi duyệt là gửi bản trên máy chủ: phần chưa lưu phải lưu trước, không thì nó vừa không tới
+  // người duyệt vừa bị bản máy chủ đè mất trên màn hình.
+  const submit = (note?: string) =>
+    run(async () => {
+      if (dirty) await saveEverything();
+      return api.courses.submit(id, note);
+    }, "Đã gửi duyệt");
+
   /**
    * Nút "Lưu" chung ở đầu trang: lưu cây/metadata, rồi lưu thân của MỌI bài đã sửa. Chạy SAU
    * khi cây đã lưu xong nên bài mới tạo đã có id.
@@ -575,25 +592,37 @@ export default function CourseStudioPage() {
                   course.requiresSubmitNote ? (
                     <ReasonButton
                       confirmLabel="Gửi duyệt lại"
-                      description="Người duyệt đã xem bản trước. Nói ngắn gọn bạn vừa sửa gì."
+                      description={<>{draftExerciseNote}Người duyệt đã xem bản trước. Nói ngắn gọn bạn vừa sửa gì.</>}
                       disabled={saving || blocker !== undefined}
-                      onConfirm={(note) => run(() => api.courses.submit(id, note), "Đã gửi duyệt")}
+                      onConfirm={submit}
                       placeholder="Đã bổ sung mô tả và sửa lại nội dung chương 2 theo góp ý."
                       title="Gửi duyệt lại"
                       variant="default"
                     >
                       <Send aria-hidden="true" className="size-4" />
-                      Gửi duyệt lại
+                      {dirty ? "Lưu và gửi duyệt lại" : "Gửi duyệt lại"}
                     </ReasonButton>
+                  ) : draftExerciseNote ? (
+                    <ConfirmButton
+                      confirmLabel="Gửi duyệt"
+                      description={<>{draftExerciseNote}Trong lúc chờ duyệt, khóa học và các bài code này tạm khoá sửa.</>}
+                      disabled={saving || blocker !== undefined}
+                      onConfirm={() => submit()}
+                      title="Gửi duyệt khóa học?"
+                      variant="default"
+                    >
+                      <Send aria-hidden="true" className="size-4" />
+                      {dirty ? "Lưu và gửi duyệt" : "Gửi duyệt"}
+                    </ConfirmButton>
                   ) : (
                     <Button
                       disabled={saving || blocker !== undefined}
-                      onClick={() => run(() => api.courses.submit(id), "Đã gửi duyệt")}
+                      onClick={() => submit()}
                       title={blocker}
                       type="button"
                     >
                       <Send aria-hidden="true" className="size-4" />
-                      Gửi duyệt
+                      {dirty ? "Lưu và gửi duyệt" : "Gửi duyệt"}
                     </Button>
                   )
                 )}
@@ -713,7 +742,7 @@ export default function CourseStudioPage() {
         <StudioScroll>
         <fieldset className="grid min-w-0 gap-4 pb-5 lg:grid-cols-3" disabled={locked}>
           <div className="lg:col-span-3">
-            <PriceEditor id={course.id} locked={locked} onSaved={refreshVersion} />
+            <PriceEditor id={course.id} locked={locked} onSaved={refreshVersion} withCourse={course.status !== "published"} />
           </div>
           <Card className="min-w-0 p-5 lg:col-span-2">
             <CardHeading

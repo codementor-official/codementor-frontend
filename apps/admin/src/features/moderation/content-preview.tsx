@@ -484,7 +484,9 @@ function LessonRow({
           lesson.exerciseStatus &&
           lesson.exerciseStatus !== "published" && (
             <span className="shrink-0 text-warning">
-              chưa công khai, sẽ duyệt cùng khóa học
+              {lesson.exerciseStatus === "rejected"
+                ? "bài code đã bị từ chối, chưa duyệt khóa được"
+                : "chưa công khai, sẽ duyệt cùng khóa học"}
             </span>
           )}
       </button>

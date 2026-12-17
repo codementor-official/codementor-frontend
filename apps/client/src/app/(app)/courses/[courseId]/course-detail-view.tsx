@@ -405,7 +405,7 @@ export function CourseDetailView({ courseId, viaRoadmapId }: { courseId: string;
                 )}
               </>
             ) : offer && offer.priceVnd > 0 && !offer.owned ? (
-              <PurchaseButton courseId={courseId} price={offer.priceVnd} listPrice={offer.listPriceVnd} promotionLabel={offer.promotion?.label} />
+              <PurchaseButton courseId={courseId} price={offer.priceVnd} listPrice={offer.listPriceVnd} promotionLabel={offer.discountPercent > 0 ? offer.promotion?.label : null} />
             ) : (
               <button
                 type="button"
