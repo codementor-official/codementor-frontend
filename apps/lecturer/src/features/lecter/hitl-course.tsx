@@ -2,7 +2,7 @@
 
 import { useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { metaChangeLines, nextTagIds, sentChanges } from "./tag-changes";
+import { metaChangeLines, nextTagIds, sentChanges, VALUE_LABEL } from "./tag-changes";
 import { api } from "@/lib/api";
 import {
   MAX_LESSONS_PER_BATCH,
@@ -12,6 +12,7 @@ import {
   toLessonContentPayload,
 } from "./curriculum-payload";
 import {
+  Composing,
   ProposalCard,
   SettledProposal,
   describeApiError,
@@ -59,9 +60,9 @@ export function LecterCourseHumanInTheLoop() {
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress")
-          return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề xuất…</p>;
+          return <Composing label="Đang soạn đề xuất…" />;
         const title = `Tạo khóa học nháp: ${args.title}`;
-        const lines = [`Trình độ: ${args.level}`];
+        const lines = [`Trình độ: ${VALUE_LABEL[args.level] ?? args.level}`];
         if (status === "complete")
           return (
             <SettledProposal
@@ -141,7 +142,7 @@ export function LecterCourseHumanInTheLoop() {
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress")
-          return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề xuất…</p>;
+          return <Composing label="Đang soạn đề xuất…" />;
         if (status === "complete")
           return (
             <SettledProposal
@@ -219,7 +220,7 @@ export function LecterCourseHumanInTheLoop() {
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress")
-          return <p className="my-2 text-sm text-muted-foreground">Đang soạn cây chương trình…</p>;
+          return <Composing label="Đang soạn cây chương trình…" />;
 
         const lessons = args.chapters.flatMap((chapter) => chapter.lessons);
         const count = (type: string) => lessons.filter((lesson) => lesson.type === type).length;
@@ -339,7 +340,7 @@ export function LecterCourseHumanInTheLoop() {
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress")
-          return <p className="my-2 text-sm text-muted-foreground">Đang soạn nội dung bài học…</p>;
+          return <Composing label="Đang soạn nội dung bài học…" />;
 
         const title = `Lưu nội dung ${args.items.length} bài học`;
         const lines = args.items.map(

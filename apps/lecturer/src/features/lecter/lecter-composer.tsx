@@ -167,6 +167,17 @@ function Composer(props: ComponentProps<typeof CopilotChatInput>) {
     [],
   );
 
+  // Mở từ nút "Lecter" ở studio: đính kèm sẵn mục đang sửa rồi bỏ tham số khỏi URL.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const kind = q.get("attach");
+    const id = q.get("attachId");
+    if ((kind !== "exercise" && kind !== "course") || !id) return;
+    attach({ kind, id, title: q.get("attachTitle") ?? id });
+    window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy một lần khi mở trang
+  }, []);
+
   const full = () => {
     toast.error(`Mỗi lượt gửi tối đa ${MAX_ATTACHMENTS} mục đính kèm.`);
     return false;

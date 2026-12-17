@@ -3,9 +3,9 @@
 import { useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
 import { mergeExerciseContent, type ExerciseContent } from "@codementor/solve";
-import { metaChangeLines, nextTagIds, realTagIds, sentChanges } from "./tag-changes";
+import { metaChangeLines, nextTagIds, onlyChangedMeta, realTagIds, sentChanges, VALUE_LABEL } from "./tag-changes";
 import { api } from "@/lib/api";
-import { ProposalCard, SettledProposal, readOutcome, savedWithErrors } from "./proposal-card";
+import { Composing, ProposalCard, SettledProposal, readOutcome, savedWithErrors } from "./proposal-card";
 
 /** Nội dung bài sau khi THÊM đề xuất của Lecter vào bản đang soạn — xem `mergeExerciseContent`. */
 async function contentAfterProposal(id: string, proposal: ExerciseContent): Promise<ExerciseContent> {
@@ -99,18 +99,23 @@ export function LecterHumanInTheLoop() {
         difficulty,
         summary: z.string().max(500).optional().describe("Tóm tắt MỘT câu, tối đa 500 ký tự. Dài hơn là backend từ chối."),
         slug: z.string().max(80).optional().describe("Bỏ trống thì hệ thống tự sinh từ tiêu đề."),
+        languages: z
+          .array(z.string())
+          .optional()
+          .describe("Ngôn ngữ dự kiến của bài, id viết thường (python, cpp…), chỉ để hộp xác nhận hiển thị."),
         tagIds: z
           .array(z.string())
           .optional()
           .describe("Chủ đề của bài: id có thật lấy từ list_topics, tối đa 8. Được nhờ gắn chủ đề thì gửi ở đây."),
       }),
       render: ({ status, args, result, respond }) => {
-        if (status === "inProgress") return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề xuất…</p>;
+        if (status === "inProgress") return <Composing label="Đang soạn đề xuất…" />;
         const title = `Tạo bài nháp: ${args.title}`;
         const tagIds = realTagIds(args.tagIds);
         const lines = [
-          `Độ khó: ${args.difficulty}`,
+          `Độ khó: ${VALUE_LABEL[args.difficulty] ?? args.difficulty}`,
           args.summary ? `Tóm tắt: ${args.summary}` : "Chưa có tóm tắt",
+          ...(args.languages?.length ? [`Ngôn ngữ: ${args.languages.join(", ")}`] : []),
           ...(tagIds.length ? [`Chủ đề: ${tagIds.length} chủ đề`] : []),
         ];
         // Đã xử lý xong, nạp lại từ lịch sử: KHÔNG vẽ lại nút. Xem `SettledProposal`.
@@ -188,7 +193,7 @@ export function LecterHumanInTheLoop() {
     {
       name: "update_exercise_meta",
       description:
-        "Sửa thông tin chung của một bài code đã có (tiêu đề, tóm tắt, độ khó, XP thưởng, thời gian, " +
+        "Sửa thông tin chung của một bài code đã có. CHỈ GỬI TRƯỜNG CẦN ĐỔI, tuyệt đối không echo cả bản ghi và không điền 0 cho trường không đổi (tiêu đề, tóm tắt, độ khó, XP thưởng, thời gian, " +
         "bộ nhớ, chủ đề). Trường nào không gửi thì giữ nguyên. Chủ đề là THÊM: tagIds gắn thêm, removeTagIds gỡ đúng id; id có thật lấy từ " +
         "list_topics. xpReward: số nguyên 0–10000, học viên chỉ nhận ở lần giải đúng đầu tiên.",
       parameters: z.object({
@@ -210,7 +215,7 @@ export function LecterHumanInTheLoop() {
           .describe("Chủ đề cần GỠ, theo id. Chỉ gửi khi người soạn muốn bỏ chủ đề."),
       }),
       render: ({ status, args, result, respond }) => {
-        if (status === "inProgress") return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề xuất…</p>;
+        if (status === "inProgress") return <Composing label="Đang soạn đề xuất…" />;
         if (status === "complete")
           return (
             <SettledProposal
@@ -221,7 +226,7 @@ export function LecterHumanInTheLoop() {
           );
         const { id, ...raw } = args;
         // Chuỗi/mảng rỗng là "không gửi" — xem `sentChanges`.
-        const changes = sentChanges(raw);
+        const changes = onlyChangedMeta(sentChanges(raw));
         return (
           <ProposalCard
             title="Sửa thông tin bài"
@@ -229,7 +234,9 @@ export function LecterHumanInTheLoop() {
             lines={metaChangeLines(changes)}
             confirmLabel="Lưu thay đổi"
             onConfirm={async () => {
-              const { tagIds, removeTagIds, ...rest } = changes;
+              const { tagIds, removeTagIds, ...restAll } = changes;
+              // Chỉ gửi trường THỰC SỰ đổi so với bản đang có (đọc ngay lúc lưu).
+              const rest = onlyChangedMeta(restAll, (await api.exercises.get(id)) as unknown as Record<string, unknown>);
               // Chủ đề là THÊM/GỠ trên tập đang có, đọc ngay lúc lưu — xem `nextTagIds`.
               const merged =
                 tagIds?.length || removeTagIds?.length
@@ -281,7 +288,7 @@ export function LecterHumanInTheLoop() {
         "tự bỏ trong studio.",
       parameters: z.object({ id: z.string(), content: contentSchema }),
       render: ({ status, args, result, respond }) => {
-        if (status === "inProgress") return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề bài…</p>;
+        if (status === "inProgress") return <Composing label="Đang soạn đề bài…" />;
         const content = args.content as ExerciseContent;
         const cases = content.testCases ?? [];
         // Chỉ liệt kê thứ Lecter GỬI: lưu là gộp, phần không gửi giữ nguyên trong bài.

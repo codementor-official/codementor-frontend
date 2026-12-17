@@ -2,7 +2,7 @@
 
 import { useHumanInTheLoop } from "@copilotkit/react-core/v2";
 import { z } from "zod";
-import { metaChangeLines, nextTagIds, sentChanges } from "./tag-changes";
+import { metaChangeLines, nextTagIds, sentChanges, VALUE_LABEL } from "./tag-changes";
 import { api } from "@/lib/api";
 import {
   MAX_ROADMAP_COURSES,
@@ -10,7 +10,7 @@ import {
   roadmapCourseArgSchema,
   toRoadmapCoursesPayload,
 } from "./roadmap-payload";
-import { ProposalCard, SettledProposal, readOutcome, savedWithErrors } from "./proposal-card";
+import { Composing, ProposalCard, SettledProposal, readOutcome, savedWithErrors } from "./proposal-card";
 
 /**
  * Tool GHI của nghiệp vụ soạn lộ trình. Cùng luật với `hitl.tsx` và `hitl-course.tsx`: khai ở
@@ -53,9 +53,9 @@ export function LecterRoadmapHumanInTheLoop() {
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress")
-          return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề xuất…</p>;
+          return <Composing label="Đang soạn đề xuất…" />;
         const title = `Tạo lộ trình nháp: ${args.title}`;
-        const lines = [`Lĩnh vực: ${args.field}`, `Trình độ: ${args.level}`];
+        const lines = [`Lĩnh vực: ${args.field}`, `Trình độ: ${VALUE_LABEL[args.level] ?? args.level}`];
         if (status === "complete")
           return (
             <SettledProposal
@@ -145,7 +145,7 @@ export function LecterRoadmapHumanInTheLoop() {
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress")
-          return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề xuất…</p>;
+          return <Composing label="Đang soạn đề xuất…" />;
         if (status === "complete")
           return (
             <SettledProposal
@@ -224,7 +224,7 @@ export function LecterRoadmapHumanInTheLoop() {
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress")
-          return <p className="my-2 text-sm text-muted-foreground">Đang soạn danh sách khóa học…</p>;
+          return <Composing label="Đang soạn danh sách khóa học…" />;
 
         const optional = args.courses.filter((course) => course.isOptional).length;
         const lines = [
