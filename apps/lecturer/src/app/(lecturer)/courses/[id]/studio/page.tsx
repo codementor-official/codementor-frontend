@@ -588,7 +588,23 @@ export default function CourseStudioPage() {
                     thứ duy nhất cho họ biết cần xem lại chỗ nào. Lần gửi đầu từ bản nháp
                     thì không hỏi: chưa có quyết định nào để giải thích. */}
                 {/* Đã công khai: chỉ cần gửi lại khi đã lưu thay đổi chưa gửi. */}
-                {(course.status !== "published" || edited(id) || draftPrice || course.editedSinceReview) && (
+                {/* Khoá đã gỡ phải về nháp trước mới gửi duyệt được. */}
+                {course.status === "archived" && (
+                  <Button
+                    disabled={saving || blocker !== undefined}
+                    onClick={() =>
+                      run(async () => {
+                        if (dirty) await saveEverything();
+                        return api.courses.restore(id);
+                      }, "Đã khôi phục về bản nháp. Gửi duyệt để công khai lại.")
+                    }
+                    type="button"
+                  >
+                    <Undo2 aria-hidden="true" className="size-4" />
+                    {dirty ? "Lưu và khôi phục" : "Khôi phục"}
+                  </Button>
+                )}
+                {course.status !== "archived" && (course.status !== "published" || edited(id) || draftPrice || course.editedSinceReview) && (
                   course.requiresSubmitNote ? (
                     <ReasonButton
                       confirmLabel="Gửi duyệt lại"

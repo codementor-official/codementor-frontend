@@ -24,6 +24,8 @@ export const commerceApi = {
     unwrap<PurchaseDetail>(`/commerce/orders/${id}/reconcile`, {
       method: "POST",
     }),
+  cancel: (id: string) =>
+    unwrap<PurchaseDetail>(`/commerce/orders/${id}/cancel`, { method: "POST" }),
   mock: (id: string, result: string) =>
     unwrap<PurchaseDetail>(`/commerce/orders/${id}/mock`, {
       method: "POST",

@@ -9,6 +9,7 @@ import { CONTENT_STATUS_LABELS, CONTENT_STATUS_TONES, type ContentStatus } from 
 import { useAdminApi } from "@/features/auth/admin-api";
 import { moderationApi } from "@/lib/api";
 import { ContentPreview } from "./content-preview";
+import { ExerciseTakedown } from "./exercise-takedown";
 import { ModerationHistory } from "./moderation-history";
 import { PriceReviewPanel } from "./price-review-panel";
 import { useModerationQueue } from "./queue-provider";
@@ -47,6 +48,8 @@ export function ModerationPage() {
   const [search, setSearch] = useUrlState("q", "");
   const [onlyStale, setOnlyStale] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Id khoá học mà admin đã chọn gỡ luôn bài code đi kèm. */
+  const [takedownFor, setTakedownFor] = useState<string | null>(null);
   const toast = useToast();
 
   const [items, setItems] = useState<QueueItem[]>([]);
@@ -154,7 +157,9 @@ export function ModerationPage() {
   const decide = async (item: QueueItem, decision: ModerationDecision, reason?: string) => {
     setBusy(true);
     try {
-      await moderationApi.decide(request, item.kind, item.id, decision, reason?.trim() || undefined, item.updatedAt);
+      await moderationApi.decide(request, item.kind, item.id, decision, reason?.trim() || undefined, item.updatedAt,
+        (decision === "archive" || decision === "revert") && takedownFor === item.id);
+      setTakedownFor(null);
       // Hai lần đọc, hai mục đích: `load` vẽ lại khay đang xem, `refreshPending` sửa con
       // số đỏ trên thanh bên. Mục vừa quyết rời khỏi khay này và rơi vào khay khác, nên
       // bỏ một trong hai là để lại một con số nói dối trên màn hình.
@@ -180,6 +185,15 @@ export function ModerationPage() {
       setBusy(false);
     }
   };
+
+  const exerciseTakedown = (item: QueueItem) =>
+    item.kind === "courses" && (
+      <ExerciseTakedown
+        checked={takedownFor === item.id}
+        courseId={item.id}
+        onChange={(checked) => setTakedownFor(checked ? item.id : null)}
+      />
+    );
 
   const columns = useMemo<ColumnDef<QueueItem, unknown>[]>(
     () => [
@@ -328,7 +342,7 @@ export function ModerationPage() {
               </Button>
               <RejectDialogButton
                 decisions={[{ value: "archive", label: "Gỡ khỏi danh mục" }]}
-                description={`"${row.title}"`}
+                description={<>“{row.title}”{exerciseTakedown(row)}</>}
                 disabled={busy}
                 onConfirm={(decision, reason) => decide(row, decision as ModerationDecision, reason)}
                 placeholder="Bắt buộc. Tác giả sẽ đọc đúng câu này trong thông báo."
@@ -367,13 +381,13 @@ export function ModerationPage() {
                */}
               <ConfirmButton
                 confirmLabel="Đưa về hàng chờ"
-                description={
+                description={<>{
                   row.revisionReturned
                     ? `Bản sửa bị trả về của “${row.title}” sẽ quay lại hàng chờ để bạn xem lại. Bản đã duyệt vẫn công khai, lý do trả về cũ sẽ được xoá, và thao tác này được ghi vào nhật ký.`
                     : tray === "approved"
                       ? `“${row.title}” sẽ bị gỡ khỏi danh mục và quay lại hàng chờ để bạn xem lại. ${takedownEffect(row.kind)} Nội dung không bị xoá, và thao tác này được ghi vào nhật ký.`
                       : `“${row.title}” sẽ quay lại hàng chờ để bạn xem lại. Lý do từ chối cũ sẽ được xoá, và thao tác này được ghi vào nhật ký.`
-                }
+                }{tray === "approved" && !row.revisionReturned && exerciseTakedown(row)}</>}
                 disabled={busy}
                 onConfirm={() => void decide(row, "revert")}
                 title="Hoàn tác quyết định này?"
@@ -393,7 +407,7 @@ export function ModerationPage() {
               {row.kind !== "pricing" && (tray === "approved" || row.revisionReturned) && (
                 <RejectDialogButton
                   decisions={[{ value: "archive", label: "Gỡ khỏi danh mục" }]}
-                  description={`“${row.title}” đang công khai. ${takedownEffect(row.kind)}`}
+                  description={<>“{row.title}” đang công khai. {takedownEffect(row.kind)}{exerciseTakedown(row)}</>}
                   disabled={busy}
                   onConfirm={(decision, reason) => decide(row, decision as ModerationDecision, reason)}
                   placeholder="Bắt buộc. Tác giả sẽ đọc đúng câu này trong thông báo."

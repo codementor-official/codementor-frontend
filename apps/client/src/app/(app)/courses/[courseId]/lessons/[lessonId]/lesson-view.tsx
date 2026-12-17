@@ -10,7 +10,7 @@ import { BreadcrumbTitle } from "@/components/app-breadcrumb";
 import { Card } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { hasCelebratedCourse, requestCourseCelebration } from "@/lib/course-celebration";
-import { describeLock, explainLock, isLessonLocked, missingRequiredLessons } from "@/lib/lesson-unlock";
+import { describeEntry, describeLock, explainLock, isLessonLocked, missingRequiredLessons } from "@/lib/lesson-unlock";
 import { useAuth } from "@/providers/auth-provider";
 import type { CourseDetail, CourseProgress, LessonContent, LessonProgress } from "@/types/catalogue";
 import { ExerciseLesson } from "./exercise-lesson";
@@ -202,14 +202,14 @@ export function LessonView({ courseId, lessonId }: { courseId: string; lessonId:
   // otherwise) — honour it here too rather than rendering a body the learner is not meant
   // to see yet.
   if (isLessonLocked(current, currentProgress, enrolled)) {
-    const reason = explainLock(course, current, progressByLesson);
+    const reason = enrolled ? explainLock(course, current, progressByLesson) : null;
     return (
       <div>
         <BreadcrumbTitle slug={courseId} title={course.title} />
         <BreadcrumbTitle slug={lessonId} title={current.title} />
         <Card className="border-dashed p-10 text-center">
           <p className="text-sm font-semibold text-navy">Bài học chưa mở</p>
-          <p className="mt-1 text-xs text-text-muted">{describeLock(reason)}</p>
+          <p className="mt-1 text-xs text-text-muted">{enrolled ? describeLock(reason) : describeEntry(Boolean(course.priceVnd))}</p>
           {/* Kể tên bài còn thiếu, và cho bấm thẳng vào: học viên đọc xong câu này thì
             * việc tiếp theo của họ luôn là mở đúng một trong những bài đó. */}
           {reason && (

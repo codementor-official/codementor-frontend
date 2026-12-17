@@ -218,7 +218,7 @@ export function scaledSalePrice(sale: number, base: number, nextBase: number): n
 /**
  * Form khuyến mãi — dùng chung cho Admin (đơn lẻ + theo lô) và Giảng viên. Bản sao của
  * `PromotionDto`/`BatchPromotionDto` (tên 2–60, giá 5.000–999.999.999, giảm 1–99%) cộng
- * luật ở `CommerceAccessService` (kết thúc sau bắt đầu, giá ưu đãi thấp hơn giá niêm yết).
+ * luật ở `CommerceAccessService` (kết thúc sau bắt đầu và chưa qua, giá ưu đãi thấp hơn giá niêm yết).
  * Truyền `salePrice` cho form theo giá, `discount` cho form theo phần trăm.
  */
 export function promotion(input: {
@@ -240,7 +240,8 @@ export function promotion(input: {
     label: length(input.label, "Tên chương trình", { min: 2, max: 60 }),
     startsAt: input.startsAt ? undefined : "Chọn thời điểm bắt đầu",
     endsAt: input.endsAt
-      ? dateRange(input.startsAt, input.endsAt, { strict: true, label: "Thời điểm kết thúc" })
+      ? (dateRange(input.startsAt, input.endsAt, { strict: true, label: "Thời điểm kết thúc" }) ??
+        (new Date(input.endsAt).getTime() <= Date.now() ? "Thời điểm kết thúc đã qua" : undefined))
       : "Chọn thời điểm kết thúc",
     salePrice,
     discount:

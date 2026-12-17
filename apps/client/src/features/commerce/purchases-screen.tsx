@@ -22,7 +22,7 @@ import {
   type CommerceOrder,
   type PurchaseDetail,
 } from "@codementor/types";
-import { CourseCover, FieldError, fieldA11y, Modal, ServerPagination, useToast, useUrlState } from "@codementor/ui";
+import { ConfirmButton, CourseCover, FieldError, fieldA11y, Modal, ServerPagination, useToast, useUrlState } from "@codementor/ui";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -107,6 +107,34 @@ export function PurchasesScreen({ orderId }: { orderId?: string }) {
     const timer = setInterval(() => void load(), 5000);
     return () => clearInterval(timer);
   }, [orderId, detail, load]);
+  // Đơn đang chờ giữ giá lúc đặt. Giá khoá đã đổi thì phải nói ra, không thì học viên vừa thấy một
+  // giá ở trang khoá lại bị đòi một giá khác ở đây.
+  const pendingCourseId = orderId && detail?.status === "pending" ? detail.courseId : null;
+  const [currentPrice, setCurrentPrice] = useState<number | null>(null);
+  useEffect(() => {
+    if (!pendingCourseId) return;
+    let active = true;
+    void commerceApi
+      .offer(pendingCourseId)
+      .then((offer) => active && setCurrentPrice(offer.priceVnd))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [pendingCourseId]);
+  async function cancelOrder() {
+    if (!orderId) return;
+    setBusy(true);
+    try {
+      setDetail(await commerceApi.cancel(orderId));
+      toast.info("Đã hủy đơn hàng.");
+    } catch (e) {
+      toast.error(apiErrorMessage(e));
+      void load();
+    } finally {
+      setBusy(false);
+    }
+  }
   async function action(result?: string) {
     if (!orderId) return;
     setBusy(true);
@@ -196,6 +224,12 @@ export function PurchasesScreen({ orderId }: { orderId?: string }) {
                           ? "Khoản thanh toán đã được hoàn lại và quyền học từ đơn này đã thu hồi."
                           : "Đơn hàng chưa cấp quyền học. Bạn có thể quay lại khóa học để thực hiện giao dịch mới."}
                 </p>
+                {pendingCourseId && currentPrice !== null && currentPrice !== detail.amount && (
+                  <p className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-sm text-navy" role="status">
+                    Đơn này giữ giá lúc đặt là {vnd(detail.amount)}. Giá khóa học hiện tại là {vnd(currentPrice)}. Muốn mua theo
+                    giá hiện tại, hãy hủy đơn này rồi đặt lại.
+                  </p>
+                )}
                 {detail.refund && (
                   <p className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-sm text-navy">
                     Hoàn tiền: {COMMERCE_STATUS[detail.refund.status]} · {detail.refund.reason}
@@ -207,14 +241,23 @@ export function PurchasesScreen({ orderId }: { orderId?: string }) {
                 {detail.status === "paid" ? (
                   <Button href={`/courses/${detail.courseId}`}><BookOpen className="size-4" /> Vào học ngay</Button>
                 ) : detail.status === "pending" && detail.payment.provider === "mock" ? (
-                  <>
-                    <Button disabled={busy} onClick={() => void action("success")}>Hoàn tất thanh toán</Button>
-                    <Button disabled={busy} onClick={() => void action("cancelled")} variant="outline">Hủy đơn hàng</Button>
-                  </>
+                  <Button disabled={busy} onClick={() => void action("success")}>Hoàn tất thanh toán</Button>
                 ) : detail.status === "pending" && detail.payment.checkoutUrl ? (
                   <Button href={detail.payment.checkoutUrl}>Tiếp tục thanh toán</Button>
                 ) : (
                   <Button href={`/courses/${detail.courseId}`} variant="outline">Xem khóa học</Button>
+                )}
+                {detail.status === "pending" && (
+                  <ConfirmButton
+                    confirmLabel="Hủy đơn hàng"
+                    description="Đơn sẽ không thanh toán được nữa; bạn có thể đặt lại bất cứ lúc nào. Nếu vừa chuyển tiền, hãy bấm “Cập nhật trạng thái” thay vì hủy."
+                    disabled={busy}
+                    onConfirm={cancelOrder}
+                    title="Hủy đơn hàng này?"
+                    variant="outline"
+                  >
+                    Hủy đơn hàng
+                  </ConfirmButton>
                 )}
                 <Button variant="outline" onClick={() => printDocument({ title: "Chứng từ mua khóa học", rows: purchaseDocumentRows(detail) })}><Printer className="size-4" /> In / lưu PDF</Button>
                 <Button disabled={busy} onClick={() => void action()} variant="outline">
