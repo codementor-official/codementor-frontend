@@ -27,6 +27,8 @@ export function slugifyExercise(value: string) {
     .toLowerCase()
     .replace(/đ/g, "d")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 160);
+    // Form chỉ nhận slug tới 80 ký tự. Cắt TRƯỚC khi gọt gạch: cắt sau có thể để lại gạch ở cuối.
+    .replace(/^-+/, "")
+    .slice(0, 80)
+    .replace(/-+$/, "");
 }

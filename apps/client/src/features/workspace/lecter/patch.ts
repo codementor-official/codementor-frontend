@@ -32,10 +32,18 @@ function sent<T extends object>(value: T): Partial<T> {
   ) as Partial<T>;
 }
 
+/** Trần `tagIds` của workspace-service; quá là 400. */
+const MAX_TAGS = 8;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 /** Patch chỉ còn những gì Lecter thực sự muốn đổi — áp, xem trước và cảnh báo đều đọc bản này. */
 export function cleanPatch(rawPatch: LecterDraftPatch): LecterDraftPatch {
   return {
-    ...sent(rawPatch),
+    ...sent({
+      ...rawPatch,
+      // Lecter từng tự đặt `["queue"]`: form không hiện chủ đề lạ, còn backend trả 400 lúc lưu.
+      tagIds: rawPatch.tagIds?.filter((id) => UUID.test(id)).slice(0, MAX_TAGS),
+    }),
     ...(rawPatch.content ? { content: sent(rawPatch.content) } : {}),
   };
 }
@@ -224,6 +232,25 @@ export function changedFields(rawPatch: LecterDraftPatch): string[] {
     (key) => (patch.content as Record<string, unknown>)[key] !== undefined,
   );
   return [...top, ...inner].map(label);
+}
+
+/**
+ * Kết quả trả về cho Lecter sau khi áp: nói ĐÚNG thứ form đang có, để nó không khoe một ngôn ngữ
+ * chưa hề gửi và biết mà sửa chủ đề đã bị bỏ.
+ */
+export function appliedResult(draft: ExerciseDraft, patch: LecterDraftPatch) {
+  const ignoredTagIds = patch.tagIds?.filter((id) => !UUID.test(id)) ?? [];
+  return {
+    outcome: "applied",
+    fields: changedFields(patch),
+    languagesInForm: (applyPatch(draft, patch).content.languages ?? []).map((item) => ({
+      id: item.id,
+      hasReferenceSolution: Boolean(item.referenceSolution?.trim()),
+    })),
+    ...(ignoredTagIds.length > 0
+      ? { ignoredTagIds, tagNote: "Không phải id chủ đề có thật nên đã bỏ. Lấy id từ list_topics." }
+      : {}),
+  };
 }
 
 /**

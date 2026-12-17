@@ -8,7 +8,7 @@
  */
 import assert from "node:assert/strict";
 import type { ExerciseDraft } from "@codementor/solve";
-import { applyPatch, changedFields, draftSummary, overwrites, patchEntries, patchLines } from "./patch";
+import { appliedResult, applyPatch, changedFields, draftSummary, overwrites, patchEntries, patchLines } from "./patch";
 
 const draft: ExerciseDraft = {
   slug: "two-sum",
@@ -155,5 +155,20 @@ assert.deepEqual(
 );
 // Chuỗi rỗng từ model = không gửi: không thành dòng nào.
 assert.deepEqual(patchLines({ title: "", content: { statement: "" } as never }), []);
+
+// Chủ đề bịa (không phải UUID) không được vào form: backend trả 400 lúc lưu mà form không hiện gì.
+const topic = "f2c270cd-7c7f-4367-8509-c3114b57dfd4";
+assert.deepEqual(applyPatch(draft, { tagIds: ["queue", topic] }).tagIds, [topic]);
+assert.equal(applyPatch(draft, { tagIds: Array(9).fill(topic) }).tagIds?.length, 8, "backend nhận tối đa 8 chủ đề");
+assert.deepEqual(applyPatch(draft, { tagIds: ["queue"] }).tagIds, ["tag-1"], "bỏ hết thì giữ chủ đề cũ");
+const applied = appliedResult(draft, {
+  tagIds: ["queue"],
+  content: { languages: [{ id: "go", label: "Go" }] } as never,
+});
+assert.deepEqual(applied.ignoredTagIds, ["queue"]);
+assert.deepEqual(applied.languagesInForm, [
+  { id: "python", hasReferenceSolution: true },
+  { id: "go", hasReferenceSolution: false },
+]);
 
 console.log("patch.test.ts OK");

@@ -68,7 +68,7 @@ export function exerciseBriefErrors(
     // Slug đã khoá thì không phải lỗi của người đang sửa — đừng tô đỏ thứ họ không đổi được.
     slug: slugLocked ? undefined : slugRule(draft.slug),
     summary: draft.summary.trim().length > 500 ? "Tóm tắt tối đa 500 ký tự" : undefined,
-    estimatedMinutes: integer(draft.estimatedMinutes, "Thời lượng", { min: 1, max: 100000 }),
+    estimatedMinutes: integer(draft.estimatedMinutes, "Thời lượng", { min: 1, max: 1440 }),
     xpReward:
       draft.xpReward === undefined
         ? undefined
@@ -950,10 +950,11 @@ export function ExerciseCodeForm({
         statement: value.content.statement!.trim(),
         ioMode,
         ...(isFunction ? { signature } : {}),
-        constraints: value.content.constraints ?? [],
+        // ai-service nhận tối đa 20 ràng buộc và 30 case; gửi quá là bị từ chối cả yêu cầu.
+        constraints: (value.content.constraints ?? []).slice(0, 20),
         // Gửi case đã có để không nhận lại thứ mình đang nhìn. Chỉ phần đầu vào — đáp án
         // không liên quan gì tới việc nghĩ ra đầu vào mới.
-        existing: testCases.map((testCase) =>
+        existing: testCases.slice(0, 30).map((testCase) =>
           isFunction
             ? { args: testCase.args ?? [] }
             : { input: testCase.input ?? "" },

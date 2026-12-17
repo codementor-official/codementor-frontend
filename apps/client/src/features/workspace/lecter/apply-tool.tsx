@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { messageOf } from "../exercise-authoring";
 import { useLecterContext } from "./context";
-import { changedFields, patchEntries, patchLines, type PatchEntry } from "./patch";
+import { appliedResult, patchEntries, patchLines, type PatchEntry } from "./patch";
 import type { LecterContentCheck, LecterDraftPatch } from "./types";
 
 /**
@@ -213,7 +213,7 @@ export function LecterApplyTool() {
         estimatedMinutes: z.number().int().optional(),
         timeLimitMs: z.number().int().optional(),
         memoryLimitKb: z.number().int().optional(),
-        tagIds: z.array(z.string()).optional().describe("Id chủ đề có thật, lấy từ list_topics."),
+        tagIds: z.array(z.string()).optional().describe("Id chủ đề có thật, lấy từ list_topics. Tối đa 8."),
         content: contentSchema.optional(),
       }),
       render: ({ status, args, result, respond }) => {
@@ -221,7 +221,6 @@ export function LecterApplyTool() {
           return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề xuất…</p>;
 
         const patch = args as LecterDraftPatch;
-        const fields = changedFields(patch);
 
         // Đã xử lý xong, nạp lại từ lịch sử: KHÔNG vẽ lại nút, nếu không thì mở lại hội thoại cũ
         // là một hàng nút "Đưa vào form" cho những đề xuất đã áp từ hôm trước.
@@ -246,8 +245,8 @@ export function LecterApplyTool() {
         return (
           <ApplyCard
             patch={patch}
-            onApplied={() =>
-              void respond?.(JSON.stringify({ outcome: "applied", fields, note: APPLIED_NOTE }))
+            onApplied={(applied) =>
+              void respond?.(JSON.stringify({ ...applied, note: APPLIED_NOTE }))
             }
             onReject={() =>
               void respond?.(
@@ -298,7 +297,7 @@ function ApplyCard({
   onReject,
 }: {
   patch: LecterDraftPatch;
-  onApplied: () => void;
+  onApplied: (applied: ReturnType<typeof appliedResult>) => void;
   onReject: () => void;
 }) {
   // Đọc context TRONG thẻ, không đóng gói vào closure lúc đăng ký tool: thẻ này có thể sống qua
@@ -363,7 +362,7 @@ function ApplyCard({
           disabled={running}
           onClick={() => {
             applyPatch(patch);
-            onApplied();
+            onApplied(appliedResult(draft, patch));
           }}
         >
           {running && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}

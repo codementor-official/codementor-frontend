@@ -323,7 +323,7 @@ export function WorkspaceExerciseStudio({
    */
   const applyLecterPatch = (patch: LecterDraftPatch) => {
     const next = applyPatch(draft, patch);
-    updateDraft(patch.title ? { ...next, slug: slugifyExercise(patch.title) } : next);
+    updateDraft(patch.title && !exerciseId ? { ...next, slug: slugifyExercise(patch.title) } : next);
     setGeneratedByAi(true);
     setTab("content");
     markPatchedFields(patch);
@@ -340,7 +340,6 @@ export function WorkspaceExerciseStudio({
       const content = { ...studioContent, statement: statement.trim() };
       const metadata = {
         tagIds,
-        slug: draft.slug.trim(),
         xpReward: Number(xpReward),
         estimatedMinutes: Number(estimatedMinutes) || null,
         timeLimitMs: Number(timeLimitMs) || 1000,
@@ -360,6 +359,8 @@ export function WorkspaceExerciseStudio({
       } else {
         await api.workspaces.createWorkspaceExercise(slug, {
           ...metadata,
+          // Chỉ lúc tạo: slug của bài đã đăng bị khoá, và API cập nhật trả 400 nếu nhận nó.
+          slug: draft.slug.trim(),
           title: title.trim(),
           summary: summary.trim() || undefined,
           difficulty,
