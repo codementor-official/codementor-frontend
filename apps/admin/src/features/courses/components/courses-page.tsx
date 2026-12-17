@@ -24,6 +24,7 @@ import { ApiClientError } from "@codementor/api-client";
 import { CONTENT_STATUS_LABELS, CONTENT_STATUS_TONES, LEVELS, LEVEL_LABELS } from "@codementor/types";
 import { buttonClassName, Button, CompletionsPanel, type CompletionsQuery, ConfirmButton, CourseCover, ManagePage, ReasonButton, RejectDialogButton, Select, StatusBadge, useToast, type ViewMode, useUrlState } from "@codementor/ui";
 import { ContentPreview } from "@/features/moderation/content-preview";
+import { ExerciseTakedown } from "@/features/moderation/exercise-takedown";
 import { useAdminApi } from "@/features/auth/admin-api";
 import { certificatesApi, coursesApi, learningReportsApi, moderationApi, type AdminCourseListItem } from "@/lib/api";
 
@@ -53,6 +54,8 @@ export function CoursesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Id khoá học mà admin đã chọn gỡ luôn bài code đi kèm. */
+  const [takedownFor, setTakedownFor] = useState<string | null>(null);
   const summary = useSummary(useCallback(() => coursesApi.summary(request), [request]));
   // Hoàn thành / học dở / chứng chỉ — cùng định nghĩa với trang Báo cáo học tập.
   const learning = useSummary(useCallback(() => learningReportsApi.get(request, 30), [request]));
@@ -98,7 +101,8 @@ export function CoursesPage() {
   };
 
   const decide = (id: string, decision: ModerationDecision, reason?: string) =>
-    act(() => moderationApi.decide(request, "courses", id, decision, reason, rows.find((r) => r.id === id)?.updatedAt));
+    act(() => moderationApi.decide(request, "courses", id, decision, reason, rows.find((r) => r.id === id)?.updatedAt,
+      decision === "archive" && takedownFor === id).then(() => setTakedownFor(null)));
 
   const columns = useMemo<ColumnDef<AdminCourseListItem, unknown>[]>(
     () => [
@@ -204,7 +208,16 @@ export function CoursesPage() {
             {row.status === "published" && (
               <ReasonButton
                 confirmLabel="Thu hồi"
-                description={<ArchiveCourseNotice courseId={row.id} request={request} />}
+                description={
+                  <>
+                    <ArchiveCourseNotice courseId={row.id} request={request} />
+                    <ExerciseTakedown
+                      checked={takedownFor === row.id}
+                      courseId={row.id}
+                      onChange={(checked) => setTakedownFor(checked ? row.id : null)}
+                    />
+                  </>
+                }
                 disabled={busy}
                 onConfirm={(reason) => decide(row.id, "archive", reason)}
                 placeholder="Vì sao thu hồi khoá học đang công khai này?"

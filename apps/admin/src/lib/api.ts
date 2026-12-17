@@ -50,12 +50,25 @@ function versionGuard(decision: ModerationDecision, seenUpdatedAt?: string) {
   return review && seenUpdatedAt ? { expectedUpdatedAt: seenUpdatedAt } : {};
 }
 
+/** Thanh bên và trang duyệt cùng đọc một hàng chờ ngay lúc mở trang: dùng chung request đang chạy. */
+const pendingQueues = new Map<string, Promise<Page<QueueItem>>>();
+
 export const moderationApi = {
   /**
    * `status` bỏ trống = đang chờ duyệt, hành vi cũ. Truyền vào để xem lại những gì ĐÃ
    * quyết — bốn service đều nhận `?status=` ở đúng đường dẫn này.
    */
-  queue: async (request: Request, kind: ContentKind, status?: string): Promise<Page<QueueItem>> => {
+  queue: (request: Request, kind: ContentKind, status?: string): Promise<Page<QueueItem>> => {
+    const key = `${kind}:${status ?? ""}`;
+    const running = pendingQueues.get(key);
+    if (running) return running;
+    const started = moderationApi.readQueue(request, kind, status).finally(() => {
+      if (pendingQueues.get(key) === started) pendingQueues.delete(key);
+    });
+    pendingQueues.set(key, started);
+    return started;
+  },
+  readQueue: async (request: Request, kind: ContentKind, status?: string): Promise<Page<QueueItem>> => {
     // Đọc hết các trang: trước đây chỉ lấy 50 mục đầu và bỏ qua `nextCursor`, nên khay
     // "Xin gỡ" có thể sót yêu cầu nằm ở trang sau (C-05).
     // ponytail: tối đa 20 trang × 50 = 1000 mục mỗi loại; vượt thì cần phân trang thật trên màn.
@@ -82,16 +95,24 @@ export const moderationApi = {
     decision: ModerationDecision,
     reason?: string,
     seenUpdatedAt?: string,
+    /** Chỉ khoá học, khi gỡ/hoàn tác: gỡ luôn bài code chỉ khoá này dùng. */
+    withExercises = false,
   ) =>
     unwrap<QueueItem>(request, KINDS[kind].moderatePath(id), {
       method: "POST",
-      body: { decision, ...(reason ? { reason } : {}), ...versionGuard(decision, seenUpdatedAt) },
-    }),
+      body: {
+        decision,
+        ...(reason ? { reason } : {}),
+        ...versionGuard(decision, seenUpdatedAt),
+        ...(withExercises ? { withExercises } : {}),
+      },
+      // Request bắt đầu trước quyết định này mang dữ liệu cũ: đừng để lượt tải lại dùng chung nó.
+    }).finally(() => pendingQueues.clear()),
   /** Từ chối yêu cầu xin gỡ của tác giả — nội dung vẫn giữ nguyên `published`. */
   denyRemoval: (request: Request, kind: ContentKind, id: string) =>
     unwrap<QueueItem>(request, KINDS[kind].denyRemovalPath(id), {
       method: "POST",
-    }),
+    }).finally(() => pendingQueues.clear()),
   /**
    * Thân bài lý thuyết của một bài học, để xem trước bên trong hàng chờ duyệt khoá học.
    *
@@ -500,7 +521,11 @@ export const coursesApi = {
   remove: (request: Request, id: string) =>
     unwrap<void>(request, `/courses/${id}`, { method: "DELETE" }),
   references: (request: Request, id: string) =>
-    unwrap<{ roadmaps: { id: string; title: string; slug: string }[] }>(request, `/courses/${id}/references`),
+    unwrap<{
+      roadmaps: { id: string; title: string; slug: string }[];
+      blockers: { kind: string; label: string; count: number }[];
+      exercises: { id: string; title: string }[];
+    }>(request, `/courses/${id}/references`),
 };
 
 export interface AdminRoadmapListItem {
