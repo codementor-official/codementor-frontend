@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { PlayIcon as Play, FloppyDiskIcon as Save, PaperPlaneRightIcon as Send, WarningIcon as TriangleAlert, ArrowUUpLeftIcon as Undo2 } from "@phosphor-icons/react/ssr";
@@ -62,6 +62,21 @@ function toDraft(exercise: Exercise): ExerciseDraft {
   };
 }
 
+/**
+ * Mã khởi tạo do judge sinh từ chữ ký mỗi lần mở studio, không phải thứ người soạn gõ: không tính
+ * vào "có thay đổi chưa lưu". Không loại ra thì bài do Lecter tạo (chưa có mã khởi tạo) mở lên
+ * là hỏi khôi phục nháp dù chưa sửa gì.
+ */
+function withoutStarters(draft: ExerciseDraft): ExerciseDraft {
+  return {
+    ...draft,
+    content: {
+      ...draft.content,
+      languages: draft.content.languages?.map((language) => ({ ...language, starterCode: undefined })),
+    },
+  };
+}
+
 function numberOrNull(raw: string): number | null {
   const trimmed = raw.trim();
   if (trimmed === "") return null;
@@ -78,6 +93,9 @@ export default function ExerciseStudioPage() {
   const [draft, setDraft] = useState<ExerciseDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Thứ chặn lưu do `ExerciseCodeForm` phát hiện (JSON hỏng, ngôn ngữ không diễn tả được chữ ký).
+  const [codeProblem, setCodeProblem] = useState<string | undefined>(undefined);
+  const onCodeProblem = useCallback((problem: string | undefined) => setCodeProblem(problem), []);
   const { scheduleDelete } = useUndoableDelete();
   const theme = useResolvedTheme();
   // Nháp phát hiện trong localStorage lúc mở trang, còn chờ người dùng chọn khôi phục
@@ -115,7 +133,7 @@ export default function ExerciseStudioPage() {
           draftStorageKey("exercise", id),
         );
         if (!stored) return;
-        if (JSON.stringify(stored.value) === JSON.stringify(nextDraft)) {
+        if (JSON.stringify(withoutStarters(stored.value)) === JSON.stringify(withoutStarters(nextDraft))) {
           clearDraft(draftStorageKey("exercise", id));
         } else {
           setPendingDraft(stored);
@@ -143,6 +161,17 @@ export default function ExerciseStudioPage() {
       // Lỗi của một thao tác đi bằng toast; `error` chỉ còn giữ lỗi tải trang, thứ khiến
       // màn hình không vẽ được gì.
       toast.error(describe(cause));
+      // Lượt ghi đầu (metadata) có thể đã thành công và đổi `updatedAt` trên máy chủ trước khi
+      // lượt sau (nội dung) lỗi: không nạp lại phiên bản thì mọi lần "Lưu" sau đều 409 giả. Chỉ
+      // lấy `updatedAt`, giữ nguyên bản nháp đang soạn.
+      // Riêng 409 là bài đã đổi ở tab/máy khác — đúng lúc KHÔNG được nhận phiên bản mới.
+      if (!(cause instanceof ApiClientError && cause.status === 409))
+        void api.exercises
+          .get(id)
+          .then((fresh) =>
+            setExercise((current) => (current ? { ...current, updatedAt: fresh.updatedAt } : current)),
+          )
+          .catch(() => undefined);
     } finally {
       setSaving(false);
     }
@@ -175,7 +204,8 @@ export default function ExerciseStudioPage() {
   // Trước early return: hook phải chạy ở mọi lần render.
   const dirty =
     Boolean(exercise && draft) &&
-    JSON.stringify(draft) !== JSON.stringify(toDraft(exercise as Exercise));
+    JSON.stringify(withoutStarters(draft as ExerciseDraft)) !==
+      JSON.stringify(withoutStarters(toDraft(exercise as Exercise)));
   useDraftAutosave(draftStorageKey("exercise", id), draft as ExerciseDraft, {
     ready: Boolean(exercise && draft),
     dirty,
@@ -205,9 +235,10 @@ export default function ExerciseStudioPage() {
   const isPublic = exercise.status === "published" || Boolean(exercise.liveDuringReview);
   // Cùng bộ luật mà form đang tô đỏ từng ô — xem `exerciseBriefErrors`. Không khoá ở đây
   // thì nút "Lưu" vẫn bấm được và backend mới là nơi từ chối, sau một vòng mạng.
-  const blocker = exerciseBriefBlocker(draft, {
-    slugLocked: exercise.status === "published",
-  });
+  const blocker =
+    exerciseBriefBlocker(draft, {
+      slugLocked: exercise.status === "published",
+    }) ?? codeProblem;
 
   return (
     <>
@@ -439,6 +470,7 @@ export default function ExerciseStudioPage() {
                     ai={api.aiStudio}
                     judge={api.judge}
                     onChange={setDraft}
+                    onProblem={onCodeProblem}
                     readOnly={locked}
                     theme={theme}
                     value={draft}

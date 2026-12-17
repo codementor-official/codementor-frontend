@@ -19,12 +19,13 @@
     "@phosphor-icons/react": "^2.1.10",
     "react-markdown": "^10.1.0",
     "react-resizable-panels": "^4.12.2",
-    "rehype-highlight": "^7.0.2"
+    "rehype-highlight": "^7.0.2",
+    "remark-gfm": "^4.0.1"
   },
   "peerDependencies": {
+    "next": "16.2.12",
     "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "next": "16.2.12"
+    "react-dom": "19.2.4"
   },
   "devDependencies": {
     "@types/react": "^19",

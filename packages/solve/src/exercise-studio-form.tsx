@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   BracketsCurlyIcon as Braces,
@@ -43,6 +43,7 @@ import {
   type JudgeSpecPayload,
   type TypeIR,
 } from "./types";
+import { remapTestCaseArgs } from "./signature-args";
 import {
   functionName as functionNameRule,
   integer,
@@ -479,37 +480,61 @@ function LinesField({
  * khi parse được, và chỉ nhận lại text từ ngoài khi giá trị thật sự đổi (ví dụ sau khi sinh
  * đáp án) chứ không phải sau mỗi lần chính mình vừa phát ra.
  */
+/** Số nguyên vượt ±2^53 trong JSON (bỏ qua nội dung chuỗi): tới Mongo là double nên đã bị làm tròn. */
+function hasUnsafeInteger(text: string): boolean {
+  const bare = text.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+  return (bare.match(/-?\d{16,}/g) ?? []).some((digits) => !Number.isSafeInteger(Number(digits)));
+}
+
 function JsonField({
   label,
   value,
   onChange,
+  onValidity,
 }: {
   label: string;
   value: unknown;
   onChange: (next: unknown) => void;
+  /** Báo cho form cha khi ô đang chứa chữ không lưu được (cha vẫn giữ giá trị hợp lệ cuối). */
+  onValidity?: (invalid: boolean) => void;
 }) {
   const incoming = JSON.stringify(value ?? null);
   const [state, setState] = useState({
     text: incoming,
     source: incoming,
     invalid: false,
+    unsafe: false,
   });
+  // Ref để callback inline của cha không làm effect chạy lại mỗi lần render.
+  const report = useRef(onValidity);
+  useEffect(() => {
+    report.current = onValidity;
+  });
+  useEffect(() => {
+    report.current?.(state.invalid);
+  }, [state.invalid]);
+  useEffect(() => () => report.current?.(false), []);
 
   if (incoming !== state.source && !state.invalid) {
-    setState({ text: incoming, source: incoming, invalid: false });
+    setState({ text: incoming, source: incoming, invalid: false, unsafe: false });
   }
 
   const change = (text: string) => {
     try {
       const parsed: unknown = JSON.parse(text);
+      if (hasUnsafeInteger(text)) {
+        setState({ text, source: state.source, invalid: true, unsafe: true });
+        return;
+      }
       setState({
         text,
         source: JSON.stringify(parsed ?? null),
         invalid: false,
+        unsafe: false,
       });
       onChange(parsed);
     } catch {
-      setState({ text, source: state.source, invalid: true });
+      setState({ text, source: state.source, invalid: true, unsafe: false });
     }
   };
 
@@ -525,7 +550,11 @@ function JsonField({
         value={state.text}
       />
       {state.invalid && (
-        <span className="text-destructive">JSON không hợp lệ</span>
+        <span className="text-destructive">
+          {state.unsafe
+            ? "Số nguyên vượt ±2^53 sẽ bị làm tròn khi lưu — chưa hỗ trợ giá trị lớn như vậy"
+            : "JSON không hợp lệ — chưa lưu được giá trị này"}
+        </span>
       )}
     </label>
   );
@@ -728,7 +757,13 @@ export function ExerciseCodeForm({
   ai,
   readOnly = false,
   theme = "light",
-}: Props & { judge: ExerciseStudioJudge; ai?: ExerciseStudioAi }) {
+  onProblem,
+}: Props & {
+  judge: ExerciseStudioJudge;
+  ai?: ExerciseStudioAi;
+  /** Câu mô tả thứ đang chặn lưu/gửi (JSON hỏng, ngôn ngữ không diễn tả được chữ ký), hoặc `undefined`. */
+  onProblem?: (problem: string | undefined) => void;
+}) {
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   // Gợi ý sống RIÊNG, không chạm vào `value.content.testCases` cho tới khi người soạn bấm
@@ -742,6 +777,19 @@ export function ExerciseCodeForm({
   //: languageId → lý do chữ ký này không diễn tả được ở ngôn ngữ đó. Judge quyết định, không
   //  phải client — chỉ judge biết C không có `map`.
   const [unsupported, setUnsupported] = useState<Record<string, string>>({});
+  // Ô JSON đang chứa chữ hỏng: giá trị cha giữ là bản hợp lệ cuối, nên "Lưu" sẽ lưu giá trị cũ
+  // mà người soạn tưởng là bản mới — phải chặn.
+  const [invalidFields, setInvalidFields] = useState<Record<string, boolean>>({});
+  const reportInvalid = useCallback(
+    (key: string, invalid: boolean) =>
+      setInvalidFields((current) =>
+        Boolean(current[key]) === invalid ? current : { ...current, [key]: invalid },
+      ),
+    [],
+  );
+  // Lời giải mẫu của ngôn ngữ vừa bỏ chọn: chọn lại thì khôi phục thay vì mất trắng.
+  const removedLanguages = useRef<Record<string, LanguageConfig>>({});
+  const [signatureNotice, setSignatureNotice] = useState<string | null>(null);
 
   const languages = value.content.languages ?? [];
   const testCases = value.content.testCases ?? [];
@@ -755,6 +803,21 @@ export function ExerciseCodeForm({
     (value.content.ioMode === undefined && testCases.length > 0);
   const ioMode: IoMode = legacyStdio ? "stdin_stdout" : "function";
   const isFunction = ioMode === "function";
+
+  // Thứ chặn lưu/gửi mà người soạn không thấy ngay từ form cha.
+  const problem = (() => {
+    if (Object.values(invalidFields).some(Boolean))
+      return "Có ô giá trị test case chứa JSON hỏng ở “Test case”";
+    const broken = isFunction
+      ? languages.filter((language) => unsupported[language.id])
+      : [];
+    if (broken.length > 0)
+      return `Chữ ký hiện tại không diễn tả được ở ${broken.map((language) => language.label).join(", ")} — bỏ chọn ngôn ngữ đó hoặc đổi kiểu`;
+    return undefined;
+  })();
+  useEffect(() => {
+    onProblem?.(problem);
+  }, [problem, onProblem]);
 
   const patchContent = (partial: Partial<ExerciseContent>) =>
     onChange({ ...value, content: { ...value.content, ioMode, ...partial } });
@@ -820,7 +883,11 @@ export function ExerciseCodeForm({
           const next = existing.map((language) =>
             generated.starters[language.id]
               ? { ...language, starterCode: generated.starters[language.id] }
-              : language,
+              : // Ngôn ngữ không diễn tả được chữ ký mới: bỏ mã khởi tạo cũ, không thì học viên
+                // nhận một khung sai chữ ký.
+                generated.unsupported?.[language.id] && language.starterCode
+                ? { ...language, starterCode: "" }
+                : language,
           );
           // Chỉ phát onChange khi thực sự có gì đổi: bằng nhau mà vẫn phát thì effect này tự
           // kích hoạt lại chính nó.
@@ -844,12 +911,36 @@ export function ExerciseCodeForm({
 
   const toggleLanguage = (option: LanguageConfig) => {
     if (selectedIds.has(option.id)) {
+      const dropped = languages.find((language) => language.id === option.id);
+      if (dropped) removedLanguages.current[option.id] = dropped;
       patchContent({
         languages: languages.filter((language) => language.id !== option.id),
       });
       return;
     }
-    patchContent({ languages: [...languages, { ...option }] });
+    patchContent({ languages: [...languages, { ...(removedLanguages.current[option.id] ?? option) }] });
+  };
+
+  /** Đổi chữ ký kéo theo cột `args` của test case, và nói rõ cái gì cần nhập lại. */
+  const changeSignature = (next: FunctionSignature) => {
+    const nextParameters = next.parameters ?? [];
+    if (nextParameters === parameters || testCases.length === 0) {
+      patchContent({ signature: next });
+      return;
+    }
+    const { testCases: remapped, reset } = remapTestCaseArgs(
+      parameters,
+      nextParameters,
+      testCases,
+      defaultValueFor,
+    );
+    const notes: string[] = [];
+    if (reset.length > 0)
+      notes.push(`Giá trị của tham số ${reset.map((name) => `“${name}”`).join(", ")} trong các test case đã đặt về mặc định — hãy nhập lại.`);
+    if (nextParameters.length !== parameters.length)
+      notes.push("Đáp án cũ có thể không còn đúng: sửa lại lời giải mẫu rồi bấm “Sinh đáp án”.");
+    setSignatureNotice(notes.length > 0 ? notes.join(" ") : null);
+    patchContent({ signature: next, testCases: remapped });
   };
 
   const patchLanguage = (id: string, partial: Partial<LanguageConfig>) =>
@@ -1007,7 +1098,7 @@ export function ExerciseCodeForm({
         supportsFunctionMode(language.id) && language.referenceSolution?.trim(),
     );
     if (!reference) {
-      setGenerateError("Cần lời giải mẫu cho Python trước đã.");
+      setGenerateError("Cần lời giải mẫu cho ít nhất một ngôn ngữ trước đã.");
       return;
     }
     if (!signature.functionName.trim()) {
@@ -1100,9 +1191,14 @@ export function ExerciseCodeForm({
 
       {isFunction && (
         <SignatureCard
-          onChange={(next) => patchContent({ signature: next })}
+          onChange={changeSignature}
           signature={signature}
         />
+      )}
+      {isFunction && signatureNotice && (
+        <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs" role="status">
+          {signatureNotice}
+        </p>
       )}
 
       <Card className="p-4" id="studio-languages">
@@ -1165,12 +1261,13 @@ export function ExerciseCodeForm({
                   patchLanguage(language.id, { starterCode: code })
                 }
                 placeholder="// để trống nếu không cần"
+                readOnly={readOnly}
                 theme={theme}
                 value={language.starterCode ?? ""}
               />
             )}
             <p className="mt-3 mb-1.5 text-xs text-muted-foreground">
-              {isFunction ? "Lời giải mẫu (chỉ thân hàm)" : "Lời giải mẫu"}
+              {isFunction ? "Lời giải mẫu (viết đầy đủ hàm, kể cả import)" : "Lời giải mẫu"}
             </p>
             <CodeEditor
               height={180}
@@ -1178,6 +1275,7 @@ export function ExerciseCodeForm({
               onChange={(code) =>
                 patchLanguage(language.id, { referenceSolution: code })
               }
+              readOnly={readOnly}
               theme={theme}
               value={language.referenceSolution ?? ""}
             />
@@ -1414,6 +1512,7 @@ export function ExerciseCodeForm({
                     key={parameter.name + position}
                     label={`${parameter.name} — ${typeKey(parameter.type)}`}
                     onChange={(next) => patchArg(index, position, next)}
+                    onValidity={(invalid) => reportInvalid(`${index}:${position}`, invalid)}
                     value={(testCase.args ?? [])[position] ?? null}
                   />
                 ))}
@@ -1423,6 +1522,7 @@ export function ExerciseCodeForm({
                     // Sửa tay thì hết là "do máy sinh" — badge phải nói đúng nguồn gốc.
                     patchTestCase(index, { expected: next, generated: false })
                   }
+                  onValidity={(invalid) => reportInvalid(`${index}:expected`, invalid)}
                   value={testCase.expected ?? null}
                 />
               </div>
