@@ -13,7 +13,7 @@ import {
   PlayCircleIcon as PlayCircle,
 } from "@phosphor-icons/react/ssr";
 import { ApiClientError } from "@codementor/api-client";
-import { LEVEL_LABELS } from "@codementor/types";
+import { CONTENT_STATUS_LABELS, LEVEL_LABELS, type ContentStatus } from "@codementor/types";
 import { resolveVideo } from "@codementor/utils";
 import {
   DIFFICULTY_LABELS,
@@ -704,7 +704,7 @@ function RoadmapCourseRow({
         <StatusBadge
           tone={course.status === "published" ? "success" : "warning"}
         >
-          {course.status === "published" ? "đã đăng" : course.status}
+          {course.status === "published" ? "đã đăng" : CONTENT_STATUS_LABELS[course.status as ContentStatus] ?? course.status}
         </StatusBadge>
       </button>
 
