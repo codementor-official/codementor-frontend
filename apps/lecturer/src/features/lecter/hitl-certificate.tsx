@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { CertificateView, sampleCertificateData, type CertificateDesign } from "@codementor/ui";
 import { api } from "@/lib/api";
-import { ProposalCard, SettledProposal, readOutcome } from "./proposal-card";
+import { Composing, ProposalCard, SettledProposal, readOutcome } from "./proposal-card";
 
 /**
  * Tool GHI của chứng chỉ (ADR 0005). Cùng luật với các `hitl-*.tsx` khác: agent chỉ đề xuất, hộp
@@ -48,7 +48,7 @@ export function LecterCertificateHumanInTheLoop() {
       }),
       render: ({ status, args, result, respond }) => {
         if (status === "inProgress")
-          return <p className="my-2 text-sm text-muted-foreground">Đang soạn mẫu chứng chỉ…</p>;
+          return <Composing label="Đang soạn mẫu chứng chỉ…" />;
         return <SaveTemplateProposal status={status} args={args} result={result} respond={respond} />;
       },
     },
@@ -68,7 +68,7 @@ export function LecterCertificateHumanInTheLoop() {
         templateName: z.string().max(80).optional().describe("Tên mẫu, chỉ để hiển thị trên thẻ xác nhận."),
       }),
       render: ({ status, args, result, respond }) => {
-        if (status === "inProgress") return <p className="my-2 text-sm text-muted-foreground">Đang soạn đề xuất…</p>;
+        if (status === "inProgress") return <Composing label="Đang soạn đề xuất…" />;
         const title = `Gắn mẫu chứng chỉ cho ${args.subject === "course" ? "khóa học" : "lộ trình"}`;
         const lines = [args.templateId ? `Mẫu: ${args.templateName ?? args.templateId}` : "Mẫu: mặc định của nền tảng"];
         const target = { kind: args.subject, id: args.subjectId };

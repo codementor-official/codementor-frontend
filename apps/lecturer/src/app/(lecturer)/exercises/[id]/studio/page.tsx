@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { OpenInLecter } from "@/features/lecter/open-in-lecter";
 import Link from "next/link";
 import { PlayIcon as Play, FloppyDiskIcon as Save, PaperPlaneRightIcon as Send, WarningIcon as TriangleAlert, ArrowUUpLeftIcon as Undo2 } from "@phosphor-icons/react/ssr";
 import { ApiClientError } from "@codementor/api-client";
@@ -269,6 +270,7 @@ export default function ExerciseStudioPage() {
       <StudioShell
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <OpenInLecter id={id} kind="exercise" title={draft.title || exercise.slug} />
             <Link
               className={buttonClassName("outline")}
               href={`/exercises/${id}/solve`}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAgent } from "@copilotkit/react-core/v2";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckIcon as Check, CircleNotchIcon as Loader2, WarningIcon as TriangleAlert, XIcon as X } from "@phosphor-icons/react/ssr";
 import { Button, useToast } from "@codementor/ui";
@@ -459,5 +460,20 @@ export function ProposalCard({
         </Button>
       </div>
     </section>
+  );
+}
+
+/**
+ * Chỗ của một lời gọi tool chưa có tham số đầy đủ. Đang chạy thật thì là "Đang soạn…"; agent đã
+ * dừng (F5 giữa lúc hộp xác nhận chờ, run chết) mà lời gọi vẫn không có kết quả thì là đề xuất
+ * bị bỏ dở — không có nút ghi, vì bấm lại sẽ tạo trùng.
+ */
+export function Composing({ label }: { label: string }) {
+  const { agent } = useAgent({ agentId: "lecter" });
+  if (agent.isRunning) return <p className="my-2 text-sm text-muted-foreground">{label}</p>;
+  return (
+    <p className="my-2 text-sm text-muted-foreground">
+      Đề xuất bị gián đoạn — gửi lại yêu cầu để Lecter đề xuất lại.
+    </p>
   );
 }

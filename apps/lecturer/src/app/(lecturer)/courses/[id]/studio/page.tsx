@@ -1,4 +1,5 @@
 "use client";
+import { OpenInLecter } from "@/features/lecter/open-in-lecter";
 import { PriceEditor } from "@/features/commerce/price-editor";
 import { earningsApi } from "@/features/commerce/api";
 import { CoursePurchases } from "@/features/commerce/course-purchases";
@@ -567,6 +568,7 @@ export default function CourseStudioPage() {
     <StudioShell
       actions={tab === "purchases" || tab === "completions" ? undefined : (
           <div className="flex flex-wrap items-center gap-2">
+            <OpenInLecter id={id} kind="course" title={meta.title || course.slug} />
             {locked ? (
               <Button
                 disabled={saving}
