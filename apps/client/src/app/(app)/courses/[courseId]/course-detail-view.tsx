@@ -34,7 +34,7 @@ import { CertificateSection } from "@/features/certificates/certificate-section"
 import type { CourseOffer } from "@codementor/types";
 import { consumeCourseCelebration, markCourseCelebrated } from "@/lib/course-celebration";
 import { useAuth } from "@/providers/auth-provider";
-import { describeLock, explainLock, isLessonLocked } from "@/lib/lesson-unlock";
+import { describeEntry, describeLock, explainLock, isLessonLocked } from "@/lib/lesson-unlock";
 import { COURSE_COVER_FALLBACK } from "@/lib/cover-fallback";
 import { SaveButton } from "@/features/saved/components/save-button";
 import { ReportButton } from "@/features/reports/report-button";
@@ -236,7 +236,7 @@ export function CourseDetailView({ courseId, viaRoadmapId }: { courseId: string;
                           const Icon = LESSON_ICON[lesson.type] ?? FileText;
                           const state = progressByLesson.get(lesson.id);
                           const locked = isLessonLocked(lesson, state, enrolled);
-                          const reason = locked ? explainLock(course, lesson, progressByLesson) : null;
+                          const reason = locked && enrolled ? explainLock(course, lesson, progressByLesson) : null;
                           const body = (
                             <>
                               {state?.status === "completed" ? (
@@ -287,7 +287,7 @@ export function CourseDetailView({ courseId, viaRoadmapId }: { courseId: string;
                                   {/* Ổ khoá không kèm điều kiện thì học viên chỉ biết là
                                     * "chưa mở", không biết phải làm gì để mở. */}
                                   <p className="mt-1 pl-7 text-2xs text-text-faint">
-                                    {describeLock(reason)}
+                                    {enrolled ? describeLock(reason) : describeEntry(Boolean(offer?.priceVnd && !offer.owned))}
                                     {reason && (
                                       <span className="font-semibold text-text-muted">
                                         {" "}

@@ -115,6 +115,11 @@ export function describeLock(reason: LockReason | null): string {
     : "Hoàn thành bài sau để mở bài này:";
 }
 
+/** Câu cho người chưa ghi danh: thứ họ thiếu là quyền vào khóa học, không phải các bài trước. */
+export function describeEntry(paid: boolean): string {
+  return paid ? "Mua khóa học để mở bài này." : "Đăng ký khóa học để mở bài này.";
+}
+
 /**
  * Bài bắt buộc còn thiếu để tính là hoàn thành khóa học — mặc định TOÀN BỘ bài, trừ bài
  * (hoặc cả chương) đánh dấu tùy chọn. Dùng khi bấm "Hoàn thành khóa học" ở bài cuối; server
