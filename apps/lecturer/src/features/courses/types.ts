@@ -30,6 +30,9 @@ export function bearsExercise(type: LessonType): boolean {
   return EXERCISE_BEARING.includes(type);
 }
 
+/** Tiêu đề khóa mới lúc tạo; studio dùng nó để biết slug còn là slug tự sinh. */
+export const UNTITLED_COURSE = "Khóa học chưa đặt tên";
+
 export interface CourseListItem {
   id: string;
   slug: string;
@@ -39,6 +42,8 @@ export interface CourseListItem {
   status: ContentStatus;
   /** Bản công khai có thay đổi đã lưu mà chưa gửi duyệt lại (server). */
   editedSinceReview?: boolean;
+  /** Lý do admin trả bản sửa của khóa đang công khai; `null` nếu không có. */
+  revisionFeedback?: string | null;
   durationHours: number | null;
   totalChapters: number;
   totalLessons: number;
@@ -296,4 +301,22 @@ export function toPayload(chapters: DraftChapter[]) {
       exerciseId: bearsExercise(lesson.type) ? lesson.exerciseId : null,
     })),
   }));
+}
+
+/**
+ * Thời lượng khóa để hiển thị. `durationHours` do máy chủ làm tròn LÊN theo giờ (70 phút ra
+ * "2 giờ"), nên khi có cây bài thì cộng phút của từng bài; không có cây (danh sách) mới rơi
+ * về số giờ.
+ */
+export function courseDuration(course: { durationHours: number | null; chapters?: StoredChapter[] }): string | null {
+  const minutes = course.chapters?.reduce(
+    (sum, chapter) => sum + chapter.lessons.reduce((inner, lesson) => inner + (lesson.durationMinutes ?? 0), 0),
+    0,
+  );
+  if (minutes) {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return hours === 0 ? `${rest} phút` : rest === 0 ? `${hours} giờ` : `${hours} giờ ${rest} phút`;
+  }
+  return course.durationHours ? `${course.durationHours} giờ` : null;
 }

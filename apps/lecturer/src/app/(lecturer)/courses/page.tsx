@@ -18,6 +18,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { ApiClientError } from "@codementor/api-client";
 import {
   Button,
+  ConfirmButton,
   CourseCover,
   ManagePage,
   ReasonButton,
@@ -33,7 +34,7 @@ import { GuardedDeleteButton } from "@/features/delete/guarded-delete";
 import { api } from "@/lib/api";
 import { CourseDetail } from "@/features/content-detail/content-detail";
 import { useAuth } from "@/providers/auth-provider";
-import { type CourseListItem } from "@/features/courses/types";
+import { UNTITLED_COURSE, type CourseListItem } from "@/features/courses/types";
 import {
   CONTENT_STATUSES,
   CONTENT_STATUS_LABELS,
@@ -127,7 +128,7 @@ function CoursesPageContent() {
             <div className="min-w-0">
               <p className="truncate font-medium">{row.original.title}</p>
               <p className="truncate text-xs text-muted-foreground">{row.original.slug}</p>
-              <ReviewFlag status={row.original.status} />
+              <ReviewFlag revisionRejected={row.original.status === "published" && Boolean(row.original.revisionFeedback)} status={row.original.status} />
             </div>
           </div>
         ),
@@ -216,16 +217,25 @@ function CoursesPageContent() {
     [tab, user?.id],
   );
 
+  // Cờ bận: bấm đúp không được tạo hai khóa rỗng.
+  const [creating, setCreating] = useState(false);
   const create = async () => {
-    const course = await api.courses.create({ title: "Khóa học chưa đặt tên", level: "basic" });
-    router.push(`/courses/${course.id}/studio`);
+    if (creating) return;
+    setCreating(true);
+    try {
+      const course = await api.courses.create({ title: UNTITLED_COURSE, level: "basic" });
+      router.push(`/courses/${course.id}/studio`);
+    } catch (cause) {
+      toast.error(describe(cause));
+      setCreating(false);
+    }
   };
 
   return (
     <PageBody>
       <ManagePage
         action={
-          <Button onClick={() => void create()} type="button">
+          <Button disabled={creating} onClick={() => void create()} type="button">
             <Plus aria-hidden="true" className="size-4" />
             Tạo khóa học
           </Button>
@@ -243,14 +253,17 @@ function CoursesPageContent() {
             (tab === "mine" || row.createdBy === user?.id) ? (
               <>
                 {row.status === "pending_review" ? (
-                  <Button
+                  <ConfirmButton
+                    cancelLabel="Giữ nguyên"
+                    confirmLabel="Hủy gửi duyệt"
+                    description="Khóa học quay về Nháp và mất vị trí trong hàng chờ duyệt. Bạn phải gửi duyệt lại khi sửa xong."
                     disabled={busy}
-                    onClick={() => act(() => api.courses.withdraw(row.id))}
-                    type="button"
+                    onConfirm={() => act(() => api.courses.withdraw(row.id))}
+                    title="Hủy gửi duyệt?"
                     variant="outline"
                   >
                     <Undo2 aria-hidden="true" className="size-4" /> Hủy gửi duyệt
-                  </Button>
+                  </ConfirmButton>
                 ) : row.status === "archived" ? (
                   <Button
                     disabled={busy}

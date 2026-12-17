@@ -26,7 +26,7 @@ import {
 import { DIFFICULTY_LABELS, STATUS_LABELS, showValue } from "@codementor/solve";
 import { RemovalPendingNotice, ReviewNotice } from "@/components/page/review-notice";
 import { ARTICLE_STATUS_LABELS } from "@/features/articles/types";
-import { LESSON_TYPE_LABELS } from "@/features/courses/types";
+import { LESSON_TYPE_LABELS, courseDuration } from "@/features/courses/types";
 import { ExerciseReviewBadge } from "@/features/courses/exercise-review-badge";
 import {
   CONTENT_STATUS_LABELS,
@@ -104,7 +104,7 @@ export function CourseDetail({
               />
               <DetailRow
                 label="Thời lượng"
-                value={course.durationHours ? `${course.durationHours} giờ` : "Chưa có"}
+                value={courseDuration(course) ?? "Chưa có"}
               />
               {authorName !== undefined && <DetailRow label="Tác giả" value={authorName ?? "—"} />}
               <DetailRow label="Cập nhật" value={dateFormat.format(new Date(course.updatedAt))} />

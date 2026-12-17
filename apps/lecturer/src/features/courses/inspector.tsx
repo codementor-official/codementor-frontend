@@ -538,7 +538,7 @@ function LessonInspector({
               <div>
                 <p className="mb-1.5 text-sm font-medium">Thân bài</p>
                 {loaded ? (
-                  <RichTextEditor onChange={setHtml} value={html} />
+                  <RichTextEditor disabled={disabled} onChange={setHtml} value={html} />
                 ) : (
                   <p className="text-sm text-muted-foreground">
                     {loadFailed

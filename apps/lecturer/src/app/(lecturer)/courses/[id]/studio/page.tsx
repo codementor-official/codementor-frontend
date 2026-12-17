@@ -54,6 +54,8 @@ import {
   toDraft,
   toPayload,
   type Course,
+  courseDuration,
+  UNTITLED_COURSE,
   type DraftChapter,
 } from "@/features/courses/types";
 import type { ExerciseListItem } from "@codementor/solve";
@@ -66,6 +68,7 @@ import {
   isClean,
   maxLength,
   retitleSlug,
+  slugify,
   slug as slugRule,
   text,
   url,
@@ -95,6 +98,8 @@ interface StudioDraft {
   meta: Meta;
   chapters: DraftChapter[];
   bodies?: BodyDrafts;
+  /** `updatedAt` của bản máy chủ mà nháp này sửa từ đó ra; nháp cũ không có. */
+  baseUpdatedAt?: string | null;
 }
 
 function signature(meta: Meta, chapters: DraftChapter[]): string {
@@ -119,6 +124,11 @@ function validateMeta(meta: Meta): Record<string, FieldError> {
   };
 }
 
+function isPlaceholderSlug(meta: Meta, course: Course): boolean {
+  const base = slugify(UNTITLED_COURSE);
+  return meta.title === UNTITLED_COURSE && meta.slug === course.slug && (meta.slug === base || meta.slug.startsWith(`${base}-`));
+}
+
 function toMeta(course: Course): Meta {
   return {
     slug: course.slug,
@@ -141,6 +151,8 @@ export default function CourseStudioPage() {
   // `updatedAt` của bản trên máy chủ mà studio đang sửa — gửi kèm lượt ghi đầu của mỗi lần "Lưu"
   // (`If-Match`). Phản hồi của các lệnh ghi mang giờ trong bộ nhớ, không phải giờ CSDL, nên sau
   // mỗi lần ghi nạp lại cho đúng; lần lưu sau chờ lượt nạp đó xong.
+  // Bản máy chủ mà state hiện tại dựng từ đó ra; ghi cùng `version` nhưng là state để đọc được lúc render.
+  const [baseUpdatedAt, setBaseUpdatedAt] = useState<string | null>(null);
   const version = useRef<string | null>(null);
   const versionReady = useRef<Promise<void>>(Promise.resolve());
   // Bản trên máy chủ mà studio đang giữ (lần tải/lưu gần nhất), để `refreshVersion` biết bản
@@ -157,6 +169,7 @@ export default function CourseStudioPage() {
         const held = server.current;
         if (held && signature(toMeta(fresh), toDraft(fresh.chapters ?? [])) === signature(held.meta, held.chapters)) {
           version.current = fresh.updatedAt;
+          setBaseUpdatedAt(fresh.updatedAt);
         }
       })
       .catch(() => undefined);
@@ -176,6 +189,17 @@ export default function CourseStudioPage() {
   }, []);
   const [course, setCourse] = useState<Course | null>(null);
   const [meta, setMeta] = useState<Meta | null>(null);
+  // Giá/khuyến mãi vừa ghi hoặc hủy: nạp lại phiên bản, và hai thứ quyết định nút "Gửi duyệt lại"
+  // (có giá mới chờ gửi không; cờ `editedSinceReview` của máy chủ) — không thì sau "Hủy giá mới"
+  // nút vẫn bật dù không còn gì để gửi.
+  const afterPriceChange = useCallback(() => {
+    void earningsApi.offer(id).then((offer) => setDraftPrice(offer.pendingPriceVnd != null)).catch(() => undefined);
+    void api.courses
+      .get(id)
+      .then((fresh) => setCourse((current) => (current ? { ...current, editedSinceReview: fresh.editedSinceReview } : current)))
+      .catch(() => undefined);
+    return refreshVersion();
+  }, [id, refreshVersion]);
   const [chapters, setChapters] = useState<DraftChapter[]>([]);
   const [selection, setSelection] = useState<Selection>(null);
   const [exercises, setExercises] = useState<ExerciseListItem[]>([]);
@@ -233,6 +257,8 @@ export default function CourseStudioPage() {
   // Nháp phát hiện trong localStorage lúc mở trang, còn chờ người dùng chọn khôi phục
   // hay bỏ qua — xem effect nạp khóa học bên dưới và ô thoại render ở cuối component.
   const [pendingDraft, setPendingDraft] = useState<StoredDraft<StudioDraft> | null>(null);
+  // Nháp dựng trên bản cũ hơn bản máy chủ vừa tải (tab/máy khác đã lưu sau đó): khôi phục là đè.
+  const [draftStale, setDraftStale] = useState(false);
 
   const apply = useCallback((loaded: Course) => {
     const nextMeta = toMeta(loaded);
@@ -252,6 +278,7 @@ export default function CourseStudioPage() {
         if (cancelled) return;
         apply(loaded);
         version.current = loaded.updatedAt;
+        setBaseUpdatedAt(loaded.updatedAt);
         // Nháp cũ trùng với bản vừa tải thì không hỏi gì cả — dọn luôn cho gọn.
         const draft = readDraft<StudioDraft>(draftStorageKey("course", id));
         if (!draft) return;
@@ -261,6 +288,7 @@ export default function CourseStudioPage() {
         ) {
           clearDraft(draftStorageKey("course", id));
         } else {
+          setDraftStale(Boolean(draft.value.baseUpdatedAt) && draft.value.baseUpdatedAt !== loaded.updatedAt);
           setPendingDraft(draft);
         }
       })
@@ -284,8 +312,9 @@ export default function CourseStudioPage() {
       meta: meta as Meta,
       chapters,
       bodies: Object.fromEntries(unsaved.map(({ lesson, body }) => [lesson.key, body])),
+      baseUpdatedAt,
     },
-    { ready: meta !== null, dirty },
+    { ready: meta !== null && pendingDraft === null, dirty },
   );
 
   useEffect(() => {
@@ -369,7 +398,11 @@ export default function CourseStudioPage() {
   const patchTitle = (title: string) =>
     patchMeta({
       title,
-      ...(course.status === "published" ? {} : { slug: retitleSlug(meta.slug, meta.title, title) }),
+      ...(course.status === "published"
+        ? {}
+        // Khóa mới tạo mang slug tự sinh + hậu tố chống trùng ("khoa-hoc-chua-dat-ten-x7k2p"):
+        // `retitleSlug` không nhận ra nó, nên tính từ tiền tố của tiêu đề mặc định.
+        : { slug: isPlaceholderSlug(meta, course) ? slugify(title) : retitleSlug(meta.slug, meta.title, title) }),
     });
 
   const metaErrors = validateMeta(meta);
@@ -534,7 +567,7 @@ export default function CourseStudioPage() {
             type="button"
             variant="outline"
           >
-            Bỏ qua
+            {draftStale ? "Giữ bản trên máy chủ" : "Bỏ qua"}
           </Button>
           <Button
             onClick={() => {
@@ -547,22 +580,21 @@ export default function CourseStudioPage() {
             }}
             type="button"
           >
-            Khôi phục thay đổi
+            {draftStale ? "Vẫn áp bản nháp (ghi đè)" : "Khôi phục thay đổi"}
           </Button>
         </div>
       }
-      onClose={() => {
-        clearDraft(draftStorageKey("course", id));
-        setPendingDraft(null);
-      }}
+      // Không đóng bằng Esc/bấm ra ngoài: nháp chỉ mất khi người dùng chọn "Bỏ qua".
+      onClose={() => undefined}
       open={pendingDraft !== null}
       title="Phát hiện thay đổi chưa lưu"
       width="sm"
     >
       <p className="flex items-start gap-2.5 text-sm text-muted-foreground">
         <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
-        Trang có vẻ đã bị tải lại hoặc mất mạng trước khi kịp lưu. Khôi phục để tiếp tục từ
-        chỗ đang dở, hoặc bỏ qua để dùng đúng bản đã lưu trên hệ thống.
+        {draftStale
+          ? "Khóa học này đã được lưu từ tab hoặc máy khác sau khi bản nháp được tạo. Áp bản nháp sẽ ghi đè toàn bộ thông tin và cây chương/bài bằng bản cũ hơn, làm mất thay đổi đó. Nên giữ bản trên máy chủ."
+          : "Trang có vẻ đã bị tải lại hoặc mất mạng trước khi kịp lưu. Khôi phục để tiếp tục từ chỗ đang dở, hoặc bỏ qua để dùng đúng bản đã lưu trên hệ thống."}
       </p>
     </Modal>
     <StudioShell
@@ -570,15 +602,18 @@ export default function CourseStudioPage() {
           <div className="flex flex-wrap items-center gap-2">
             <OpenInLecter id={id} kind="course" title={meta.title || course.slug} />
             {locked ? (
-              <Button
+              <ConfirmButton
+                confirmLabel="Hủy gửi duyệt"
+                description="Khóa học quay về Nháp và mất vị trí trong hàng chờ duyệt. Bạn phải gửi duyệt lại khi sửa xong."
+                cancelLabel="Giữ nguyên"
                 disabled={saving}
-                onClick={() => run(() => api.courses.withdraw(id), "Đã hủy gửi duyệt")}
-                type="button"
+                onConfirm={() => run(() => api.courses.withdraw(id), "Đã hủy gửi duyệt")}
+                title="Hủy gửi duyệt?"
                 variant="outline"
               >
                 <Undo2 aria-hidden="true" className="size-4" />
                 Hủy gửi duyệt
-              </Button>
+              </ConfirmButton>
             ) : (
               <>
                 <Button
@@ -682,9 +717,7 @@ export default function CourseStudioPage() {
         )}
       backHref="/courses"
       backLabel="Khóa học"
-      meta={`${course.totalChapters} chương · ${course.totalLessons} bài · ${
-        course.durationHours ? `${course.durationHours} giờ` : "chưa có thời lượng"
-      }`}
+      meta={`${course.totalChapters} chương · ${course.totalLessons} bài · ${courseDuration(course) ?? "chưa có thời lượng"}`}
       // Bản sửa của khoá đang công khai bị trả về: khoá vẫn `published`, lý do nằm ở `revisionFeedback`.
       rejectionReason={returnedReason(course.status, course.rejectionReason) ?? course.revisionFeedback ?? null}
       submissionNote={course.status === "pending_review" ? course.submitNote : null}
@@ -765,7 +798,7 @@ export default function CourseStudioPage() {
         <StudioScroll>
         <fieldset className="grid min-w-0 gap-4 pb-5 lg:grid-cols-3" disabled={locked}>
           <div className="lg:col-span-3">
-            <PriceEditor id={course.id} locked={locked} onSaved={refreshVersion} saveRef={savePrice} withCourse={course.status !== "published"} />
+            <PriceEditor id={course.id} locked={locked} onSaved={afterPriceChange} saveRef={savePrice} withCourse={course.status !== "published"} />
           </div>
           <Card className="min-w-0 p-5 lg:col-span-2">
             <CardHeading

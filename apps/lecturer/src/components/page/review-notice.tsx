@@ -15,15 +15,16 @@ export function needsFix(status: string): boolean {
  * mười khoá học phải mở từng cái ra mới biết cái nào cần sửa — mà bảng điều khiển thì
  * bảo họ "có mục bị gửi lại". Chỉ điểm ngay trên hàng là thứ biến câu đó thành hành động.
  */
-export function ReviewFlag({ status }: { status: string }) {
-  if (!needsFix(status)) return null;
+export function ReviewFlag({ status, revisionRejected = false }: { status: string; revisionRejected?: boolean }) {
+  // Khóa đang công khai mà bản sửa bị trả: `status` vẫn là published nên `needsFix` không thấy.
+  if (!needsFix(status) && !revisionRejected) return null;
   return (
     <span
       className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-destructive"
       title="Quản trị viên đã trả nội dung này lại — mở ra để đọc lý do"
     >
       <AlertCircle aria-hidden="true" className="size-3.5" />
-      Cần bạn sửa lại
+      {revisionRejected ? "Bản sửa bị từ chối" : "Cần bạn sửa lại"}
     </span>
   );
 }

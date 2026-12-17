@@ -3,6 +3,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 import {
   DndContext,
+  type Announcements,
   KeyboardSensor,
   PointerSensor,
   closestCenter,
@@ -115,6 +116,26 @@ export function CurriculumTree({ chapters, onChange, selection, onSelect, disabl
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+
+  // Lời đọc cho trình đọc màn hình: mặc định của dnd-kit là tiếng Anh và đọc nguyên id (UUID).
+  const nameOf = (id: string | number | undefined) => {
+    for (const chapter of chapters) {
+      if (chapter.key === id) return `chương “${chapter.title || "chưa đặt tên"}”`;
+      const lesson = chapter.lessons.find((row) => row.key === id);
+      if (lesson) return `bài “${lesson.title || "chưa đặt tên"}”`;
+    }
+    return "một mục";
+  };
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `Đã nhấc ${nameOf(active.id)}.`,
+    onDragOver: ({ active, over }) => (over ? `${nameOf(active.id)} đang ở trên ${nameOf(over.id)}.` : undefined),
+    onDragEnd: ({ active, over }) => (over ? `Đã thả ${nameOf(active.id)} lên ${nameOf(over.id)}.` : `Đã thả ${nameOf(active.id)}, vị trí không đổi.`),
+    onDragCancel: ({ active }) => `Đã hủy kéo ${nameOf(active.id)}.`,
+  };
+  const screenReaderInstructions = {
+    draggable:
+      "Để sắp xếp, nhấn Space hoặc Enter để nhấc mục, dùng phím mũi tên để di chuyển, nhấn Space hoặc Enter để thả, nhấn Escape để hủy.",
+  };
 
   const toggle = (key: string) =>
     setCollapsed((current) => {
@@ -281,7 +302,7 @@ export function CurriculumTree({ chapters, onChange, selection, onSelect, disabl
           Chưa có chương nào. Bấm “Chương”, hoặc chuột phải để mở menu.
         </p>
       ) : (
-        <DndContext collisionDetection={collisionDetection} onDragEnd={onDragEnd} sensors={sensors}>
+        <DndContext accessibility={{ announcements, screenReaderInstructions }} collisionDetection={collisionDetection} onDragEnd={onDragEnd} sensors={sensors}>
           <SortableContext
             items={chapters.map((chapter) => chapter.key)}
             strategy={verticalListSortingStrategy}

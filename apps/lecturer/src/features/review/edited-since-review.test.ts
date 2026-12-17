@@ -27,6 +27,9 @@ trackContentWrite("POST", `/commerce/courses/${id}/promotion`);
 assert.deepEqual(Object.keys(marked()), [`articles:${id}`], "cancelling a price or sending a promotion is not a content edit");
 trackContentWrite("PUT", `/commerce/courses/${id}/price`);
 assert.ok(marked()[`courses:${id}`], "a saved price waits for the course's next submit");
+trackContentWrite("POST", `/commerce/courses/${id}/price/cancel`);
+assert.equal(marked()[`courses:${id}`], undefined, "cancelling the new price leaves nothing to resubmit");
+trackContentWrite("PUT", `/commerce/courses/${id}/price`);
 trackContentWrite("POST", `/courses/${id}/submit`);
 
 trackContentWrite("POST", `/roadmaps/${id}/submit`);
