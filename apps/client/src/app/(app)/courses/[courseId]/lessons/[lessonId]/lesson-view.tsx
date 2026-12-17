@@ -97,6 +97,18 @@ export function LessonView({ courseId, lessonId }: { courseId: string; lessonId:
     setProgress(await api.courses.progress(courseId));
   }, [courseId]);
 
+  // The solve page opens in another tab and the judge records progress asynchronously:
+  // refresh when the learner comes back to this tab instead of asking them to reload.
+  useEffect(() => {
+    const refresh = () => document.visibilityState === "visible" && void loadProgress().catch(() => {});
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [loadProgress]);
+
   useEffect(() => {
     let cancelled = false;
     Promise.all([api.courses.detail(courseId), api.courses.progress(courseId)])

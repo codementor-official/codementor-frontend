@@ -17,11 +17,16 @@ import { CYCLE_LABEL, EntitlementDiff, limitRows } from "./plan-presentation";
 const PROVIDER_LABEL: Record<PaymentProvider, string> = { mock: "Thanh toán thử (môi trường kiểm thử)", vnpay: "VNPAY", momo: "Ví MoMo" };
 const CHANGE_LABEL = { new: "Đăng ký mới", renewal: "Gia hạn", upgrade: "Nâng cấp" } as const;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function CheckoutScreen() {
   const params = useSearchParams();
   const router = useRouter();
   const toast = useToast();
-  const planId = params.get("plan") ?? "";
+  const rawPlan = params.get("plan") ?? "";
+  // Backend only takes a UUID; a hand-edited link would otherwise surface its English 400.
+  const planValid = UUID.test(rawPlan);
+  const planId = planValid ? rawPlan : "";
   const cycle: BillingCycle = params.get("cycle") === "year" ? "year" : "month";
   const [quote, setQuote] = useState<Quote | null>(null);
   const [methods, setMethods] = useState<PaymentProvider[]>([]);
@@ -101,7 +106,11 @@ export function CheckoutScreen() {
     }
   }
 
-  const shownError = planId ? error : "Chưa chọn gói. Hãy chọn gói từ bảng giá.";
+  const shownError = planId
+    ? error
+    : rawPlan
+      ? "Gói không hợp lệ. Hãy chọn gói từ bảng giá."
+      : "Chưa chọn gói. Hãy chọn gói từ bảng giá.";
   const s = quote?.snapshot;
   const scheduledOnly = quote && !s;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { hasOrdinal } from "@/lib/catalogue/ordinal";
 import Link from "next/link";
 import { CheckIcon as Check, CaretLeftIcon as ChevronLeft, CaretRightIcon as ChevronRight, CircleIcon as Circle, CodeIcon as Code2, FileTextIcon as FileText, LockIcon as Lock, PlayCircleIcon as PlayCircle } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
@@ -152,7 +153,7 @@ export function LessonShell({
                 )}
                 <Icon className="h-3.5 w-3.5 shrink-0 text-text-faint" />
                 <span className="min-w-0 flex-1 truncate">
-                  <span className="text-text-faint">Bài {lessonNumber}.</span> {lesson.title}
+                  {!hasOrdinal(lesson.title, "Bài") && <span className="text-text-faint">Bài {lessonNumber}. </span>}{lesson.title}
                 </span>
               </span>
             );
@@ -161,7 +162,7 @@ export function LessonShell({
               <li key={lesson.id}>
                 {showsChapter && (
                   <p className="mt-3 mb-1 px-2 text-2xs font-bold tracking-wide text-text-faint uppercase">
-                    Chương {chapterNumber}: {lesson.chapterTitle}
+                    {hasOrdinal(lesson.chapterTitle, "Chương") ? lesson.chapterTitle : `Chương ${chapterNumber}: ${lesson.chapterTitle}`}
                   </p>
                 )}
                 {locked ? (

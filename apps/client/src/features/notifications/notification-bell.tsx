@@ -6,6 +6,7 @@ import { BellIcon as Bell, CircleNotchIcon as Loader2 } from "@phosphor-icons/re
 import { formatRelativeTime } from "@/lib/study-group/study-group-stats";
 import type { AppNotification } from "@/types/notification";
 import { useAuth } from "@/providers/auth-provider";
+import { api } from "@/lib/api";
 import { useNotifications } from "./use-notifications";
 
 /** Quá số này thì con số không còn giúp gì, chỉ làm vỡ hình tròn của badge. */
@@ -136,6 +137,24 @@ export function NotificationBell() {
   );
 }
 
+/** "Chứng chỉ đang chờ được nhận" is stale once claimed: hide its action button. */
+function useCertificateIssued(actionUrl: string | null) {
+  const [issued, setIssued] = useState(false);
+  useEffect(() => {
+    const match = actionUrl?.match(/^\/(courses|roadmaps)\/([^#/?]+)#certificate$/);
+    if (!match) return;
+    let active = true;
+    api.certificates
+      .status(match[1] === "courses" ? "course" : "roadmap", match[2])
+      .then((state) => active && setIssued(state.status === "issued"))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [actionUrl]);
+  return issued;
+}
+
 function NotificationRow({
   isFresh,
   notification,
@@ -148,6 +167,7 @@ function NotificationRow({
   onActivate: () => void;
   onMarkRead: () => void;
 }) {
+  const certificateIssued = useCertificateIssued(notification.actionUrl);
   const body = (
     <>
       <div className="flex items-start gap-2">
@@ -177,7 +197,7 @@ function NotificationRow({
           onClick={onActivate}
         >
           {body}
-          {notification.actionLabel && (
+          {notification.actionLabel && !certificateIssued && (
             <span className="mt-2 inline-block text-xs font-semibold text-primary">
               {notification.actionLabel} →
             </span>

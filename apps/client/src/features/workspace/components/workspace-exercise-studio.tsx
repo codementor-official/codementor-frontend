@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CircleNotchIcon as Loader2 } from "@phosphor-icons/react/ssr";
 import { Lecter } from "@codementor/ui/icons";
@@ -398,8 +399,21 @@ export function WorkspaceExerciseStudio({
     return <p className="py-10 text-sm text-danger">{error ?? "Không có dữ liệu."}</p>;
   }
 
+  // Backend already redacts content and rejects the PATCH (403); don't offer a form that can only fail.
+  if (exercise && !exercise.canEdit) {
+    return (
+      <div className="py-10 text-sm text-text-muted">
+        <p>Bạn không có quyền sửa bài tập này.</p>
+        <Link className="mt-2 inline-block font-semibold text-primary underline" href={backHref}>
+          Về danh sách bài tập nhóm
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <>
+      <BreadcrumbTitle slug={slug} title={detail.name} />
       {/* Đường dẫn trên đầu đọc "… › Nhóm AI › Two Sum": "exercises" và "studio" là đoạn
           trong suốt, còn id bài thì chỉ trang này biết tên thật của nó. */}
       <BreadcrumbTitle
@@ -529,7 +543,7 @@ export function WorkspaceExerciseStudio({
                     checked={members.length > 0 && memberIds.length === members.length}
                     onChange={(event) => setMemberIds(event.target.checked ? members.map((m) => m.id) : [])}
                   />
-                  Giao cho cả nhóm ({members.length} thành viên)
+                  Giao cho cả nhóm ({members.length} thành viên, không gồm chủ nhóm)
                 </label>
               )}
             </div>

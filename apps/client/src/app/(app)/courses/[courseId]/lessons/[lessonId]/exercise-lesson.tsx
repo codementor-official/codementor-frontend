@@ -145,10 +145,10 @@ export function ExerciseLesson({
         // Không còn nút tự đánh dấu: bài code hoàn thành khi judge chấm ĐẠT, không phải khi
         // người học nói là xong. Trang làm bài gửi kèm khóa học và bài học, judge phát
         // `evt.exercise.solved.v1`, learning-service ghi tiến độ. Nói rõ cơ chế ở đây vì nó
-        // chạy bất đồng bộ — nộp xong quay lại tab này phải tải lại mới thấy đổi.
+        // chạy bất đồng bộ — LessonView làm mới tiến độ khi tab này được focus lại.
         <p className="mt-2 max-w-prose text-2xs leading-relaxed text-text-faint">
           Bài này được đánh dấu hoàn thành khi bạn nộp và tất cả test case đều đạt. Nộp xong,
-          tải lại trang để thấy tiến độ cập nhật.
+          quay lại tab này, tiến độ sẽ tự cập nhật.
         </p>
       )}
     </>
