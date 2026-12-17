@@ -174,6 +174,11 @@ export const TYPE_OPTIONS: { value: string; label: string; ir: TypeIR }[] = [
     ir: { kind: "list", of: { kind: "list", of: { kind: "int" } } },
   },
   {
+    value: "list<list<string>>",
+    label: "Ma trận chuỗi",
+    ir: { kind: "list", of: { kind: "list", of: { kind: "string" } } },
+  },
+  {
     value: "map<string,int>",
     label: "Từ điển chuỗi → số nguyên",
     ir: { kind: "map", key: { kind: "string" }, value: { kind: "int" } },
