@@ -129,7 +129,7 @@ export function LecturerPromotionScreen() {
   }, [filter, items, query, sort]);
 
   const candidates = items.filter(
-    (item) => item.listPriceVnd > 1_000 && item.pendingPriceVnd == null && item.promotionRequest?.status !== "pending",
+    (item) => item.status !== "pending_review" && item.listPriceVnd > 1_000 && item.pendingPriceVnd == null && item.promotionRequest?.status !== "pending",
   );
 
   function startBatch() {
@@ -290,7 +290,7 @@ export function LecturerPromotionScreen() {
                       </td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${stateTone(current)}`}>
-                          {labels[current]}
+                          {current === "pending" && item.status !== "published" ? "Duyệt cùng khóa học" : labels[current]}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">

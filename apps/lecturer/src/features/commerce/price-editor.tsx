@@ -21,8 +21,11 @@ function carriedPromotion(offer: CourseOffer | null, request: CoursePromotionReq
     ? { label: promotion.label, salePriceVnd: offer.salePriceVnd, basePriceVnd: offer.listPriceVnd }
     : null;
 }
-/** `onSaved`: giá/khuyến mãi vừa ghi — studio nạp lại phiên bản khoá học (giá đổi `updated_at` của khoá). */
-export function PriceEditor({ id, locked = false, onSaved }: { id: string; locked?: boolean; onSaved?: () => unknown }) {
+/**
+ * `onSaved`: giá/khuyến mãi vừa ghi — studio nạp lại phiên bản khoá học (giá đổi `updated_at` của khoá).
+ * `withCourse`: khoá chưa công khai, hoặc đang chờ duyệt — khuyến mãi được duyệt cùng khoá, không vào hàng chờ riêng.
+ */
+export function PriceEditor({ id, locked = false, withCourse = false, onSaved }: { id: string; locked?: boolean; withCourse?: boolean; onSaved?: () => unknown }) {
   const [price, setPrice] = useState("0");
   const [saved, setSaved] = useState<number | null>(null);
   const [offer, setOffer] = useState<CourseOffer | null>(null);
@@ -189,7 +192,7 @@ export function PriceEditor({ id, locked = false, onSaved }: { id: string; locke
       setOffer(next);
       setPromotionRequest(product?.promotionRequest ?? null);
       void onSaved?.();
-      toast.success(next.pendingPriceVnd !== null ? "Đã gửi khuyến mãi cùng giá mới cho Admin duyệt." : "Đã gửi đề xuất khuyến mãi cho Admin duyệt.");
+      toast.success(withCourse ? "Đã lưu khuyến mãi. Admin duyệt cùng khóa học khi bạn bấm “Gửi duyệt”." : next.pendingPriceVnd !== null ? "Đã gửi khuyến mãi cùng giá mới cho Admin duyệt." : "Đã gửi đề xuất khuyến mãi cho Admin duyệt.");
     } catch (e) {
       setError(apiErrorMessage(e));
     } finally {
@@ -292,7 +295,7 @@ export function PriceEditor({ id, locked = false, onSaved }: { id: string; locke
               </div>
             )}
           </div>
-          {promotionRequest?.status === "pending" && <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm"><p className="font-semibold text-primary">{promotionRequest.requiresPriceApproval ? "Đi cùng giá mới" : "Đang chờ Admin duyệt"}</p><p className="mt-1 text-xs text-muted-foreground">{promotionRequest.requiresPriceApproval ? "Admin duyệt giá và khuyến mãi cùng lúc sau khi bạn gửi duyệt. Giá công khai chưa thay đổi." : "Bạn có thể cập nhật đề xuất trong lúc chờ. Giá hiện tại trên Client chưa thay đổi cho đến khi Admin phê duyệt."}</p></div>}
+          {promotionRequest?.status === "pending" && <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm"><p className="font-semibold text-primary">{withCourse ? "Duyệt cùng khóa học" : promotionRequest.requiresPriceApproval ? "Đi cùng giá mới" : "Đang chờ Admin duyệt"}</p><p className="mt-1 text-xs text-muted-foreground">{withCourse ? "Admin xem và duyệt khuyến mãi trong cùng lượt “Gửi duyệt” khóa học; khóa công khai là ưu đãi áp dụng theo lịch." : promotionRequest.requiresPriceApproval ? "Admin duyệt giá và khuyến mãi cùng lúc sau khi bạn gửi duyệt. Giá công khai chưa thay đổi." : "Bạn có thể cập nhật đề xuất trong lúc chờ. Giá hiện tại trên Client chưa thay đổi cho đến khi Admin phê duyệt."}</p></div>}
           {promotionRequest?.status === "rejected" && <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"><p className="font-semibold text-destructive">Đề xuất cần chỉnh sửa</p><p className="mt-1 text-xs text-muted-foreground">{promotionRequest.reviewReason || "Admin chưa phê duyệt đề xuất này."}</p></div>}
           {offer?.promotion && promotionRequest?.status !== "pending" && promotionRequest?.status !== "rejected" && <div className="rounded-lg border border-success/40 bg-success/5 p-3 text-sm"><p className="font-semibold text-success">Khuyến mãi đã được duyệt</p><p className="mt-1 text-xs text-muted-foreground">Ưu đãi đang theo lịch đã duyệt. Mọi chỉnh sửa hoặc yêu cầu gỡ sẽ được gửi lại cho Admin.</p></div>}
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -304,7 +307,7 @@ export function PriceEditor({ id, locked = false, onSaved }: { id: string; locke
           </div>
           <label className="flex items-start gap-3 rounded-lg border border-border p-3 text-sm"><input className="mt-0.5" type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} /><span><strong className="block">Cho phép áp dụng khuyến mãi</strong><span className="mt-0.5 block text-xs text-muted-foreground">Tắt để tạm dừng nhưng vẫn giữ tên, giá và lịch áp dụng.</span></span></label>
           <div className="flex flex-wrap gap-2 pb-1">
-            <Button type="button" disabled={busy || locked} onClick={() => { if (promoForm.validate()) void savePromotion(); }}>{busy ? "Đang gửi…" : promotionRequest?.status === "pending" ? "Cập nhật đề xuất" : offer?.promotion ? "Gửi thay đổi để duyệt" : "Gửi Admin duyệt"}</Button>
+            <Button type="button" disabled={busy || locked} onClick={() => { if (promoForm.validate()) void savePromotion(); }}>{busy ? "Đang gửi…" : promotionRequest?.status === "pending" ? "Cập nhật đề xuất" : withCourse ? "Lưu khuyến mãi" : offer?.promotion ? "Gửi thay đổi để duyệt" : "Gửi Admin duyệt"}</Button>
             {(offer?.promotion || promotionRequest?.status === "pending") && <Button type="button" variant="outline" disabled={busy || locked} onClick={() => void removePromotion()}>{offer?.promotion ? "Gửi yêu cầu gỡ" : "Hủy đề xuất"}</Button>}
           </div>
         </section>
