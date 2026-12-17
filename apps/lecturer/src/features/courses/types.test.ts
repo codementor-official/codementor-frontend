@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { assignIds, keepKeys, mergeSaved, rememberIds, toDraft, type DraftChapter, type StoredChapter } from "./types";
+import { assignIds, keepKeys, mergeSaved, rememberIds, reviewedWithCourse, toDraft, type DraftChapter, type StoredChapter } from "./types";
 
 const lesson = (key: string, id?: string) => ({ key, id }) as DraftChapter["lessons"][number];
 const chapter = (key: string, id: string | undefined, lessons: DraftChapter["lessons"]) =>
@@ -43,5 +43,12 @@ assert.deepEqual(mergeSaved(sent, [chapter("tmp-c", undefined, [])], saved, ids)
 // Hàng đã có id không bị đè; gửi lại ngay sau đó mang đủ id nên không tạo trùng.
 assert.equal(assignIds([chapter("tmp-c", "khac", [])], ids)[0].id, "khac");
 assert.equal(assignIds(sent, ids)[0].lessons[0].id, "l9");
+
+// Duyệt khóa học là duyệt luôn bài code chưa công khai gắn trong đó; bài lý thuyết và bài đã công khai thì không.
+const exercise = (id: string | null, status: string | null) => ({ exerciseId: id, exerciseStatus: status });
+assert.deepEqual(
+  reviewedWithCourse([{ lessons: [exercise(null, null), exercise("e1", "draft")] }, { lessons: [exercise("e2", "published"), exercise("e3", "rejected")] }]).map((l) => l.exerciseId),
+  ["e1", "e3"],
+);
 
 console.log("ok");

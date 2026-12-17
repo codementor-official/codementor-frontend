@@ -33,6 +33,7 @@ import {
   type DraftChapter,
   type DraftLesson,
 } from "@/features/courses/types";
+import { ExerciseReviewBadge } from "@/features/courses/exercise-review-badge";
 
 export type Selection =
   | { kind: "chapter"; chapterKey: string }
@@ -619,6 +620,7 @@ function SortableLesson({
           {LESSON_TYPE_LABELS[lesson.type]}
         </span>
       </button>
+      <ExerciseReviewBadge lesson={lesson} />
       {/* Ngoại lệ hiện ngay trên CÂY, không chỉ trong panel bên phải: đa số bài giờ đây
         * đều bị gác tuần tự ngầm định, nên đáng chú ý là bài nào KHÔNG bị gác — không
         * phải liệt kê từng điều kiện như trước. */}

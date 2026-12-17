@@ -434,7 +434,7 @@ function LessonInspector({
                   // từ chối bằng CHECK `lessons_exercise_only_for_exercise_types`.
                   onPatch({
                     type,
-                    ...(bearsExercise(type) ? {} : { exerciseId: null, exerciseTitle: null }),
+                    ...(bearsExercise(type) ? {} : { exerciseId: null, exerciseTitle: null, exerciseStatus: null }),
                   });
                 }}
                 value={lesson.type}
@@ -492,6 +492,7 @@ function LessonInspector({
               onPatch({
                 exerciseId: exercise?.id ?? null,
                 exerciseTitle: exercise?.title ?? null,
+                exerciseStatus: exercise?.status ?? null,
               })
             }
             selectedId={lesson.exerciseId}

@@ -27,6 +27,7 @@ import { DIFFICULTY_LABELS, STATUS_LABELS, showValue } from "@codementor/solve";
 import { RemovalPendingNotice, ReviewNotice } from "@/components/page/review-notice";
 import { ARTICLE_STATUS_LABELS } from "@/features/articles/types";
 import { LESSON_TYPE_LABELS } from "@/features/courses/types";
+import { ExerciseReviewBadge } from "@/features/courses/exercise-review-badge";
 import {
   CONTENT_STATUS_LABELS,
   CONTENT_STATUS_TONES,
@@ -138,6 +139,7 @@ export function CourseDetail({
                               key={lesson.id ?? lesson.title}
                             >
                               <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
+                              <ExerciseReviewBadge lesson={lesson} />
                               <span className="shrink-0 text-muted-foreground">
                                 {LESSON_TYPE_LABELS[lesson.type]}
                                 {lesson.durationMinutes ? ` · ${lesson.durationMinutes}′` : ""}
