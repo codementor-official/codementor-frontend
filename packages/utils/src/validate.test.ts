@@ -103,12 +103,13 @@ assert.equal(dateRange("2026-10-01T10:00", "2026-10-01T10:00", { strict: true })
 assert.equal(dateRange("", "2026-10-01"), undefined);
 
 // promotion — theo giá.
-const ok = promotion({ label: "Sale", startsAt: "2026-10-01T00:00", endsAt: "2026-10-02T00:00", salePrice: "99000", listPrice: 199000 });
+const ok = promotion({ label: "Sale", startsAt: "2026-10-01T00:00", endsAt: "2999-10-02T00:00", salePrice: "99000", listPrice: 199000 });
 assert.ok(isClean(ok));
 const bad = promotion({ label: "A", startsAt: "2026-10-02T00:00", endsAt: "2026-10-01T00:00", salePrice: "199000", listPrice: 199000 });
 assert.equal(bad.label, "Tên chương trình tối thiểu 2 ký tự");
 assert.equal(bad.endsAt, "Thời điểm kết thúc phải sau thời điểm bắt đầu");
 assert.equal(bad.salePrice, "Giá ưu đãi phải thấp hơn giá niêm yết (199.000 ₫)");
+assert.equal(promotion({ label: "Sale", startsAt: "2020-10-01T00:00", endsAt: "2020-10-02T00:00" }).endsAt, "Thời điểm kết thúc đã qua");
 assert.equal(promotion({ label: "Sale", startsAt: "", endsAt: "", salePrice: "" }).salePrice, "Giá ưu đãi không được để trống");
 assert.equal(promotion({ label: "Sale", startsAt: "", endsAt: "" }).startsAt, "Chọn thời điểm bắt đầu");
 // promotion — theo phần trăm.

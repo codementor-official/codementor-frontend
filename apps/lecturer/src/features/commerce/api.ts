@@ -13,6 +13,9 @@ import type {
   RevenueReport,
   RevenueDateRange,
 } from "@codementor/types";
+/** Phần giảng viên của một đơn; đơn chưa thu được tiền (chờ, huỷ, hết hạn) thì chưa có đồng nào. */
+export const instructorIncome = (order: CommerceOrder) =>
+  order.incomeState === "none" ? "—" : vnd(order.instructorAmount);
 export const earningsApi = {
   analytics: (days: number, range?: RevenueDateRange | null) =>
     unwrap<RevenueReport>(

@@ -18,7 +18,7 @@ import {
 } from "@codementor/utils";
 import { holdingDeadline, OrderHoldingHint } from "./holding-explanation";
 import { DownloadSimpleIcon as Download, EyeIcon as Eye, PrinterIcon as Printer } from "@phosphor-icons/react/ssr";
-import { earningsApi, vnd } from "./api";
+import { earningsApi, instructorIncome, vnd } from "./api";
 
 export function CoursePurchases({ courseId }: { courseId: string }) {
   const [page, setPage] = useUrlState("buyerPage", 1);
@@ -225,7 +225,7 @@ export function CoursePurchases({ courseId }: { courseId: string }) {
                     </td>
                     <td className="whitespace-nowrap p-3">{vnd(o.amount)}</td>
                     <td className="whitespace-nowrap p-3">
-                      {vnd(o.instructorAmount)}
+                      {instructorIncome(o)}
                     </td>
                     <td className="p-3">
                       {COMMERCE_STATUS[o.status] ?? o.status}
@@ -271,7 +271,7 @@ function PurchaseDetail({ item }: { item: CommerceOrder }) {
     ["Email", item.buyer?.email ?? ""],
     ["Ngày mua", new Date(item.createdAt).toLocaleString("vi-VN")],
     ["Giá bán", vnd(item.amount)],
-    ["Doanh thu giảng viên", vnd(item.instructorAmount)],
+    ["Doanh thu giảng viên", instructorIncome(item)],
     ["Trạng thái thanh toán", COMMERCE_STATUS[item.status] ?? item.status],
     [
       "Trạng thái doanh thu",

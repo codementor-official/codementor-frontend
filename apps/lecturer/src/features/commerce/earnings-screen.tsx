@@ -40,7 +40,7 @@ import {
   type RevenueReport,
   type RevenueDateRange,
 } from "@codementor/types";
-import { earningsApi, vnd } from "./api";
+import { earningsApi, instructorIncome, vnd } from "./api";
 import { WithdrawalForm } from "./withdrawal-form";
 import { LecturerRevenueBalances } from "./revenue-balances";
 import {
@@ -415,7 +415,7 @@ export function EarningsScreen() {
                       </td>
                       <td className="whitespace-nowrap p-3">{vnd(o.amount)}</td>
                       <td className="whitespace-nowrap p-3">
-                        {vnd(o.instructorAmount)} ({o.instructorBps / 100}%)
+                        {instructorIncome(o)} ({o.instructorBps / 100}%)
                       </td>
                       {/* min-w: không có thì bảng co cột này lại, "Đã thanh toán" bẻ làm hai dòng và mọi hàng cao gấp đôi. */}
                       <td className="min-w-40 p-3">
@@ -619,7 +619,7 @@ function DetailView({ detail }: { detail: Detail }) {
             ["Giá bán", vnd(item.amount)],
             [
               "Doanh thu của bạn",
-              `${vnd(item.instructorAmount)} (${item.instructorBps / 100}%)`,
+              `${instructorIncome(item)} (${item.instructorBps / 100}%)`,
             ],
             [
               "Trạng thái thanh toán",
