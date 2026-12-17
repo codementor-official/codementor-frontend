@@ -11,6 +11,7 @@ export type CodeyItem =
 export interface CodeySessionSummary {
   id: string;
   title: string;
+  exerciseId?: string;
   exerciseTitle: string;
   updatedAt: string;
 }

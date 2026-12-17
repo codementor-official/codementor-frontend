@@ -5,7 +5,8 @@ import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import { PlusIcon as Plus } from "@phosphor-icons/react/ssr";
 import { Codey as Bot } from "@codementor/ui/icons";
-import { AiComposer, AiStatus, ToolStep, UserMessage } from "@codementor/ui";
+import { AiComposer, AiStatus, FieldError, fieldA11y, ToolStep, UserMessage } from "@codementor/ui";
+import { length } from "@codementor/utils";
 import { CodeyHistoryMenu } from "./codey-history-menu";
 import { TOOL_LABELS } from "./codey-wiring";
 import { useCodey } from "./session-store";
@@ -21,13 +22,15 @@ const CHIPS = [
 ];
 
 export function CodeyPanel() {
-  const { items, sending, send, newSession, mascotVisible, toggleMascot, hasFailingRun } =
+  const { items, sending, send, stop, newSession, mascotVisible, toggleMascot, hasFailingRun } =
     useCodey();
   const endRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
+  // Cùng trần với Tutor (`AskAiDto.question` ≤ 4000): một câu hỏi vài chục nghìn chữ chỉ tốn token.
+  const draftError = length(draft, "Câu hỏi", { max: 4000 });
   const submit = () => {
     const text = draft.trim();
-    if (!text || sending) return;
+    if (!text || sending || draftError) return;
     send(text);
     setDraft("");
   };
@@ -104,10 +107,11 @@ export function CodeyPanel() {
           value={draft}
           onChange={setDraft}
           onSubmit={submit}
+          onStop={stop}
           running={sending}
-          canSend={Boolean(draft.trim()) && !sending}
+          canSend={Boolean(draft.trim()) && !sending && !draftError}
           placeholder="Hỏi Codey…"
-          textareaProps={{ "aria-label": "Câu hỏi cho Codey" }}
+          textareaProps={{ ...fieldA11y("codey-question", draftError), "aria-label": "Câu hỏi cho Codey" }}
           footnote={
             <>
               <kbd className="rounded border border-border px-1 font-sans">Shift</kbd> +{" "}
@@ -116,6 +120,7 @@ export function CodeyPanel() {
             </>
           }
         />
+        <FieldError className="mt-1 text-xs" error={draftError} htmlFor="codey-question" />
       </div>
     </div>
   );
