@@ -339,6 +339,8 @@ export default function CourseStudioPage() {
   const savedIds = useRef(new Map<string, string>());
   // Các lượt lưu cây xếp hàng: hai lượt song song cùng gửi một bài chưa có id là tạo trùng.
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  // Giá + khuyến mãi giữ state riêng trong `PriceEditor`; nút "Lưu" chung gọi qua đây.
+  const savePrice = useRef<(() => Promise<void>) | null>(null);
 
   if (error && !course) {
     return (
@@ -482,7 +484,7 @@ export default function CourseStudioPage() {
   // người duyệt vừa bị bản máy chủ đè mất trên màn hình.
   const submit = (note?: string) =>
     run(async () => {
-      if (dirty) await saveEverything();
+      await saveEverything();
       return api.courses.submit(id, note);
     }, "Đã gửi duyệt");
 
@@ -507,6 +509,8 @@ export default function CourseStudioPage() {
       );
     }
     if (unsaved.length > 0) await refreshVersion();
+    // Sau cùng: ghi giá đổi `updatedAt` của khoá, ghi trước thì lượt ghi cây ở trên bị 409.
+    await savePrice.current?.();
   };
 
   return (
@@ -595,7 +599,7 @@ export default function CourseStudioPage() {
                     disabled={saving || blocker !== undefined}
                     onClick={() =>
                       run(async () => {
-                        if (dirty) await saveEverything();
+                        await saveEverything();
                         return api.courses.restore(id);
                       }, "Đã khôi phục về bản nháp. Gửi duyệt để công khai lại.")
                     }
@@ -759,7 +763,7 @@ export default function CourseStudioPage() {
         <StudioScroll>
         <fieldset className="grid min-w-0 gap-4 pb-5 lg:grid-cols-3" disabled={locked}>
           <div className="lg:col-span-3">
-            <PriceEditor id={course.id} locked={locked} onSaved={refreshVersion} withCourse={course.status !== "published"} />
+            <PriceEditor id={course.id} locked={locked} onSaved={refreshVersion} saveRef={savePrice} withCourse={course.status !== "published"} />
           </div>
           <Card className="min-w-0 p-5 lg:col-span-2">
             <CardHeading
