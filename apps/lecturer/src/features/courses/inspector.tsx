@@ -401,84 +401,88 @@ function LessonInspector({
     : [...SELECTABLE_LESSON_TYPES, lesson.type];
 
   return (
-    <fieldset disabled={disabled}>
-      <PanelSection
-        hint="Phần hiện ở mục lục khóa học: tên bài, kiểu bài và thời lượng ước tính."
-        icon={Info}
-        // Đánh số đúng như học viên thấy ở mục lục. Không có nó thì người soạn phải tự
-        // đếm để biết mình đang sửa bài nào khi đặt điều kiện mở khoá cho bài khác.
-        title={`Chương ${chapterIndex + 1} · Bài ${lessonIndex + 1}`}
-      >
-        <div className="grid gap-4">
-          <Field
-            error={text(lesson.title, 200, "Tiêu đề bài")}
-            htmlFor="lesson-title"
-            label="Tiêu đề bài"
-          >
-            <input
-              className={inputClassName}
-              id="lesson-title"
-              onChange={(event) => onPatch({ title: event.target.value })}
-              value={lesson.title}
-            />
-          </Field>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field htmlFor="lesson-type" label="Kiểu bài">
-              <select
-                className={inputClassName}
-                id="lesson-type"
-                onChange={(event) => {
-                  const type = event.target.value as DraftLesson["type"];
-                  // Đổi sang kiểu không mang bài code thì phải bỏ liên kết, nếu không CSDL
-                  // từ chối bằng CHECK `lessons_exercise_only_for_exercise_types`.
-                  onPatch({
-                    type,
-                    ...(bearsExercise(type) ? {} : { exerciseId: null, exerciseTitle: null, exerciseStatus: null }),
-                  });
-                }}
-                value={lesson.type}
-              >
-                {typeOptions.map((type) => (
-                  <option key={type} value={type}>
-                    {LESSON_TYPE_LABELS[type]}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
+    <div className="flex flex-col gap-5">
+      <fieldset disabled={disabled}>
+        <PanelSection
+          hint="Phần hiện ở mục lục khóa học: tên bài, kiểu bài và thời lượng ước tính."
+          icon={Info}
+          // Đánh số đúng như học viên thấy ở mục lục. Không có nó thì người soạn phải tự
+          // đếm để biết mình đang sửa bài nào khi đặt điều kiện mở khoá cho bài khác.
+          title={`Chương ${chapterIndex + 1} · Bài ${lessonIndex + 1}`}
+        >
+          <div className="grid gap-4">
             <Field
-              error={integer(lesson.durationMinutes, "Thời lượng", { min: 1, max: 1440 })}
-              htmlFor="lesson-duration"
-              label="Thời lượng (phút)"
+              error={text(lesson.title, 200, "Tiêu đề bài")}
+              htmlFor="lesson-title"
+              label="Tiêu đề bài"
             >
               <input
                 className={inputClassName}
-                id="lesson-duration"
-                inputMode="numeric"
-                onChange={(event) => onPatch({ durationMinutes: event.target.value })}
-                value={lesson.durationMinutes}
+                id="lesson-title"
+                onChange={(event) => onPatch({ title: event.target.value })}
+                value={lesson.title}
               />
             </Field>
-          </div>
 
-          <div className="grid gap-2 sm:grid-cols-2">
-            <ToggleRow
-              checked={lesson.isOptional}
-              hint="Học viên bỏ qua được mà khóa học vẫn tính là hoàn thành."
-              label="Bài tùy chọn"
-              onChange={(checked) => onPatch({ isOptional: checked })}
-            />
-            <ToggleRow
-              checked={lesson.isPreview}
-              hint="Ai cũng xem được ngay, kể cả chưa ghi danh khóa học, và không cần hoàn thành bài liền trước."
-              label="Cho học trước"
-              onChange={(checked) => onPatch({ isPreview: checked })}
-            />
-          </div>
-        </div>
-      </PanelSection>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field htmlFor="lesson-type" label="Kiểu bài">
+                <select
+                  className={inputClassName}
+                  id="lesson-type"
+                  onChange={(event) => {
+                    const type = event.target.value as DraftLesson["type"];
+                    // Đổi sang kiểu không mang bài code thì phải bỏ liên kết, nếu không CSDL
+                    // từ chối bằng CHECK `lessons_exercise_only_for_exercise_types`.
+                    onPatch({
+                      type,
+                      ...(bearsExercise(type) ? {} : { exerciseId: null, exerciseTitle: null, exerciseStatus: null }),
+                    });
+                  }}
+                  value={lesson.type}
+                >
+                  {typeOptions.map((type) => (
+                    <option key={type} value={type}>
+                      {LESSON_TYPE_LABELS[type]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
 
+              <Field
+                error={integer(lesson.durationMinutes, "Thời lượng", { min: 1, max: 1440 })}
+                htmlFor="lesson-duration"
+                label="Thời lượng (phút)"
+              >
+                <input
+                  className={inputClassName}
+                  id="lesson-duration"
+                  inputMode="numeric"
+                  onChange={(event) => onPatch({ durationMinutes: event.target.value })}
+                  value={lesson.durationMinutes}
+                />
+              </Field>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              <ToggleRow
+                checked={lesson.isOptional}
+                hint="Học viên bỏ qua được mà khóa học vẫn tính là hoàn thành."
+                label="Bài tùy chọn"
+                onChange={(checked) => onPatch({ isOptional: checked })}
+              />
+              <ToggleRow
+                checked={lesson.isPreview}
+                hint="Ai cũng xem được ngay, kể cả chưa ghi danh khóa học, và không cần hoàn thành bài liền trước."
+                label="Cho học trước"
+                onChange={(checked) => onPatch({ isPreview: checked })}
+              />
+            </div>
+          </div>
+        </PanelSection>
+      </fieldset>
+
+      {/* Ngoài fieldset: khóa đang chờ duyệt vẫn phải tìm, lọc, lật trang được. Nút chọn
+          và "Bỏ gắn" tự tắt qua `disabled`. */}
       {bearsExercise(lesson.type) ? (
         <PanelSection
           hint="Gắn một bài code có sẵn vào ô này. Học viên mở bài sẽ vào thẳng màn làm bài đó."
@@ -500,58 +504,60 @@ function LessonInspector({
           />
         </PanelSection>
       ) : (
-        <PanelSection
-          icon={isVideo ? Video : FileText}
-          title={isVideo ? "Video bài học" : "Nội dung bài"}
-        >
-          <div className="grid gap-4">
-            <Field
-              error={summary.trim().length > 2000 ? "Tóm tắt tối đa 2000 ký tự" : undefined}
-              htmlFor="lesson-summary"
-              hint="Một dòng hiện ở đầu bài học."
-              label="Tóm tắt"
-            >
-              <input
-                className={inputClassName}
-                disabled={!loaded}
-                id="lesson-summary"
-                onChange={(event) => onPatchBody(lessonKey, { summary: event.target.value })}
-                value={summary}
-              />
-            </Field>
+        <fieldset disabled={disabled}>
+          <PanelSection
+            icon={isVideo ? Video : FileText}
+            title={isVideo ? "Video bài học" : "Nội dung bài"}
+          >
+            <div className="grid gap-4">
+              <Field
+                error={summary.trim().length > 2000 ? "Tóm tắt tối đa 2000 ký tự" : undefined}
+                htmlFor="lesson-summary"
+                hint="Một dòng hiện ở đầu bài học."
+                label="Tóm tắt"
+              >
+                <input
+                  className={inputClassName}
+                  disabled={!loaded}
+                  id="lesson-summary"
+                  onChange={(event) => onPatchBody(lessonKey, { summary: event.target.value })}
+                  value={summary}
+                />
+              </Field>
 
-            {isVideo ? (
-              <VideoSourcePicker
-                courseId={courseId}
-                disabled={disabled || !loaded}
-                durationSeconds={videoSeconds}
-                ensureLessonId={ensureLessonId}
-                lessonId={lesson.id}
-                lessonMinutes={lesson.durationMinutes.trim() ? Number(lesson.durationMinutes) : null}
-                loaded={loaded}
-                onChange={changeVideoUrl}
-                onDuration={applyVideoDuration}
-                onUseVideoDuration={(minutes) => onPatch({ durationMinutes: String(minutes) })}
-                value={videoUrl}
-              />
-            ) : (
-              <div>
-                <p className="mb-1.5 text-sm font-medium">Thân bài</p>
-                {loaded ? (
-                  <RichTextEditor disabled={disabled} onChange={setHtml} value={html} />
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {loadFailed
-                      ? "Không tải được nội dung bài. Chọn lại bài này để thử lại."
-                      : "Đang tải nội dung…"}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        </PanelSection>
+              {isVideo ? (
+                <VideoSourcePicker
+                  courseId={courseId}
+                  disabled={disabled || !loaded}
+                  durationSeconds={videoSeconds}
+                  ensureLessonId={ensureLessonId}
+                  lessonId={lesson.id}
+                  lessonMinutes={lesson.durationMinutes.trim() ? Number(lesson.durationMinutes) : null}
+                  loaded={loaded}
+                  onChange={changeVideoUrl}
+                  onDuration={applyVideoDuration}
+                  onUseVideoDuration={(minutes) => onPatch({ durationMinutes: String(minutes) })}
+                  value={videoUrl}
+                />
+              ) : (
+                <div>
+                  <p className="mb-1.5 text-sm font-medium">Thân bài</p>
+                  {loaded ? (
+                    <RichTextEditor disabled={disabled} onChange={setHtml} value={html} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {loadFailed
+                        ? "Không tải được nội dung bài. Chọn lại bài này để thử lại."
+                        : "Đang tải nội dung…"}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </PanelSection>
+        </fieldset>
       )}
-    </fieldset>
+    </div>
   );
 }
 
@@ -882,7 +888,13 @@ function ExercisePicker({
 }) {
   const [difficulty, setDifficulty] = useState("");
 
-  const pool = exercises.filter((item) => difficulty === "" || item.difficulty === difficulty);
+  // Chỉ nháp và đã công khai mới gắn mới được; bài đã gỡ, ẩn, chờ duyệt… không mời chọn.
+  // Bài đang gắn lỡ ở trạng thái khác vẫn hiện tên ở ô "Bài đang gắn" (tìm trên cả danh sách).
+  const pool = exercises.filter(
+    (item) =>
+      (item.status === "draft" || item.status === "published") &&
+      (difficulty === "" || item.difficulty === difficulty),
+  );
   const list = usePagedList(pool, (item, query) =>
     `${item.title} ${item.slug}`.toLowerCase().includes(query),
   );
@@ -926,7 +938,7 @@ function ExercisePicker({
       {list.visible.length === 0 ? (
         <p className="rounded-lg border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
           <Search aria-hidden="true" className="mx-auto mb-2 size-4" />
-          Không có bài nào khớp. Chỉ hiện bài đã công khai và bài của bạn.
+          Không có bài nào khớp. Chỉ hiện bài đã công khai và bài nháp của bạn.
         </p>
       ) : (
         <ul className="grid gap-1.5">
